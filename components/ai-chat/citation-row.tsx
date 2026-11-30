@@ -59,8 +59,8 @@ function SourceRow({ source, link }: { source: CitationSource; link: boolean }) 
   return (
     <>
       <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-surface shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_10%,transparent)]">
-        {/* A full-disc favicon fills the 20 px circle; the hairline keeps a white or black disc readable on the tile. */}
-        <Favicon source={source} size={20} className="ring-1 ring-fg/10 [&_svg]:size-full" />
+        {/* The tile already draws the outline, so the favicon sits in it bare: no second outline inside. */}
+        <Favicon source={source} size={20} className="[&_svg]:size-full" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-medium leading-5 text-fg">{source.title}</span>
