@@ -2,7 +2,7 @@
 
 **UI Stacks components for AI agents.** Animated React components for AI chat and agents, dashboards and charts, checkout and forms. Built with React, TypeScript, Tailwind CSS and Motion, with Light and Dark themes, keyboard support and screen reader labels.
 
-This repository holds the 71 free components, MIT licensed. Every component has a live preview, props, accessibility notes and a prompt for your coding agent at **[uistacks.dev](https://uistacks.dev)**.
+This repository holds the 76 free components, MIT licensed. Every component has a live preview, props, accessibility notes and a prompt for your coding agent at **[uistacks.dev](https://uistacks.dev)**.
 
 ## Quick start
 
@@ -143,6 +143,11 @@ The skill in [`skills/uistacks`](skills/uistacks/SKILL.md) tells your agent to s
 - [Changelog entry](https://uistacks.dev/components/changelog-entry) · `components/marketing/changelog-entry.tsx`
 - [Metric strip](https://uistacks.dev/components/metric-strip) · `components/marketing/metric-strip.tsx`
 - [CTA banner](https://uistacks.dev/components/cta-banner) · `components/marketing/cta-banner.tsx`
+- [Feature tabs](https://uistacks.dev/components/feature-tabs) · `components/marketing/feature-tabs.tsx`
+- [Stats band](https://uistacks.dev/components/stats-band) · `components/marketing/stats-band.tsx`
+- [Sticky signup](https://uistacks.dev/components/sticky-signup) · `components/marketing/sticky-signup.tsx`
+- [Testimonial wall](https://uistacks.dev/components/testimonial-wall) · `components/marketing/testimonial-wall.tsx`
+- [Waitlist form](https://uistacks.dev/components/waitlist-form) · `components/marketing/waitlist-form.tsx`
 
 ### Effects
 
