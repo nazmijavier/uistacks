@@ -144,9 +144,9 @@ export function StickySignup({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHasFocus(false);
       }}
-      className={`${position === "fixed" ? "fixed" : "absolute"} inset-x-0 bottom-4 z-40 flex justify-center px-3 @container sm:bottom-6 ${shown ? "" : "pointer-events-none"} ${className}`}
+      className={`${position === "fixed" ? "fixed" : "absolute"} inset-x-0 bottom-4 z-40 flex justify-center px-3 @container sm:bottom-6 pointer-events-none ${className}`}
     >
-      <div className="pointer-events-auto relative w-full max-w-[720px]">
+      <div className={`relative w-full max-w-[720px] ${shown ? "pointer-events-auto" : ""}`}>
         <AnimatePresence>
           {error && status === "idle" && (
             <motion.p
