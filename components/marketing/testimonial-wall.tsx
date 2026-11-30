@@ -148,7 +148,9 @@ export function TestimonialWall({
       className={`relative w-full ${className}`}
     >
       <div
-        className="flex gap-4 overflow-hidden px-3 [mask-image:linear-gradient(to_bottom,transparent,#000_56px,#000_calc(100%-56px),transparent)]"
+        // A still wall scrolls, so the quotes below the fold can still be read.
+        tabIndex={still ? 0 : undefined}
+        className={`flex gap-4 px-3 ${still ? `overflow-y-auto rounded-[20px] ${focusRing}` : "overflow-hidden"} [mask-image:linear-gradient(to_bottom,transparent,#000_56px,#000_calc(100%-56px),transparent)]`}
         style={{ height }}
       >
         {cols.map((list, c) => (
@@ -170,11 +172,13 @@ export function TestimonialWall({
                 ))}
               </div>
               {/* The second copy closes the loop; screen readers and Tab skip it. */}
-              <div aria-hidden inert className="flex flex-col gap-4">
-                {list.map((q, i) => (
-                  <Card key={i} q={q} />
-                ))}
-              </div>
+              {!still && (
+                <div aria-hidden inert className="flex flex-col gap-4">
+                  {list.map((q, i) => (
+                    <Card key={i} q={q} />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ))}
