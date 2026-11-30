@@ -55,6 +55,13 @@ function refCode(email: string) {
   return h.toString(36).slice(0, 6).padStart(6, "0");
 }
 
+/** The share link with the code as `ref`, keeping any query or fragment `shareUrl` already has. */
+function refLink(shareUrl: string, email: string) {
+  const at = shareUrl.indexOf("#");
+  const base = at < 0 ? shareUrl : shareUrl.slice(0, at);
+  return `${base}${base.includes("?") ? "&" : "?"}ref=${refCode(email)}${at < 0 ? "" : shareUrl.slice(at)}`;
+}
+
 /** Eases its height to fit its content, so swapping the form for the joined state never jumps. */
 function AutoHeight({ children, reduce }: { children: ReactNode; reduce: boolean }) {
   const inner = useRef<HTMLDivElement>(null);
@@ -120,7 +127,7 @@ export function WaitlistForm({
   const [email, setEmail] = useState(defaultEmail);
   const [status, setStatus] = useState<Status>(defaultStatus === "joined" && defaultEmail ? "joined" : "idle");
   const [error, setError] = useState("");
-  const [result, setResult] = useState<Required<WaitlistResult>>(() => ({ position: count + 1, link: `${shareUrl}?ref=${refCode(defaultEmail)}` }));
+  const [result, setResult] = useState<Required<WaitlistResult>>(() => ({ position: count + 1, link: refLink(shareUrl, defaultEmail) }));
   const [copied, setCopied] = useState(0);
   const [fresh, setFresh] = useState(false);
 
@@ -153,7 +160,7 @@ export function WaitlistForm({
     try {
       const r = (await (onJoin ? onJoin(value) : new Promise<void>((res) => setTimeout(res, 1000)))) || {};
       setEmail(value);
-      setResult({ position: r.position ?? count + 1, link: r.link ?? `${shareUrl}?ref=${refCode(value)}` });
+      setResult({ position: r.position ?? count + 1, link: r.link ?? refLink(shareUrl, value) });
       setFresh(true);
       setStatus("joined");
     } catch (err) {
@@ -166,9 +173,10 @@ export function WaitlistForm({
     try {
       await navigator.clipboard.writeText(result.link);
     } catch {
-      // Clipboard blocked (an iframe, an old browser): select the link so Cmd/Ctrl+C still works.
+      // Clipboard blocked (an iframe, an old browser): select the link so Cmd/Ctrl+C still works. Nothing was copied, so the button keeps reading Copy.
       document.getElementById(`${id}-link`)?.focus();
       (document.getElementById(`${id}-link`) as HTMLInputElement | null)?.select();
+      return;
     }
     setCopied((n) => n + 1);
   };
