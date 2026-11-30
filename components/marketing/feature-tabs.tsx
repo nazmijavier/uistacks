@@ -123,7 +123,7 @@ export function FeatureTabs({
   return (
     <div
       onPointerEnter={() => (hold.current = true)}
-      onPointerLeave={() => (hold.current = false)}
+      onPointerLeave={(e) => (hold.current = e.currentTarget.contains(document.activeElement))}
       onFocus={() => (hold.current = true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hold.current = false;
