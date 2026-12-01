@@ -3,7 +3,7 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/banner-dark.png">
       <source media="(prefers-color-scheme: light)" srcset="./.github/assets/banner-light.png">
-      <img alt="UI Stacks components for AI agents. 76 free, animated React components, MIT licensed." src="./.github/assets/banner-light.png" width="100%">
+      <img alt="UI Stacks components for AI agents" src="./.github/assets/banner-light.png" width="100%">
     </picture>
   </a>
 </p>
@@ -44,79 +44,107 @@ This repository holds the free set: **76 components under the MIT license**, one
 
 ## Showcase
 
-A few of the free components, captured from their demos on [uistacks.dev](https://uistacks.dev). Click any of them for the live version, the props and the code.
+### Featured
+
+Whole screens built from UI Stacks components, the kind of stories the library is made for. These use <sup>Pro</sup> components, which are not in this repository; see [UI Stacks Pro](https://uistacks.dev/pricing).
+
+<table>
+<tr>
+<td colspan="2" valign="top">
+<a href="https://uistacks.dev/pricing"><img alt="AI agents screen: a run card ticks through its plan, a tool call streams its output, the context window fills and the agent's reasoning settles" src="./.github/assets/featured/ai-agents.gif" width="100%"></a>
+<br><a href="https://uistacks.dev/pricing"><b>AI agents</b></a> <sup><a href="https://uistacks.dev/pricing">Pro</a></sup><br>
+<sub>One agent run on one screen: the plan checks off step by step, a tool call streams its result, and the context window and reasoning update as it goes.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://uistacks.dev/pricing"><img alt="AI chat screen: a question is sent, the assistant reads four pages and answers with numbered sources" src="./.github/assets/featured/ai-chat.gif" width="100%"></a>
+<br><a href="https://uistacks.dev/pricing"><b>AI chat</b></a> <sup><a href="https://uistacks.dev/pricing">Pro</a></sup><br>
+<sub>A full answer cycle: the composer sends, the assistant searches and reads, and the reply lands with its sources attached.</sub>
+</td>
+<td width="50%" valign="top">
+<a href="https://uistacks.dev/pricing"><img alt="AI ops screen: eval scores per prompt version, a live versus draft comparison, a traced run and guardrail hits" src="./.github/assets/featured/ai-ops.gif" width="100%"></a>
+<br><a href="https://uistacks.dev/pricing"><b>AI ops</b></a> <sup><a href="https://uistacks.dev/pricing">Pro</a></sup><br>
+<sub>Shipping a prompt change with evidence: eval scores per version, live against draft, a traced run and the guardrail hits to review.</sub>
+</td>
+</tr>
+</table>
+
+### Free components
+
+Captured from their live demos on [uistacks.dev](https://uistacks.dev). Everything here installs from this repository. Click any of them for the live version, the props and the code.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 <a href="https://uistacks.dev/components/approval-request"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/approval-request-dark.png">
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/approval-request-dark.gif">
 <img alt="Approval request: an agent asks to pay three invoices, showing the tool, amount and payees, then the request is allowed once" src="./.github/assets/showcase/approval-request.gif" width="100%">
 </picture></a>
 <br><a href="https://uistacks.dev/components/approval-request"><b>Approval request</b></a><br>
 <sub>Stops an agent before a risky step: risk level, expiry and details, then Allow once, Always allow or Deny.</sub>
 </td>
 <td width="50%" valign="top">
-<a href="https://uistacks.dev/components/branch-switcher"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/branch-switcher-dark.png">
-<img alt="Branch switcher: a chat answer flips between three regenerated versions while a new one is written" src="./.github/assets/showcase/branch-switcher.gif" width="100%">
+<a href="https://uistacks.dev/components/confetti"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/confetti-dark.gif">
+<img alt="Confetti: an invoice is marked as paid and paper confetti bursts over the card" src="./.github/assets/showcase/confetti.gif" width="100%">
 </picture></a>
-<br><a href="https://uistacks.dev/components/branch-switcher"><b>Branch switcher</b></a><br>
-<sub>Flip between regenerated answers with the arrows or the keyboard while a fresh version writes in.</sub>
+<br><a href="https://uistacks.dev/components/confetti"><b>Confetti</b></a><br>
+<sub>A burst of paper for moments that earned it, drawn on a single canvas with no extra packages.</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
+<a href="https://uistacks.dev/components/theme-toggle"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/theme-toggle-dark.gif">
+<img alt="Theme toggle: a settings card switches between Light and Dark and the whole card follows" src="./.github/assets/showcase/theme-toggle.gif" width="100%">
+</picture></a>
+<br><a href="https://uistacks.dev/components/theme-toggle"><b>Theme toggle</b></a><br>
+<sub>A Light and Dark switch, and the surface around it eases over to the new theme.</sub>
+</td>
+<td width="50%" valign="top">
+<a href="https://uistacks.dev/components/stats-band"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/stats-band-dark.gif">
+<img alt="Stats band: four headline numbers count up from zero under a short heading" src="./.github/assets/showcase/stats-band.gif" width="100%">
+</picture></a>
+<br><a href="https://uistacks.dev/components/stats-band"><b>Stats band</b></a><br>
+<sub>Big numbers that count up from zero the first time they scroll into view.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://uistacks.dev/components/ring-stats"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/ring-stats-dark.gif">
+<img alt="Ring stats: three goal rings fill toward their targets while the counts beside them rise" src="./.github/assets/showcase/ring-stats.gif" width="100%">
+</picture></a>
+<br><a href="https://uistacks.dev/components/ring-stats"><b>Ring stats</b></a><br>
+<sub>Goal rings fill toward their targets while the numbers beside them tick up.</sub>
+</td>
+<td width="50%" valign="top">
 <a href="https://uistacks.dev/components/leaderboard"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/leaderboard-dark.png">
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/leaderboard-dark.gif">
 <img alt="Leaderboard: sales reps reorder as the period changes from Week to Month to All" src="./.github/assets/showcase/leaderboard.gif" width="100%">
 </picture></a>
 <br><a href="https://uistacks.dev/components/leaderboard"><b>Leaderboard</b></a><br>
 <sub>Ranked rows slide into their new places when the period changes, each with an up or down marker.</sub>
 </td>
-<td width="50%" valign="top">
-<a href="https://uistacks.dev/components/donut-chart"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/donut-chart-dark.png">
-<img alt="Donut chart: revenue by channel, with each slice taking focus in turn and the center value following it" src="./.github/assets/showcase/donut-chart.gif" width="100%">
-</picture></a>
-<br><a href="https://uistacks.dev/components/donut-chart"><b>Donut chart</b></a><br>
-<sub>Slices sweep around the ring, and the number in the middle follows the slice in focus.</sub>
-</td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="https://uistacks.dev/components/otp-input"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/otp-input-dark.png">
-<img alt="OTP input: a six digit code is typed in, checked and accepted" src="./.github/assets/showcase/otp-input.gif" width="100%">
+<a href="https://uistacks.dev/components/expanding-search"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/expanding-search-dark.gif">
+<img alt="Expanding search: a search icon opens into a field and the invoice list filters as a query is typed" src="./.github/assets/showcase/expanding-search.gif" width="100%">
 </picture></a>
-<br><a href="https://uistacks.dev/components/otp-input"><b>OTP input</b></a><br>
-<sub>Six boxes that accept a typed or pasted code, check it and confirm the sign-in.</sub>
+<br><a href="https://uistacks.dev/components/expanding-search"><b>Expanding search</b></a><br>
+<sub>An icon that opens into a search field, with the list narrowing as you type.</sub>
 </td>
 <td width="50%" valign="top">
-<a href="https://uistacks.dev/components/rating"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/rating-dark.png">
-<img alt="Rating: stars fill in half steps with a label that changes from Good to Great to Excellent, then the rating is posted" src="./.github/assets/showcase/rating.gif" width="100%">
+<a href="https://uistacks.dev/components/bell-button"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/bell-button-dark.gif">
+<img alt="Bell button: a header bell tips and rings as new updates arrive, its badge counting up" src="./.github/assets/showcase/bell-button.gif" width="100%">
 </picture></a>
-<br><a href="https://uistacks.dev/components/rating"><b>Rating</b></a><br>
-<sub>Stars in whole or half steps with a live word for each score, and a second tap to clear.</sub>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="https://uistacks.dev/components/tree-view"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/tree-view-dark.png">
-<img alt="Tree view: a file explorer opens folders one by one, with change badges and a path at the bottom" src="./.github/assets/showcase/tree-view.gif" width="100%">
-</picture></a>
-<br><a href="https://uistacks.dev/components/tree-view"><b>Tree view</b></a><br>
-<sub>Folders that open from the mouse or the arrow keys, with change counts and the current path.</sub>
-</td>
-<td width="50%" valign="top">
-<a href="https://uistacks.dev/components/confetti"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/showcase/confetti-dark.png">
-<img alt="Confetti: an invoice is marked as paid and paper confetti bursts over the card" src="./.github/assets/showcase/confetti.gif" width="100%">
-</picture></a>
-<br><a href="https://uistacks.dev/components/confetti"><b>Confetti</b></a><br>
-<sub>A burst of paper for moments that earned it, drawn on a single canvas with no extra packages.</sub>
+<br><a href="https://uistacks.dev/components/bell-button"><b>Bell button</b></a><br>
+<sub>A quiet header bell that tips, rings and shows a count when something new arrives.</sub>
 </td>
 </tr>
 </table>
