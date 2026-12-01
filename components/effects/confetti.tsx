@@ -159,11 +159,16 @@ class Layer {
     this.ctx = null;
   }
 
-  /** The host's box in viewport coordinates, so element origins can be turned into canvas coordinates. */
+  /**
+   * The host's box in viewport coordinates, so element origins can be turned into canvas coordinates. `scale` is how
+   * much a CSS zoom or transform on the way up enlarges the host on screen (the canvas is sized in the host's own
+   * pixels), so a burst inside a zoomed panel still starts at its element.
+   */
   box() {
-    if (this.viewport) return { left: 0, top: 0 };
+    if (this.viewport) return { left: 0, top: 0, scale: 1 };
     const r = this.host.getBoundingClientRect();
-    return { left: r.left, top: r.top };
+    const scale = this.host.clientWidth > 0 ? r.width / this.host.clientWidth : 1;
+    return { left: r.left, top: r.top, scale: scale > 0 ? scale : 1 };
   }
 
   add(ps: Piece[]) {
@@ -343,10 +348,10 @@ export function fireConfetti(options: ConfettiOptions = {}) {
   const origin = options.origin ?? (options.element ? "element" : "center");
   if (origin === "element" && options.element) {
     const r = options.element.getBoundingClientRect();
-    ox = r.left + r.width / 2 - box.left;
-    oy = r.top + r.height / 2 - box.top;
-    jitter = Math.min(r.width, r.height) / 4;
-    half = { x: r.width / 2, y: r.height / 2 };
+    ox = (r.left + r.width / 2 - box.left) / box.scale;
+    oy = (r.top + r.height / 2 - box.top) / box.scale;
+    jitter = Math.min(r.width, r.height) / 4 / box.scale;
+    half = { x: r.width / 2 / box.scale, y: r.height / 2 / box.scale };
   } else if (typeof origin === "object") {
     ox = origin.x * w;
     oy = origin.y * h;
