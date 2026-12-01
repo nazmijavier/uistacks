@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CircleAlert, Check, Landmark, ShieldCheck, Timer, TriangleAlert, X } from "lucide-react";
+import { CircleAlert, Landmark, ShieldCheck, Timer, TriangleAlert } from "lucide-react";
 
 export type ApprovalStatus = "pending" | "approved" | "always" | "denied";
 
@@ -29,23 +29,39 @@ export interface ApprovalRequestProps {
 }
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
-// Hover and press tint a ::before layer under the label (the kit button language); focus gets the select-blue ring.
-const btn =
-  "relative isolate h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-[14px] @[400px]:px-3.5 font-medium outline-none transition active:scale-[0.97] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
-const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`;
-const primary = `${btn} text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]`;
 
-const noSubscribe = () => () => {};
+/** A key that stays unique when two entries share a name. */
+const keyAt = (ids: string[], i: number) => `${ids[i]}\u0000${ids.slice(0, i).filter((x) => x === ids[i]).length}`;
 
 /** Reduced motion, read only after hydration so the server and the first client render match. */
+const noSubscribe = () => () => {};
 function useReduce() {
   const prefers = useReducedMotion();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && Boolean(prefers);
 }
 
-/** A key that stays unique when two entries share a name. */
-const keyAt = (ids: string[], i: number) => `${ids[i]}\u0000${ids.slice(0, i).filter((x) => x === ids[i]).length}`;
+/** The decision mark: a check (allowed) or a cross (denied) that draws itself in. */
+function DrawnMark({ kind, reduce }: { kind: "check" | "cross"; reduce: boolean }) {
+  const draw = { initial: { pathLength: reduce ? 1 : 0 }, animate: { pathLength: 1 }, transition: { duration: reduce ? 0 : 0.34, ease: "easeOut" as const, delay: reduce ? 0 : 0.12 } };
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {kind === "check" ? (
+        <motion.path d="M5 12.5l4.5 4.5L19 7.5" {...draw} />
+      ) : (
+        <>
+          <motion.path d="M6.5 6.5l11 11" {...draw} />
+          <motion.path d="M17.5 6.5l-11 11" {...draw} />
+        </>
+      )}
+    </svg>
+  );
+}
+// Hover and press tint a ::before layer under the label (the kit button language); focus gets the select-blue ring.
+const btn =
+  "relative isolate h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-[14px] @[400px]:px-3.5 font-medium outline-none transition active:scale-[0.97] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
+const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`;
+const primary = `${btn} text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]`;
 
 export function ApprovalRequest({
   overline,
@@ -63,6 +79,9 @@ export function ApprovalRequest({
   onDeny,
   className = "",
 }: ApprovalRequestProps) {
+  const [inner, setInner] = useState<ApprovalStatus>(defaultStatus);
+  const status = statusProp ?? inner;
+  const high = risk === "high";
   const reduce = useReduce();
   // With reduced motion the card and its rows only fade: nothing slides, scales or spins.
   // The targets still name y and scale (set at once): a server-rendered card starts offset and has to settle.
@@ -70,9 +89,6 @@ export function ApprovalRequest({
   const from = reduce ? { opacity: 0 } : { opacity: 0, y: 6 };
   const to = { opacity: 1, y: 0 };
   const out = reduce ? { opacity: 0 } : { opacity: 0, y: -6 };
-  const [inner, setInner] = useState<ApprovalStatus>(defaultStatus);
-  const status = statusProp ?? inner;
-  const high = risk === "high";
   const result = status === "approved" ? "Allowed once" : status === "always" ? "Always allowed for this tool" : status === "denied" ? "Denied" : "";
   // The pressed button unmounts with the pending row: focus moves to the result line (only after a click here).
   const decided = useRef(false);
@@ -108,6 +124,7 @@ export function ApprovalRequest({
       className={`@container motion-reduce:transform-none! w-full max-w-[460px] rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}
     >
       <div className="flex items-start gap-3">
+        {/* The app tile stays neutral grey at every risk; the pill and the red line carry the warning . */}
         <div className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-subtle text-fg">
           {icon ?? <Landmark size={20} strokeWidth={1.5} />}
         </div>
@@ -132,20 +149,39 @@ export function ApprovalRequest({
       {details && details.length > 0 && (
         // A narrow card tightens the label column; values wrap rather than cut a payee or an amount.
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 rounded-[18px] bg-subtle p-4 text-[15px] @[400px]:grid-cols-[minmax(96px,auto)_1fr] @[400px]:gap-x-6">
-          {details.map((d, i) => (
-            <div key={keyAt(details.map((x) => x.label), i)} className="contents">
-              <dt className="text-fg-muted">{d.label}</dt>
-              <dd className={`min-w-0 break-words text-fg ${d.mono ? "font-mono text-[14px]" : ""}`}>{d.value}</dd>
-            </div>
-          ))}
+          {/* Rows settle in one after another as the request arrives; a changed value rolls in place. */}
+          {details.map((d, i) => {
+            const enter = { initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { ...spring, delay: reduce ? 0 : 0.08 + i * 0.06 } };
+            return (
+              <div key={keyAt(details.map((x) => x.label), i)} className="contents">
+                <motion.dt {...enter} className="text-fg-muted">
+                  {d.label}
+                </motion.dt>
+                <motion.dd {...enter} className={`relative min-w-0 break-words text-fg ${d.mono ? "font-mono text-[14px]" : ""}`}>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span key={d.value} className="block" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }} transition={spring}>
+                      {d.value}
+                    </motion.span>
+                  </AnimatePresence>
+                </motion.dd>
+              </div>
+            );
+          })}
         </dl>
       )}
 
       {/* The expiry is a meta line of its own, so the three buttons always share one row. */}
+      {/* A ticking expiry ("Expires in 8:41") rolls its text each time it changes. */}
       {expiry && status === "pending" && (
         <p className="mt-3 flex items-center gap-1 text-[13px] text-fg-muted">
           <Timer size={16} strokeWidth={1.5} className="shrink-0" />
-          {expiry}
+          <span className="relative h-5 overflow-hidden leading-5">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span key={expiry} className="block tabular-nums" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }} transition={spring}>
+                {expiry}
+              </motion.span>
+            </AnimatePresence>
+          </span>
         </p>
       )}
 
@@ -196,7 +232,7 @@ export function ApprovalRequest({
                 animate={{ scale: 1, rotate: 0 }}
                 transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 18 }}
               >
-                {status === "denied" ? <X size={16} strokeWidth={2} /> : <Check size={16} strokeWidth={2} />}
+                <DrawnMark kind={status === "denied" ? "cross" : "check"} reduce={reduce} />
               </motion.span>
               {result}
             </motion.div>

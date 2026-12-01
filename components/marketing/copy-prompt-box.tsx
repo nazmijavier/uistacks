@@ -180,7 +180,7 @@ export function CopyPromptBox({
               {copiedLabel}
             </span>
             <AnimatePresence initial={false} mode="popLayout">
-              <motion.span key={copied ? "on" : "off"} {...swap} transition={reduce ? { duration: 0.15 } : spring} className="col-start-1 row-start-1 text-left">
+              <motion.span key={copied ? "on" : "off"} {...swap} transition={reduce ? { duration: 0.15 } : spring} className="col-start-1 row-start-1 text-center">
                 {copied ? copiedLabel : copyLabel}
               </motion.span>
             </AnimatePresence>

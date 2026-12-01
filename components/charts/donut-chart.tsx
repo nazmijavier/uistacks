@@ -180,8 +180,9 @@ export function DonutChart({
                 );
               })}
             </svg>
-            <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-7 text-center">
-              <span className="text-[22px] font-medium leading-7 tracking-[-0.02em] text-fg tabular-nums">
+            <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
+              {/* 18 px so a six-figure total fits inside the ring, centred. */}
+              <span className="whitespace-nowrap text-[18px] font-medium leading-6 tracking-[-0.02em] text-fg tabular-nums">
                 <Rolling value={picked ? picked.value : total} run={run} format={format} reduce={reduce} />
               </span>
               <span className="mt-0.5 max-w-full truncate text-[12px] leading-4 text-fg-muted">{picked ? picked.label : totalLabel}</span>
