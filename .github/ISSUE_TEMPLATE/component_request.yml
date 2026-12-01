@@ -1,0 +1,11 @@
+name: Component request
+description: Suggest a component you would like to see.
+labels: [request]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should it do
+      description: The screen or flow it is for, and a reference if you have one.
+    validations:
+      required: true

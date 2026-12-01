@@ -1,0 +1,23 @@
+name: Bug report
+description: A free component looks or behaves wrong.
+labels: [bug]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Component
+      description: The component's name or file, e.g. approval-request.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw. A screenshot or recording helps.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: React, Tailwind CSS and motion versions, browser, Light or Dark.

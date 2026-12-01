@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Docs
+    url: https://uistacks.dev/docs
+    about: Installation, theming and using UI Stacks with coding agents.
