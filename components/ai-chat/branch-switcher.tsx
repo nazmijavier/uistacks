@@ -52,13 +52,10 @@ const AI_GROUPS: [number, number][][] = [
   [[1, 1], [1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2], [3, 3]],
   [[0, 2], [1, 2], [3, 2], [4, 2], [2, 0], [2, 1], [2, 3], [2, 4]],
 ];
-// 800 ms a cycle: each group holds 140 ms, then crossfades into the next over 60 ms.
-const AI_FADE = [
-  { opacity: [1, 1, 0, 0, 1], times: [0, 0.175, 0.25, 0.925, 1] },
-  { opacity: [0, 0, 1, 1, 0, 0], times: [0, 0.175, 0.25, 0.425, 0.5, 1] },
-  { opacity: [0, 0, 1, 1, 0, 0], times: [0, 0.425, 0.5, 0.675, 0.75, 1] },
-  { opacity: [0, 0, 1, 1, 0], times: [0, 0.675, 0.75, 0.925, 1] },
-];
+// 800 ms a cycle: each group holds 140 ms, then crossfades into the next over 60 ms. Plain CSS keyframes, so the loop
+// runs wherever the loader mounts (a parent AnimatePresence with initial={false} kept the Motion version on frame one).
+const AI_KEYFRAMES =
+  "@keyframes ai-loader-0{0%,17.5%{opacity:1}25%,92.5%{opacity:0}100%{opacity:1}}@keyframes ai-loader-1{0%,17.5%{opacity:0}25%,42.5%{opacity:1}50%,100%{opacity:0}}@keyframes ai-loader-2{0%,42.5%{opacity:0}50%,67.5%{opacity:1}75%,100%{opacity:0}}@keyframes ai-loader-3{0%,67.5%{opacity:0}75%,92.5%{opacity:1}100%{opacity:0}}";
 function AiLoader({ reduce, size = 16 }: { reduce: boolean; size?: number }) {
   const gid = `${useId().replace(/[^\w-]/g, "")}-ai`;
   return (
@@ -69,21 +66,16 @@ function AiLoader({ reduce, size = 16 }: { reduce: boolean; size?: number }) {
           <stop offset="1" stopColor="#5DB7E1" />
         </linearGradient>
       </defs>
+      {!reduce && <style>{AI_KEYFRAMES}</style>}
       <g fill="currentColor" className="opacity-[0.12] dark:opacity-10">
         {AI_DOTS.flatMap((y) => AI_DOTS.map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.5} />))}
       </g>
       {AI_GROUPS.map((g, i) => (
-        <motion.g
-          key={i}
-          fill={`url(#${gid})`}
-          initial={{ opacity: i ? 0 : 1 }}
-          animate={reduce ? { opacity: i ? 0 : 1 } : { opacity: AI_FADE[i].opacity }}
-          transition={reduce ? { duration: 0 } : { duration: 0.8, times: AI_FADE[i].times, ease: "linear", repeat: Infinity }}
-        >
+        <g key={i} fill={`url(#${gid})`} opacity={i ? 0 : 1} style={reduce ? undefined : { animation: `ai-loader-${i} 0.8s linear infinite` }}>
           {g.map(([r, c]) => (
             <circle key={`${r}-${c}`} cx={AI_DOTS[c]} cy={AI_DOTS[r]} r={1.5} />
           ))}
-        </motion.g>
+        </g>
       ))}
       <circle cx={10} cy={10} r={1.5} fill={`url(#${gid})`} />
     </svg>

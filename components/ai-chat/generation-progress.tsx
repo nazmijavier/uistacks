@@ -324,7 +324,7 @@ export function GenerationProgress({
       aria-labelledby={`${id}-t`}
       className={`@container w-full max-w-[480px] overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-card)] ${className}`}
     >
-      <style>{"@keyframes gpshimmer{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@keyframes gpqueue{from{transform:translateX(-110%)}to{transform:translateX(320%)}}"}</style>
+      <style>{"@keyframes gpshimmer{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@keyframes gpqueue{from{transform:translateX(-110%)}to{transform:translateX(320%)}}@keyframes gpwiggle{0%,100%{transform:none}33%{transform:rotate(8deg) scale(1.05)}50%{transform:rotate(1deg) scale(1.08)}66%{transform:rotate(-6deg) scale(1.05)}}"}</style>
       <motion.div layout={!reduce ? "position" : false} className={`flex items-center gap-3 px-4 pt-4 @[400px]:px-5 @[400px]:pt-5 ${status === "done" && !(open && output) ? "pb-4 @[400px]:pb-5" : "pb-2"}`}>
         {/* The mark: violet sparkle while working, a drawn check when done, the alert when it failed. */}
         <span
@@ -346,13 +346,9 @@ export function GenerationProgress({
               ) : status === "failed" ? (
                 <CircleAlert size={20} strokeWidth={1.5} />
               ) : (
-                <motion.span
-                  className="grid"
-                  animate={running && !reduce ? { rotate: [0, 8, -6, 0], scale: [1, 1.08, 1] } : { rotate: 0, scale: 1 }}
-                  transition={running && !reduce ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" } : spring}
-                >
+                <span className="grid" style={running && !reduce ? { animation: "gpwiggle 2.4s ease-in-out infinite" } : undefined}>
                   <AiSparkle size={20} tone={violetText} />
-                </motion.span>
+                </span>
               )}
             </motion.span>
           </AnimatePresence>
