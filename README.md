@@ -13,7 +13,7 @@
   <a href="https://uistacks.dev/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-18181b?style=flat-square"></a>
   <img alt="React 19.2+" src="https://img.shields.io/badge/React-19.2%2B-18181b?style=flat-square">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-18181b?style=flat-square">
-  <a href="#components"><img alt="78 free components" src="https://img.shields.io/badge/free%20components-78-2f6bff?style=flat-square"></a>
+  <a href="#components"><img alt="79 free components" src="https://img.shields.io/badge/free%20components-79-2f6bff?style=flat-square"></a>
   <a href="https://github.com/nazmijavier/uistacks"><img alt="GitHub stars" src="https://img.shields.io/github/stars/nazmijavier/uistacks?style=flat-square&color=18181b"></a>
 </p>
 
@@ -33,7 +33,7 @@
 
 **UI Stacks components for AI agents.** Animated React components for the screens people build most: AI chat and agent flows, dashboards and charts, forms and checkout. They are written in TypeScript with Tailwind CSS and Motion, and come in Light and Dark.
 
-This repository holds the free set: **78 components under the MIT license**, one `.tsx` file each. Copy a file, add it through the shadcn CLI, or ask your coding agent to install it. Every component also has a live demo, a props table, accessibility notes and a ready-made agent prompt at [uistacks.dev](https://uistacks.dev).
+This repository holds the free set: **79 components under the MIT license**, one `.tsx` file each. Copy a file, add it through the shadcn CLI, or ask your coding agent to install it. Every component also has a live demo, a props table, accessibility notes and a ready-made agent prompt at [uistacks.dev](https://uistacks.dev).
 
 ## Why UI Stacks
 
@@ -203,7 +203,7 @@ Then run `npx shadcn add @uistacks/<name>`. The same registry works with the sha
 
 ## Components
 
-All 78 free components, grouped the same way as on the site. Each name links to its live page; the source sits in `components/<category>/<name>.tsx`.
+All 79 free components, grouped the same way as on the site. Each name links to its live page; the source sits in `components/<category>/<name>.tsx`.
 
 | Category | Components | Source |
 | --- | --- | --- |
@@ -215,7 +215,7 @@ All 78 free components, grouped the same way as on the site. Each name links to 
 | **Navigation** (5) | [Tabs](https://uistacks.dev/components/tabs) · [Accordion](https://uistacks.dev/components/accordion) · [Pagination](https://uistacks.dev/components/pagination) · [Breadcrumbs](https://uistacks.dev/components/breadcrumbs) · [Tree view](https://uistacks.dev/components/tree-view) | [`navigation/`](components/navigation) |
 | **Overlays** (2) | [Tooltip](https://uistacks.dev/components/tooltip) · [Popover](https://uistacks.dev/components/popover) | [`overlays/`](components/overlays) |
 | **Feedback** (8) | [Badge](https://uistacks.dev/components/badge) · [Progress](https://uistacks.dev/components/progress) · [Skeleton](https://uistacks.dev/components/skeleton) · [Empty state](https://uistacks.dev/components/empty-state) · [Alert banner](https://uistacks.dev/components/alert-banner) · [Priority icon](https://uistacks.dev/components/priority-icon) · [Status icon](https://uistacks.dev/components/status-icon) · [Date chip](https://uistacks.dev/components/date-chip) | [`feedback/`](components/feedback) |
-| **Data display** (10) | [Kbd](https://uistacks.dev/components/kbd) · [Avatar](https://uistacks.dev/components/avatar) · [Stat card](https://uistacks.dev/components/stat-card) · [Code block](https://uistacks.dev/components/code-block) · [Avatar stack](https://uistacks.dev/components/avatar-stack) · [Leaderboard](https://uistacks.dev/components/leaderboard) · [Timeline](https://uistacks.dev/components/timeline) · [Sortable list](https://uistacks.dev/components/sortable-list) · [Audio player](https://uistacks.dev/components/audio-player) · [Rolling number](https://uistacks.dev/components/rolling-number) | [`data-display/`](components/data-display) |
+| **Data display** (11) | [Kbd](https://uistacks.dev/components/kbd) · [Avatar](https://uistacks.dev/components/avatar) · [Stat card](https://uistacks.dev/components/stat-card) · [Code block](https://uistacks.dev/components/code-block) · [Avatar stack](https://uistacks.dev/components/avatar-stack) · [Leaderboard](https://uistacks.dev/components/leaderboard) · [Timeline](https://uistacks.dev/components/timeline) · [Sortable list](https://uistacks.dev/components/sortable-list) · [Audio player](https://uistacks.dev/components/audio-player) · [Rolling number](https://uistacks.dev/components/rolling-number) · [Brand mark](https://uistacks.dev/components/brand-mark) | [`data-display/`](components/data-display) |
 | **Charts** (4) | [Grouped bar](https://uistacks.dev/components/grouped-bar) · [Compare bars](https://uistacks.dev/components/compare-bars) · [Ring stats](https://uistacks.dev/components/ring-stats) · [Donut chart](https://uistacks.dev/components/donut-chart) | [`charts/`](components/charts) |
 | **Marketing** (11) | [Announcement pill](https://uistacks.dev/components/announcement-pill) · [Copy-prompt box](https://uistacks.dev/components/copy-prompt-box) · [Newsletter signup](https://uistacks.dev/components/newsletter-signup) · [Changelog entry](https://uistacks.dev/components/changelog-entry) · [Metric strip](https://uistacks.dev/components/metric-strip) · [CTA banner](https://uistacks.dev/components/cta-banner) · [Feature tabs](https://uistacks.dev/components/feature-tabs) · [Stats band](https://uistacks.dev/components/stats-band) · [Sticky signup](https://uistacks.dev/components/sticky-signup) · [Testimonial wall](https://uistacks.dev/components/testimonial-wall) · [Waitlist form](https://uistacks.dev/components/waitlist-form) | [`marketing/`](components/marketing) |
 | **Effects** (2) | [Confetti](https://uistacks.dev/components/confetti) · [Content resolve](https://uistacks.dev/components/content-resolve) | [`effects/`](components/effects) |
