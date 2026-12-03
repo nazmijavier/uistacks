@@ -161,20 +161,7 @@ export function BranchSwitcher({
             </button>
             <span aria-live="polite" className="flex min-w-[36px] items-center justify-center tabular-nums">
               <span className="sr-only">Version </span>
-              <span className="relative inline-flex h-4 overflow-hidden">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
-                    key={index}
-                    initial={{ y: reduce ? 0 : 10 * dir, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: reduce ? 0 : -10 * dir, opacity: 0 }}
-                    transition={reduce ? { duration: 0 } : spring}
-                    className="block font-medium text-fg"
-                  >
-                    {index + 1}
-                  </motion.span>
-                </AnimatePresence>
-              </span>
+              <span className="font-medium text-fg">{index + 1}</span>
               <span aria-hidden>&nbsp;/&nbsp;</span>
               <span className="sr-only"> of </span>
               {count}

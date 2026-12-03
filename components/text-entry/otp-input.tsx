@@ -159,10 +159,10 @@ export function OtpInput({
   };
 
   const half = Math.ceil(length / 2);
-  // A digit lands with a short slide and a quick fade. (A slow fade from a tiny scale left a pale
+  // A digit lands in place with a quick fade, never a slide. (A slow fade from a tiny scale left a pale
   // "ghost" digit visible in still frames and on background tabs.)
-  const pop = reduce ? { opacity: 0 } : { opacity: 0, y: 6 };
-  const land = { y: { type: "spring", stiffness: 520, damping: 34 }, opacity: { duration: 0.12, ease: "easeOut" } } as const;
+  const pop = { opacity: 0 };
+  const land = { opacity: { duration: 0.12, ease: "easeOut" } } as const;
 
   return (
     <div className={`flex w-fit flex-col ${className}`}>
@@ -234,7 +234,7 @@ export function OtpInput({
                       <motion.span
                         key={`c-${ch}`}
                         initial={pop}
-                        animate={{ opacity: 1, y: 0 }}
+                        animate={{ opacity: 1 }}
                         exit={{ opacity: 0, transition: { duration: 0.08 } }}
                         transition={land}
                         className={`text-[20px] font-medium leading-7 tabular-nums ${invalid ? "text-danger-text" : "text-fg"}`}

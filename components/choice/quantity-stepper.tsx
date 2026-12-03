@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -32,7 +32,7 @@ export interface QuantityStepperProps {
 
 export interface RollingNumberProps {
   value: number;
-  /** Turns the number into text; defaults to a plain integer. Every character rolls on its own. */
+  /** Turns the number into text, on every frame of the count; defaults to a plain integer. */
   format?: (value: number) => string;
   className?: string;
 }
@@ -40,44 +40,32 @@ export interface RollingNumberProps {
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
-/** A number whose changed characters roll up when it grows and down when it shrinks. */
+/** Decimal places in the value as written (at most 6), so the frames of a count never show more digits than the value has. */
+const places = (n: number) => Math.min(6, (String(n).split(".")[1] ?? "").length);
+
+/** A number that counts from the last shown value to the new one, in place. */
 export function RollingNumber({ value, format = (n) => String(n), className = "" }: RollingNumberProps) {
   const reduce = !!useReduce();
-  const [prev, setPrev] = useState(value);
-  const [dir, setDir] = useState(1);
-  if (value !== prev) {
-    setDir(value > prev ? 1 : -1);
-    setPrev(value);
-  }
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const step = 10 ** places(value);
+    const controls = animate(from.current, value, {
+      duration: reduce ? 0 : 0.6,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => {
+        from.current = v;
+        setShown(v === value ? v : Math.round(v * step) / step);
+      },
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
   const text = format(value);
-  // keyed from the right so units stay put while the number grows a digit
-  const chars = text.split("").map((c, i) => ({ c, key: text.length - i }));
   return (
     <span className={`relative inline-flex tabular-nums ${className}`}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden className="inline-flex overflow-hidden">
-        {chars.map(({ c, key }) => (
-          <span key={key} className="relative inline-flex justify-center">
-            <AnimatePresence initial={false} mode="popLayout" custom={dir}>
-              <motion.span
-                key={c}
-                custom={dir}
-                variants={{
-                  enter: (d: number) => (reduce ? { opacity: 0 } : { y: d > 0 ? "70%" : "-70%", opacity: 0 }),
-                  center: { y: 0, opacity: 1 },
-                  exit: (d: number) => (reduce ? { opacity: 0 } : { y: d > 0 ? "-70%" : "70%", opacity: 0 }),
-                }}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={reduce ? { duration: 0.12 } : spring}
-                className="inline-block whitespace-pre"
-              >
-                {c}
-              </motion.span>
-            </AnimatePresence>
-          </span>
-        ))}
+      <span aria-hidden className="inline-flex whitespace-pre">
+        {format(shown)}
       </span>
     </span>
   );
@@ -225,7 +213,7 @@ export function QuantityStepper({
         onKeyDown={disabled ? undefined : onKeyDown}
         className={`grid h-full place-items-center rounded-full px-1 text-center font-medium text-fg ${s.num} ${ring}`}
       >
-        <RollingNumber value={current} />
+        {current}
       </span>
 
       <motion.button

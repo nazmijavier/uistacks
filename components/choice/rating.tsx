@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Star } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -171,17 +171,7 @@ export function Rating({
     <>
       {withValue && (
         <span className={`relative inline-grid font-medium tabular-nums ${hover !== null && interactive ? "text-fg-muted" : "text-fg"} ${s.text}`} aria-hidden>
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={shown}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
-              transition={reduce ? { duration: 0.1 } : spring}
-            >
-              {one.format(shown)}
-            </motion.span>
-          </AnimatePresence>
+          {one.format(shown)}
         </span>
       )}
       {word && (

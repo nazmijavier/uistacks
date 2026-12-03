@@ -482,17 +482,7 @@ export function AudioPlayer({
           : "bg-surface dark:bg-track dark:shadow-[var(--shadow-hairline)] aria-disabled:bg-transparent aria-disabled:text-fg-subtle aria-disabled:shadow-none dark:aria-disabled:bg-transparent dark:aria-disabled:shadow-none"
       } ${ring}`}
     >
-      <AnimatePresence initial={false} mode="popLayout">
-        <motion.span
-          key={speed}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          transition={reduce ? { duration: 0.12 } : spring}
-        >
-          {speed}×
-        </motion.span>
-      </AnimatePresence>
+      <span>{speed}×</span>
     </button>
   );
 

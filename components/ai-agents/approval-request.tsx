@@ -149,7 +149,7 @@ export function ApprovalRequest({
       {details && details.length > 0 && (
         // A narrow card tightens the label column; values wrap rather than cut a payee or an amount.
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 rounded-[18px] bg-subtle p-4 text-[15px] @[400px]:grid-cols-[minmax(96px,auto)_1fr] @[400px]:gap-x-6">
-          {/* Rows settle in one after another as the request arrives; a changed value rolls in place. */}
+          {/* Rows settle in one after another as the request arrives; a changed value swaps in place. */}
           {details.map((d, i) => {
             const enter = { initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { ...spring, delay: reduce ? 0 : 0.08 + i * 0.06 } };
             return (
@@ -158,11 +158,7 @@ export function ApprovalRequest({
                   {d.label}
                 </motion.dt>
                 <motion.dd {...enter} className={`relative min-w-0 break-words text-fg ${d.mono ? "font-mono text-[14px]" : ""}`}>
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span key={d.value} className="block" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }} transition={spring}>
-                      {d.value}
-                    </motion.span>
-                  </AnimatePresence>
+                  <span className="block">{d.value}</span>
                 </motion.dd>
               </div>
             );
@@ -171,17 +167,11 @@ export function ApprovalRequest({
       )}
 
       {/* The expiry is a meta line of its own, so the three buttons always share one row. */}
-      {/* A ticking expiry ("Expires in 8:41") rolls its text each time it changes. */}
+      {/* A ticking expiry ("Expires in 8:41") changes in place each time it ticks. */}
       {expiry && status === "pending" && (
         <p className="mt-3 flex items-center gap-1 text-[13px] text-fg-muted">
           <Timer size={16} strokeWidth={1.5} className="shrink-0" />
-          <span className="relative h-5 overflow-hidden leading-5">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span key={expiry} className="block tabular-nums" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }} transition={spring}>
-                {expiry}
-              </motion.span>
-            </AnimatePresence>
-          </span>
+          <span className="h-5 leading-5 tabular-nums">{expiry}</span>
         </p>
       )}
 

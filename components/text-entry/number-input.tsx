@@ -65,39 +65,6 @@ const decimalsOf = (n: number) => {
   return s.includes(".") ? s.split(".")[1].length : 0;
 };
 
-/** A number whose changed characters roll up when it grows and down when it shrinks. */
-function Rolling({ text, dir, reduce }: { text: string; dir: number; reduce: boolean }) {
-  // keyed from the right so the ones digit stays put while the number grows a digit
-  const chars = text.split("").map((c, i) => ({ c, key: text.length - i }));
-  return (
-    // The mask fades the line box's top and bottom edge, so a digit rolling out never peeks above or below the text.
-    <span aria-hidden className="inline-flex overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]">
-      {chars.map(({ c, key }) => (
-        <span key={key} className="relative inline-flex justify-center">
-          <AnimatePresence initial={false} mode="popLayout" custom={dir}>
-            <motion.span
-              key={c}
-              custom={dir}
-              variants={{
-                enter: (d: number) => (reduce ? { opacity: 0 } : { y: d > 0 ? "70%" : "-70%", opacity: 0 }),
-                center: { y: 0, opacity: 1 },
-                exit: (d: number) => (reduce ? { opacity: 0 } : { y: d > 0 ? "-70%" : "70%", opacity: 0, transition: { ...spring, opacity: { duration: 0.12 } } }),
-              }}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={reduce ? { duration: 0.12 } : spring}
-              className="inline-block whitespace-pre"
-            >
-              {c}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export function NumberInput({
   value,
   defaultValue,
@@ -133,7 +100,6 @@ export function NumberInput({
   const current = clamp(value ?? own);
   // The text being typed; null while the field shows the formatted number.
   const [draft, setDraft] = useState<string | null>(null);
-  const [dir, setDir] = useState(1);
   const input = useRef<HTMLInputElement>(null);
   const nudge = useAnimationControls();
 
@@ -165,7 +131,6 @@ export function NumberInput({
     const next = round(clamp(n));
     if (next !== n && next === latest.current) bump();
     if (next === latest.current) return false;
-    setDir(next > latest.current ? 1 : -1);
     latest.current = next;
     if (value === undefined) setOwn(next);
     onValueChange?.(next);
@@ -265,13 +230,13 @@ export function NumberInput({
   );
 
   // The visible number sits in a span that sizes the box; the real input lies on top with clear text,
-  // so the caret and selection line up while the digits can roll.
+  // so the caret and selection line up while the number changes in place.
   const field = (
     <motion.span animate={nudge} className={`flex min-w-0 items-center ${variant === "split" ? "flex-1 justify-center" : "flex-1"} ${s.pad}`}>
       {prefix && <span className={`pointer-events-none shrink-0 text-fg-muted ${symbol(prefix) ? "mr-px" : "mr-1"} ${s.text}`}>{prefix}</span>}
       <span className={`relative inline-grid min-w-[1ch] max-w-full font-medium tabular-nums text-fg ${s.text}`}>
         <span aria-hidden className="truncate whitespace-pre">
-          {draft === null ? <Rolling text={text} dir={dir} reduce={reduce} /> : shown || " "}
+          {draft === null ? text : shown || " "}
         </span>
         <input
           ref={input}

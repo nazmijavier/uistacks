@@ -97,6 +97,25 @@ const SIZES: Record<BellButtonSize, { box: string; count: string; dot: string }>
   lg: { box: "size-10", count: "left-[22px] top-1", dot: "left-[26px] top-2" },
 };
 
+/** The badge number: it counts from the last shown value to the new one in place, and reads “99+” past the cap. */
+function BadgeCount({ value, max, reduce }: { value: number; max: number; reduce: boolean }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const controls = animate(from.current, value, {
+      duration: reduce ? 0 : 0.6,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => {
+        from.current = v;
+        setShown(v);
+      },
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
+  const n = Math.round(shown);
+  return <>{n > max ? `${max}+` : String(n)}</>;
+}
+
 /**
  * A quiet ghost bell that wakes up when something arrives. The badge's 2 px ring takes `--bell-ring`
  * (the surface colour by default): set it on a parent to match a grey top bar.
@@ -366,19 +385,7 @@ export function BellButton({
                   dot ? "size-2" : "h-4 min-w-4 px-1 text-[11px] font-semibold leading-4 tabular-nums"
                 }`}
               >
-                {!dot && (
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
-                      key={text}
-                      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                      transition={quick}
-                    >
-                      {text}
-                    </motion.span>
-                  </AnimatePresence>
-                )}
+                {!dot && <BadgeCount value={count} max={max} reduce={reduce} />}
               </span>
             </motion.span>
           )}

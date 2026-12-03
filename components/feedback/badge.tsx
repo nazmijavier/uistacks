@@ -81,8 +81,8 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
   const reduce = useReduce();
   const s = SIZES[size];
   const lead = icon ?? (tone === "pro" ? <Zap fill="currentColor" strokeWidth={1.5} /> : null);
-  // A new label slides in; any other content just updates.
-  const labelKey = typeof children === "string" || typeof children === "number" ? String(children) : "label";
+  // A new label slides in; a changed number in it ("3 new" to "4 new"), or any other content, just updates in place.
+  const labelKey = typeof children === "string" ? children.replace(/\d+/g, "#") : "label";
 
   return (
     <motion.span

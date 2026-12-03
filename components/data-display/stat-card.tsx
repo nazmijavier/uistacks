@@ -181,7 +181,8 @@ export function StatCard({
     setActive(Math.min(n - 1, Math.max(0, next)));
   };
 
-  const fade = reduce ? { opacity: 0 } : { opacity: 0, y: 4 };
+  // The delta line and the readout cross-fade in place.
+  const fade = { opacity: 0 };
   const at = active ?? last;
 
   return (
@@ -197,7 +198,7 @@ export function StatCard({
       <div className="relative mt-0.5 h-5 text-[13px] leading-5">
         <AnimatePresence initial={false} mode="popLayout">
           {active === null ? (
-            <motion.p key="delta" initial={fade} animate={{ opacity: 1, y: 0 }} exit={fade} transition={spring} className="flex items-center gap-1.5 whitespace-nowrap">
+            <motion.p key="delta" initial={fade} animate={{ opacity: 1 }} exit={fade} transition={spring} className="flex items-center gap-1.5 whitespace-nowrap">
               {dir && (
                 <span className={`inline-flex items-center gap-0.5 font-medium tabular-nums ${tone}`}>
                   <Arrow size={16} strokeWidth={1.5} aria-hidden />
@@ -212,7 +213,7 @@ export function StatCard({
               key="readout"
               aria-hidden
               initial={fade}
-              animate={{ opacity: 1, y: 0 }}
+              animate={{ opacity: 1 }}
               exit={fade}
               transition={spring}
               className="flex items-center gap-2.5 whitespace-nowrap tabular-nums"

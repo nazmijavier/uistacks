@@ -94,13 +94,13 @@ function Roll({ value, reduce, suffix = "" }: { value: number; reduce: boolean; 
   return <motion.span className="tabular-nums">{text}</motion.span>;
 }
 
-/** Text that cross-fades when it changes. */
+/** Text that cross-fades when its words change; a number in it (a count, the seconds left) changes in place. */
 function Fade({ text, reduce, className = "" }: { text: string; reduce: boolean; className?: string }) {
   return (
     <span className={`relative inline-grid min-w-0 ${className}`}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
-          key={text}
+          key={text.replace(/\d+/g, "#")}
           className="min-w-0 truncate [grid-area:1/1]"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(3px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
