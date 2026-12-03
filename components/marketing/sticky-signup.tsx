@@ -14,8 +14,8 @@ export interface StickySignupProps {
   /** The joined state's heading and line. */
   joinedTitle?: string;
   joinedDescription?: string;
-  /** Called with the address once it passes the format check. A promise keeps the button busy until it settles; a
-   *  rejection shows its message. Without it the pill waits a moment and succeeds (handy for previews). */
+  /** Called with the address once it passes the format check. The button waits on whatever promise this returns;
+   *  a rejection shows its message. Without it the pill waits a moment and succeeds (handy for previews). */
   onJoin?: (email: string) => Promise<unknown> | void;
   /** The pill slides up once this element (your hero form) has scrolled out above the top. Without it the pill
    *  shows from the start. */
@@ -51,7 +51,7 @@ const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] 
  */
 export function StickySignup({
   title = "Get early access",
-  description = "One email when your invite is ready.",
+  description = "Just one email, the day your spot opens.",
   placeholder = "you@company.com",
   buttonLabel = "Join",
   joinedTitle = "You're on the list",

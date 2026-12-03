@@ -20,8 +20,8 @@ export interface WaitlistFormProps {
   count?: number;
   /** Up to three names for the small avatar row next to the count (first letters only). */
   people?: string[];
-  /** Called with the address once it passes the format check. A promise keeps the button busy; resolve with a
-   *  position and link from your backend, or reject to show its message. Without it the form waits a moment. */
+  /** Called with the address once it passes the format check. The button waits on whatever promise this returns:
+   *  resolve with a position and link from your backend, or reject to show its message. Without it the form waits a moment. */
   onJoin?: (email: string) => Promise<WaitlistResult | void> | WaitlistResult | void;
   /** The base of the share link. Default "https://uistacks.dev/waitlist". */
   shareUrl?: string;

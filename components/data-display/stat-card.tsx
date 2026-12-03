@@ -16,7 +16,7 @@ export type StatCardDirection = "up" | "down";
 
 export interface StatCardProps {
   label: string;
-  /** The headline number. It counts up the first time the card scrolls into view. */
+  /** The headline number. It counts up once, on its first appearance in the viewport. */
   value: number;
   /** Formats the value and the scrubber readout, e.g. as currency. */
   format?: (value: number) => string;
