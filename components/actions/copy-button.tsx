@@ -48,7 +48,7 @@ const SIZES: Record<CopyButtonSize, { box: string; icon: string; text: string }>
 const VARIANTS: Record<CopyButtonVariant, string> = {
   ghost: "bg-transparent hover:bg-fg/[0.06]",
   secondary:
-    "bg-surface shadow-[var(--shadow-btn-secondary)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] dark:bg-raised",
+    "bg-surface shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] dark:bg-raised",
 };
 
 type State = "idle" | "copied" | "manual";

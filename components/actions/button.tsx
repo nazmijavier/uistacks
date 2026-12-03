@@ -49,7 +49,7 @@ const SIZES: Record<ButtonSize, { box: string; round: string; icon: string; key:
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]",
-  secondary: "bg-surface text-fg shadow-[var(--shadow-btn-secondary)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]",
+  secondary: "bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]",
   // In Dark the drop shadows that lift Secondary don't show, so Outline loses its fill there and keeps only the line.
   outline:
     "bg-surface text-fg shadow-[0_0_0_1px_var(--border-soft)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08] dark:bg-transparent dark:shadow-[0_0_0_1px_var(--border)]",

@@ -153,7 +153,7 @@ export function NewsletterSignup({
               <button
                 type="button"
                 onClick={back}
-                className={`mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-medium text-fg shadow-[var(--shadow-btn-secondary)] transition-transform active:scale-[0.97] dark:bg-raised ${focusRing}`}
+                className={`mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-medium text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-transform active:scale-[0.97] dark:bg-raised ${focusRing}`}
               >
                 <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
                 {resetLabel}

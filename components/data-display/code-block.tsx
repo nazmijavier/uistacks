@@ -300,7 +300,7 @@ export function CodeBlock({
           onClick={copy}
           aria-label={copied ? copiedLabel : copyLabel}
           // In a narrow card the button folds to its icon; the label stays for screen readers.
-          className={`ml-auto inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface pl-2.5 pr-3 text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised @max-[26rem]:w-8 @max-[26rem]:px-0 ${focusRing}`}
+          className={`ml-auto inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface pl-2.5 pr-3 text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 dark:bg-raised @max-[26rem]:w-8 @max-[26rem]:px-0 ${focusRing}`}
         >
           <span className="relative grid size-4 place-items-center">
             <AnimatePresence mode="popLayout" initial={false}>

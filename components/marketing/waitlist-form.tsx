@@ -44,7 +44,7 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--s
 const btn =
   "relative isolate inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-medium leading-5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity";
 const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14] ${focusRing}`;
-const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08] dark:bg-raised ${focusRing}`;
+const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08] dark:bg-raised ${focusRing}`;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 

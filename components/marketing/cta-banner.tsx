@@ -110,7 +110,7 @@ export function CtaBanner({ eyebrow, title, description, primary, secondary, pau
             <ArrowRight size={16} strokeWidth={1.5} aria-hidden className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5" />
           </Action>
           {secondary && (
-            <Action a={secondary} className={`${btn} bg-subtle text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised`}>
+            <Action a={secondary} className={`${btn} bg-subtle text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 dark:bg-raised`}>
               {secondary.label}
             </Action>
           )}

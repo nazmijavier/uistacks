@@ -191,7 +191,7 @@ export function StickySignup({
                   aria-label="Close"
                   onClick={() => setStatus("dismissed")}
                   whileTap={reduce ? undefined : { scale: 0.9 }}
-                  className={`relative isolate grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] active:before:opacity-[0.08] ${focusRing}`}
+                  className={`relative isolate grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] active:before:opacity-[0.08] ${focusRing}`}
                 >
                   <X size={20} strokeWidth={1.5} />
                 </motion.button>

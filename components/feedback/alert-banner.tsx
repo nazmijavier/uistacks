@@ -89,7 +89,7 @@ export function AlertBanner({
     onOpenChange?.(false);
   };
 
-  const pill = `relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-surface px-3 text-[13px] font-medium leading-[18px] text-fg shadow-[var(--shadow-btn-secondary)] transition-[scale] active:scale-[0.97] ${focusRing}`;
+  const pill = `relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-surface px-3 text-[13px] font-medium leading-[18px] text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-[scale] active:scale-[0.97] ${focusRing}`;
 
   return (
     <AnimatePresence initial={false}>

@@ -129,7 +129,7 @@ export function CopyPromptBox({
           type="button"
           onClick={copy}
           whileTap={reduce ? undefined : { scale: 0.97 }}
-          className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full bg-surface px-4 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg shadow-[var(--shadow-btn-secondary)] @md:self-auto dark:bg-raised ${focusRing}`}
+          className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full bg-surface px-4 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 @md:self-auto dark:bg-raised ${focusRing}`}
         >
           <span className="relative grid size-5 place-items-center">
             <AnimatePresence initial={false} mode="popLayout">

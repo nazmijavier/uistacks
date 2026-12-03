@@ -189,7 +189,7 @@ export function Feedback({
             />
             {note && <p className="mt-2 text-pretty text-[13px] leading-5 text-fg-muted">{note}</p>}
             <div className="mt-4 flex items-center justify-end gap-2">
-              <button type="button" onClick={closeCard} className={`${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`}>
+              <button type="button" onClick={closeCard} className={`${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`}>
                 Cancel
               </button>
               <button

@@ -99,7 +99,7 @@ const VARIANTS: Record<SplitButtonVariant, { pill: string; half: string; divider
     divider: "bg-[color-mix(in_srgb,var(--inverse-fg)_24%,transparent)]",
   },
   secondary: {
-    pill: "bg-surface text-fg shadow-[var(--shadow-btn-secondary)]",
+    pill: "bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100",
     half: "before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]",
     divider: "bg-border",
   },

@@ -129,7 +129,7 @@ function PageSizeSelect({ value, options, onChange, disabled, reduce, nf }: { va
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : show(current))}
         onKeyDown={onKeyDown}
-        className={`inline-flex h-8 items-center gap-1 rounded-full bg-surface pl-3 pr-2 dark:bg-raised text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] transition-[scale] active:scale-[0.97] disabled:opacity-50 ${focusRing}`}
+        className={`inline-flex h-8 items-center gap-1 rounded-full bg-surface pl-3 pr-2 dark:bg-raised text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-[scale] active:scale-[0.97] disabled:opacity-50 ${focusRing}`}
       >
         <span id={`${uid}-label`} className="sr-only">
           Rows per page
@@ -255,7 +255,7 @@ export function Pagination({
         // aria-disabled, not disabled: focus stays on the arrow when it reaches the first or last page.
         aria-disabled={off || undefined}
         onClick={() => !off && go(page + dir)}
-        className={`grid size-8 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised transition-[scale,opacity] ${off ? "cursor-default opacity-40" : "active:scale-[0.94]"} ${focusRing}`}
+        className={`grid size-8 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 dark:bg-raised transition-[scale,opacity] ${off ? "cursor-default opacity-40" : "active:scale-[0.94]"} ${focusRing}`}
       >
         <Icon size={16} strokeWidth={1.5} />
       </button>
