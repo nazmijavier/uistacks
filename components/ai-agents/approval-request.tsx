@@ -96,7 +96,7 @@ export function ApprovalRequest({
   useEffect(() => {
     if (!decided.current || status === "pending") return;
     decided.current = false;
-    resultRef.current?.focus();
+    resultRef.current?.focus({ preventScroll: true });
   }, [status]);
 
   const approve = (scope: "once" | "always") => {
