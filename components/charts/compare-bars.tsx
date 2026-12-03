@@ -187,7 +187,7 @@ export function CompareBars({
               </AnimatePresence>
             </div>
           </div>
-          <div role="radiogroup" aria-label={`${title} period`} className="flex h-8 shrink-0 items-center rounded-full bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] p-0.5">
+          <div role="radiogroup" aria-label={`${title} period`} className="flex h-8 shrink-0 items-center rounded-full bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] p-0.5 dark:bg-black/25">
             {periods.map((p) => {
               const on = p.id === period.id;
               return (
