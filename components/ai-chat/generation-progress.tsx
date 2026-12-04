@@ -161,7 +161,7 @@ function LiveTail({ output, reduce, muted }: { output: string; reduce: boolean; 
   );
 }
 
-/** Stages on a rail: done dots fill, the running one breathes in violet, a line fills between them. */
+/** Stages on a rail: done dots fill, the running one breathes in violet, and a violet line fills up to it. */
 function StageRail({ stages, stage, status, reduce }: { stages: string[]; stage: number; status: GenerationStatus; reduce: boolean }) {
   const last = stages.length - 1;
   const at = status === "queued" ? -1 : Math.min(stage, last);
@@ -174,7 +174,7 @@ function StageRail({ stages, stage, status, reduce }: { stages: string[]; stage:
         {/* The rail runs between the first and last dot centres. */}
         <span className="absolute left-[7px] right-[7px] top-[6px] h-0.5 rounded-full bg-track" aria-hidden />
         <motion.span
-          className="absolute left-[7px] top-[6px] h-0.5 rounded-full bg-fg"
+          className="absolute left-[7px] top-[6px] h-0.5 rounded-full bg-[#5847c9] dark:bg-[#b9afff]"
           initial={false}
           animate={{ width: reach(at) }}
           transition={reduce ? { duration: 0 } : { duration: 0.7, ease }}
