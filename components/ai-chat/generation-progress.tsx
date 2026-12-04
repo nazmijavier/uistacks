@@ -165,17 +165,18 @@ function LiveTail({ output, reduce, muted }: { output: string; reduce: boolean; 
 function StageRail({ stages, stage, status, reduce }: { stages: string[]; stage: number; status: GenerationStatus; reduce: boolean }) {
   const last = stages.length - 1;
   const at = status === "queued" ? -1 : Math.min(stage, last);
-  const fill = last > 0 ? Math.max(0, at) / last : 0;
+  // How far the filled line runs from the first dot's centre to dot i's centre: the first and last dots hug the ends,
+  // the others sit in the middle of equal columns, so the line always meets the current dot.
+  const reach = (i: number) => (i <= 0 ? "calc(0% - 0px)" : i >= last ? "calc(100% - 14px)" : `calc(${((i + 0.5) / stages.length) * 100}% - 7px)`);
   return (
     <div className="@container">
       <ol className="relative flex items-start justify-between" aria-label="Stages">
         {/* The rail runs between the first and last dot centres. */}
         <span className="absolute left-[7px] right-[7px] top-[6px] h-0.5 rounded-full bg-track" aria-hidden />
         <motion.span
-          className="absolute left-[7px] top-[6px] h-0.5 origin-left rounded-full bg-fg"
-          style={{ width: "calc(100% - 14px)" }}
+          className="absolute left-[7px] top-[6px] h-0.5 rounded-full bg-fg"
           initial={false}
-          animate={{ scaleX: fill }}
+          animate={{ width: reach(at) }}
           transition={reduce ? { duration: 0 } : { duration: 0.7, ease }}
           aria-hidden
         />
