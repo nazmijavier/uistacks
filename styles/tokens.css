@@ -1,4 +1,4 @@
-/* UI Stacks tokens. Paste into globals.css after @import "tailwindcss"; Dark applies under a .dark parent. */
+/* UI Stacks tokens. Paste at the end of globals.css, after @import "tailwindcss" (and after shadcn init, if you use it); Dark applies under a .dark parent. */
 
 @custom-variant dark (&:where(.dark, .dark *));
 

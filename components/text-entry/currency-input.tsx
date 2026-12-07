@@ -354,7 +354,12 @@ export function CurrencyInput({
           aria-expanded={open}
           aria-controls={`${uid}-list`}
           aria-label={`Currency: ${current.code}, ${current.name}`}
-          onClick={() => (open ? close() : show())}
+          onClick={(e) => {
+            // Safari never focuses a clicked button, so the keys below (Escape, arrows) would not reach it: focus it here.
+            e.currentTarget.focus();
+            if (open) close();
+            else show();
+          }}
           onKeyDown={(e) => {
           if (open) return onListKey(e);
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
