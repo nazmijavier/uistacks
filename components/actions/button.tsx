@@ -93,6 +93,7 @@ export function Button({
 }: ButtonProps) {
   const reduce = useReduce();
   const s = SIZES[size];
+  const hasLabel = children !== undefined && children !== null && children !== false && children !== "";
   const pop = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5 };
   const shown = { opacity: 1, scale: 1 };
 
@@ -126,28 +127,31 @@ export function Button({
           </AnimatePresence>
         </span>
       )}
-      <motion.span
-        className="inline-flex items-center gap-[inherit]"
-        initial={false}
-        animate={{ opacity: loading && !leadingIcon ? 0 : 1 }}
-        transition={{ duration: 0.15 }}
-      >
-        {children}
-        {trailingIcon && <span className={`grid shrink-0 place-items-center ${s.icon}`}>{trailingIcon}</span>}
-        {shortcut && shortcut.length > 0 && (
-          <kbd className="inline-flex items-center gap-1 font-sans">
-            {/* The key glyph is a 75% tint of the label and the chip a light wash of it (the wash reads the tinted colour, so 18% lands near 14%): 5:1 or better on the neutral fills. */}
-            {shortcut.map((k, i) => (
-              <kbd
-                key={`${k}-${i}`}
-                className={`grid place-items-center bg-[color-mix(in_srgb,currentColor_18%,transparent)] px-1 font-sans text-[12px] font-medium leading-4 text-[color-mix(in_srgb,currentColor_75%,transparent)] ${s.key}`}
-              >
-                {k}
-              </kbd>
-            ))}
-          </kbd>
-        )}
-      </motion.span>
+      {/* An icon-only button has no label box: an empty one would still take the gap and push the icon off centre. */}
+      {(hasLabel || trailingIcon || (shortcut && shortcut.length > 0)) && (
+        <motion.span
+          className="inline-flex items-center gap-[inherit]"
+          initial={false}
+          animate={{ opacity: loading && !leadingIcon ? 0 : 1 }}
+          transition={{ duration: 0.15 }}
+        >
+          {children}
+          {trailingIcon && <span className={`grid shrink-0 place-items-center ${s.icon}`}>{trailingIcon}</span>}
+          {shortcut && shortcut.length > 0 && (
+            <kbd className="inline-flex items-center gap-1 font-sans">
+              {/* The key glyph is a 75% tint of the label and the chip a light wash of it (the wash reads the tinted colour, so 18% lands near 14%): 5:1 or better on the neutral fills. */}
+              {shortcut.map((k, i) => (
+                <kbd
+                  key={`${k}-${i}`}
+                  className={`grid place-items-center bg-[color-mix(in_srgb,currentColor_18%,transparent)] px-1 font-sans text-[12px] font-medium leading-4 text-[color-mix(in_srgb,currentColor_75%,transparent)] ${s.key}`}
+                >
+                  {k}
+                </kbd>
+              ))}
+            </kbd>
+          )}
+        </motion.span>
+      )}
       <AnimatePresence>
         {loading && !leadingIcon && (
           <motion.span key="cover" className={`absolute inset-0 grid place-items-center ${s.icon}`} initial={pop} animate={shown} exit={pop} transition={spring}>
