@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Copy } from "lucide-react";
 
@@ -39,15 +39,11 @@ export interface CopyButtonProps {
 }
 
 const spring = { type: "spring", stiffness: 520, damping: 32 } as const;
-/** The check's ink inside its 16 px box (path x 5 to 19 of 24, plus the round caps), and its gap to Copied. */
-const CHECK_INSET = ((5 - 0.875) * 16) / 24;
-const CHECK_INK = ((14 + 1.75) * 16) / 24;
-const COPIED_GAP = 4;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
-const SIZES: Record<CopyButtonSize, { box: string; icon: string; text: string }> = {
-  sm: { box: "h-7 px-2.5 gap-1.5", icon: "size-7", text: "text-[12px] leading-4" },
-  md: { box: "h-9 px-3.5 gap-2", icon: "size-9", text: "text-[14px] leading-5" },
+const SIZES: Record<CopyButtonSize, { box: string; gap: string; icon: string; text: string }> = {
+  sm: { box: "h-7 px-2.5", gap: "gap-1.5", icon: "size-7", text: "text-[12px] leading-4" },
+  md: { box: "h-9 px-3.5", gap: "gap-2", icon: "size-9", text: "text-[14px] leading-5" },
 };
 const VARIANTS: Record<CopyButtonVariant, string> = {
   ghost: "bg-transparent hover:bg-fg/[0.06]",
@@ -80,26 +76,6 @@ export function CopyButton({
   const button = useRef<HTMLButtonElement>(null);
   const s = SIZES[size];
   const name = ariaLabel ?? label ?? "Copy";
-  // Copied sits 4 px from the check and the pair is centred, while the button keeps the longer label's width.
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const copiedRef = useRef<HTMLSpanElement>(null);
-  const [shift, setShift] = useState({ check: 0, text: 0 });
-  useLayoutEffect(() => {
-    if (!label) return;
-    const measure = () => {
-      const a = labelRef.current;
-      const c = copiedRef.current;
-      const btn = button.current;
-      if (!a || !c || !btn) return;
-      const gap = parseFloat(getComputedStyle(btn).columnGap) || 0;
-      const content = 16 + gap + Math.max(a.offsetWidth, c.offsetWidth);
-      const left = (content - (CHECK_INK + COPIED_GAP + c.offsetWidth)) / 2;
-      setShift({ check: left - CHECK_INSET, text: left + CHECK_INK + COPIED_GAP - (16 + gap) });
-    };
-    measure();
-    document.fonts?.ready.then(measure);
-  }, [label, copiedLabel, size]);
-
   useEffect(() => {
     if (state !== "copied") return;
     const t = setTimeout(() => setState("idle"), copiedFor);
@@ -164,39 +140,44 @@ export function CopyButton({
           label ? `${s.box} ${s.text}` : s.icon
         } ${VARIANTS[variant]} ${copied ? "text-success-text" : variant === "ghost" ? "text-fg-muted hover:text-fg" : "text-fg"} ${focusRing}`}
       >
-        {/* Both icons share one cell and cross-fade in place (no popLayout): rapid clicks can't knock either out of place. */}
-        <span aria-hidden className="grid size-4 shrink-0 place-items-center">
-          <motion.span className="col-start-1 row-start-1 grid place-items-center" initial={false} animate={copied ? fade : { opacity: 1, scale: 1 }} transition={spring}>
-            <Copy size={16} strokeWidth={1.5} />
+        {/* Idle (icon + label) and Copied (check + Copied, 4 px apart) are two centred groups in one cell, with no popLayout:
+            the button keeps the wider group's width so nothing beside it moves, and fast clicks can't knock an icon out of place. */}
+        <span aria-hidden className="grid place-items-center">
+          <motion.span className={`col-start-1 row-start-1 inline-flex items-center ${s.gap}`} initial={false} animate={{ opacity: copied ? 0 : 1 }} transition={spring}>
+            <motion.span className="grid size-4 shrink-0 place-items-center" initial={false} animate={copied ? fade : { opacity: 1, scale: 1 }} transition={spring}>
+              <Copy size={16} strokeWidth={1.5} />
+            </motion.span>
+            {label && (
+              <motion.span initial={false} animate={{ y: copied && !reduce ? -6 : 0 }} transition={spring}>
+                {label}
+              </motion.span>
+            )}
           </motion.span>
-          <motion.svg
-            className="col-start-1 row-start-1"
-            viewBox="0 0 24 24"
-            width={16}
-            height={16}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={false}
-            animate={{ ...(copied ? { opacity: 1, scale: 1 } : fade), x: shift.check }}
-            transition={spring}
-          >
-            <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={false} animate={{ pathLength: copied || reduce ? 1 : 0 }} transition={copied ? { duration: 0.26, ease: "easeOut", delay: 0.05 } : { duration: 0.15 }} />
-          </motion.svg>
+          <motion.span className="col-start-1 row-start-1 inline-flex items-center gap-1" initial={false} animate={{ opacity: copied ? 1 : 0 }} transition={spring}>
+            {/* The view box is cropped to the check's ink (same 16 px scale), so the 4 px gap is what you see. */}
+            <motion.svg
+              viewBox="4.125 6.625 15.75 11.25"
+              width={10.5}
+              height={7.5}
+              className="shrink-0 overflow-visible"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={false}
+              animate={copied ? { opacity: 1, scale: 1 } : fade}
+              transition={spring}
+            >
+              <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={false} animate={{ pathLength: copied || reduce ? 1 : 0 }} transition={copied ? { duration: 0.26, ease: "easeOut", delay: 0.05 } : { duration: 0.15 }} />
+            </motion.svg>
+            {label && (
+              <motion.span initial={false} animate={{ y: copied || reduce ? 0 : 6 }} transition={spring}>
+                {copiedLabel}
+              </motion.span>
+            )}
+          </motion.span>
         </span>
-        {/* Both labels share one cell, so the button keeps the longer one's width and nothing beside it moves. */}
-        {label && (
-          <span aria-hidden className="grid">
-            <motion.span ref={labelRef} className="col-start-1 row-start-1 justify-self-center" initial={false} animate={{ opacity: copied ? 0 : 1, y: copied && !reduce ? -6 : 0 }} transition={spring}>
-              {label}
-            </motion.span>
-            <motion.span ref={copiedRef} className="col-start-1 row-start-1 justify-self-start" initial={false} animate={{ opacity: copied ? 1 : 0, y: copied || reduce ? 0 : 6, x: shift.text }} transition={spring}>
-              {copiedLabel}
-            </motion.span>
-          </span>
-        )}
       </button>
       {/* Copied (icon-only) or the keyboard hint, above the button. */}
       <AnimatePresence>

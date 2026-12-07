@@ -432,7 +432,7 @@ export function PhoneInput({
             onKeyDown={onTriggerKey}
             className={`flex shrink-0 items-center gap-1.5 transition-colors hover:bg-muted disabled:cursor-not-allowed ${s.trigger} ${s.text} ${ring} ${open ? "bg-muted" : ""}`}
           >
-            <span className="relative grid h-5 w-5 place-items-center overflow-hidden">
+            <span className="relative grid [&>*]:col-start-1 [&>*]:row-start-1 h-5 w-5 place-items-center overflow-hidden">
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
                   key={country.code}

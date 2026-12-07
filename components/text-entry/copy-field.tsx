@@ -269,7 +269,7 @@ export function CopyField({
             copied ? "text-success-text" : "text-fg"
           }`}
         >
-          <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+          <span aria-hidden className="grid [&>*]:col-start-1 [&>*]:row-start-1 size-4 shrink-0 place-items-center">
             <AnimatePresence mode="popLayout" initial={false}>
               {copied ? (
                 <motion.svg

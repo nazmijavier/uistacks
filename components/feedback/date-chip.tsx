@@ -219,7 +219,7 @@ export function DateChip({
       } ${className}`}
     >
       {icon && (
-        <motion.span layout={reduce ? false : "position"} transition={spring} className="relative grid size-4 shrink-0 place-items-center" aria-hidden>
+        <motion.span layout={reduce ? false : "position"} transition={spring} className="relative grid [&>*]:col-start-1 [&>*]:row-start-1 size-4 shrink-0 place-items-center" aria-hidden>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={state}
