@@ -64,9 +64,9 @@
   --shadow-control: 0 0 0 1px var(--border);
   --shadow-overlay: 0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12);
   --shadow-hairline: 0 0 0 1px var(--edge);
-  --shadow-btn-secondary: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.04), inset 0 1px 0 #ffffff;
-  --shadow-btn-primary: 0 0 0 1px #18181b, 0 1px 2px rgb(0 0 0 / 0.2), 0 3px 6px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.14);
-  --grad-primary: linear-gradient(180deg, #45454b 0%, #2b2b30 100%);
+  --shadow-btn-secondary: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04);
+  --shadow-btn-primary: inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1);
+  --grad-primary: linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%);
   --series-1: #1e6af1;
   --series-3: #697385;
   --danger-solid: #dd2631;
@@ -108,9 +108,9 @@
   --shadow-control: 0 0 0 1px var(--border);
   --shadow-hairline: 0 0 0 1px var(--edge);
   --shadow-overlay: 0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3);
-  --shadow-btn-secondary: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --shadow-btn-primary: 0 0 0 1px #ffffff, 0 1px 2px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.08);
-  --grad-primary: linear-gradient(180deg, #ffffff 0%, #e9e9ec 100%);
+  --shadow-btn-secondary: inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08);
+  --shadow-btn-primary: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06);
+  --grad-primary: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec);
   --series-1: #4c8dff;
   --series-3: #8b93a3;
   --danger-solid: #e5484d;

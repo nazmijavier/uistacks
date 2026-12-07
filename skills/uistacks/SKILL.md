@@ -5,13 +5,13 @@ description: Build React + Tailwind screens with UI Stacks (uistacks.dev) animat
 
 # UI Stacks
 
-UI Stacks is a library of animated React 19.2+ components for Tailwind CSS v4 and Motion: 280+ components, plus blocks
+UI Stacks is a library of animated React 19.2+ components for Tailwind CSS v4 and Motion: 460+ components, plus blocks
 (page sections) and templates (full app screens). Free components are MIT; Pro items need a license key.
 
 ## Before writing UI by hand
 
 1. Search the catalogue first. Use the shadcn MCP tools if they are connected, or run
-   `npx shadcn@latest search @uistacks -q "<what you need>"`. The full list with descriptions is at
+   `npx shadcn@latest search @uistacks -q "<what you need>"` (needs the `@uistacks` registry, see Installing). The full list with descriptions is at
    https://uistacks.dev/llms.txt, and each item has a Markdown page: `https://uistacks.dev/components/<name>/md`
    (also `/blocks/<name>/md` and `/templates/<name>/md`).
 2. Prefer an existing component, block or template over new markup. Compose several when one screen needs them.
@@ -19,10 +19,22 @@ UI Stacks is a library of animated React 19.2+ components for Tailwind CSS v4 an
 
 ## Installing
 
-- Free: `npx shadcn add @uistacks/<name>`.
+- First add the registries to components.json, or `@uistacks/...` answers "Unknown registry":
+
+  ```json
+  "registries": {
+    "@uistacks": "https://uistacks.dev/r/{name}.json",
+    "@uistacks-pro": {
+      "url": "https://uistacks.dev/r/pro/{name}.json",
+      "headers": { "Authorization": "Bearer ${UISTACKS_LICENSE_KEY}" }
+    }
+  }
+  ```
+
+- Free: `npx shadcn add @uistacks/<name>` (or by URL: `npx shadcn add https://uistacks.dev/r/<name>.json`).
 - Pro components, blocks and templates: `npx shadcn add @uistacks-pro/<name>`. This needs the
   `@uistacks-pro` registry in components.json and the license key in the `UISTACKS_LICENSE_KEY` environment variable
-  (set up once, see https://uistacks.dev/docs/agents). If a Pro install answers 401, tell the user to set the key; never
+  (set up once, see https://uistacks.dev/docs/ai). If a Pro install answers 401, tell the user to set the key; never
   ask them to paste the key into the chat, never print it, never write it into a committed file.
 - Never invent or reconstruct Pro source code. If a Pro item can't be installed, say so and suggest the free
   alternative or the setup step.
