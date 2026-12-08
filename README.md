@@ -37,7 +37,7 @@ This repository holds the free set: **72 components under the MIT license**, one
 
 ## Why UI Stacks
 
-- **Built to be used by agents.** Each component page has a prompt you can paste into Claude Code, Cursor, Codex or Copilot. A shadcn registry, an MCP server and a Claude Code skill let your agent find and add components by name.
+- **Built to be used by agents.** Each component page has a prompt you can paste into Claude Code, Cursor, Codex or Copilot. A shadcn registry, an MCP server and an agent skill let your agent find and add components by name.
 - **Every component moves.** Entrances, state changes, reordering and counters are animated with Motion, and each one falls back to a calm version when the system asks for reduced motion.
 - **Light, Dark and accessible.** Both themes ship in the box. Interactive parts work from the keyboard and carry labels for screen readers.
 - **Your tokens, your files.** Colors, radii and shadows come from one small set of CSS variables in [`styles/tokens.css`](styles/tokens.css). The components live in your repo, so you can edit any line.
@@ -186,13 +186,13 @@ Then run `npx shadcn add @uistacks/<name>`. The same registry works with the sha
 ### With your coding agent
 
 - **Prompt.** Open any component on [uistacks.dev](https://uistacks.dev), press **Copy prompt** and paste it into Claude Code, Cursor, Codex or Copilot. The prompt tells the agent what to install and how to wire it up.
-- **Skill.** Add the UI Stacks skill so your agent checks the library before it writes new UI:
+- **Skill.** Add the UI Stacks skill so your agent builds new screens the UI Stacks way. It works in Claude Code, Cursor, Codex, Copilot and other agents that read skills:
 
   ```bash
   npx skills add https://uistacks.dev
   ```
 
-  The skill lives in [`skills/uistacks`](skills/uistacks/SKILL.md). It covers searching, installing and the tokens that keep new screens consistent.
+  The skill lives in [`skills/uistacks`](skills/uistacks/SKILL.md): six steps (sketch, find, install, read the real props, wire, check) and topics on looks, screens, motion and the final checks. Over the MCP server, the `get_skill` tool returns it with nothing installed. More at [uistacks.dev/docs/skills](https://uistacks.dev/docs/skills).
 - **MCP server.** Connect `https://uistacks.dev/mcp` so your agent can search components and get install commands by itself. In Claude Code:
 
   ```bash
@@ -222,7 +222,7 @@ All 72 free components, grouped the same way as on the site. Each name links to 
 
 ## Want more? UI Stacks Pro
 
-The free set is a slice of the full library. **UI Stacks Pro** adds 395 more components, 165 blocks and 21 full app templates (467 components and 175 blocks in all), installed with the same CLI and MCP server once you have a license key. Pro code is not in this repository. See plans at [uistacks.dev/pricing](https://uistacks.dev/pricing).
+The free set is a slice of the full library. **UI Stacks Pro** adds 401 more components, 166 blocks and 21 full app templates (473 components and 176 blocks in all), installed with the same CLI and MCP server once you have a license key. Pro code is not in this repository. See plans at [uistacks.dev/pricing](https://uistacks.dev/pricing).
 
 ## Contributing
 
