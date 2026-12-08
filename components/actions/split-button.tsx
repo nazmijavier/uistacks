@@ -317,6 +317,8 @@ export function SplitButton({
   return (
     <div ref={root} className={`relative inline-flex shrink-0 ${className}`}>
       <motion.div
+        // whileTap would add tabindex="0" here; -1 keeps Tab on the two buttons only.
+        tabIndex={-1}
         whileTap={reduce || disabled ? undefined : { scale: 0.98 }}
         transition={spring}
         className={`inline-flex items-stretch rounded-full ${s.h} ${v.pill} ${disabled ? "opacity-[0.45]" : ""}`}
