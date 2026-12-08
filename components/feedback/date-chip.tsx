@@ -128,7 +128,7 @@ function Glyph({ state }: { state: DateChipState }) {
     );
   if (state === "due-soon")
     return (
-      <svg {...common} className="text-fg">
+      <svg {...common}>
         <rect x="1.55" y="2.67" width="12.905" height="11.614" rx="2.19" />
         <path d="M4.77 3.63V1.71M11.23 3.63V1.71" />
         <circle cx="8" cy="8.62" r="3.19" fill="currentColor" stroke="none" />
@@ -139,8 +139,7 @@ function Glyph({ state }: { state: DateChipState }) {
     <svg {...common}>
       <rect x="2.11" y="3.08" width="11.78" height="10.6" rx="2" />
       <path d="M5.05 4.06V2.31M10.95 4.06V2.31" />
-      {/* The header line stays in ink, as on the kit's calendar. */}
-      <path d="M2.11 7.1h11.78" className="text-fg" />
+      <path d="M2.11 7.1h11.78" />
     </svg>
   );
 }
