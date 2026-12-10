@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 const noSubscribe = () => () => {};
@@ -45,6 +45,8 @@ const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const fade = 40;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
+const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 const SIZES = {
   sm: { h: "h-8", text: "text-[13px]", gap: "gap-1.5", box: "h-6 px-2", pill: "h-6 px-2.5", row: "px-2.5" },
   md: { h: "h-9", text: "text-sm", gap: "gap-2", box: "h-7 px-2.5", pill: "h-7 px-3", row: "px-3" },
@@ -68,6 +70,37 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
   const stretch = layout === "stretch" && !vertical;
   const s = SIZES[size];
   const move = reduce ? { duration: 0 } : spring;
+
+  // One indicator lives in the tab list and moves by offsets measured against it, so it only slides along its own
+  // rail: a panel changing height, a scaled preview or a scrolled page can't send it flying (a shared-layout
+  // indicator did).
+  const listRef = useRef<HTMLDivElement>(null);
+  // Re-observe when tabs come or go; sizes (labels, counts) are caught by the observer itself.
+  const itemKey = items.map((t) => t.value).join("|");
+  const [mark, setMark] = useState<{ x: number; y: number; w: number; h: number; value: string; glide: boolean } | null>(null);
+  useIso(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const place = () => {
+      const tab = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!tab) return setMark(null);
+      const value = tab.dataset.value ?? "";
+      const [x, y, w, h] = [tab.offsetLeft, tab.offsetTop, tab.offsetWidth, tab.offsetHeight];
+      // Glide only to a newly chosen tab; the first placement and geometry changes (resize, fonts, a count) snap.
+      setMark((m) => (m && m.x === x && m.y === y && m.w === w && m.h === h && m.value === value ? m : { x, y, w, h, value, glide: m !== null && m.value !== value }));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(list);
+    for (const tab of list.querySelectorAll('[role="tab"]')) ro.observe(tab);
+    return () => ro.disconnect();
+  }, [current, itemKey]);
+  const indicatorMove = mark?.glide ? move : { duration: 0 };
+  const indicatorLook = {
+    underline: "bottom-0 h-0.5 rounded-full bg-fg",
+    pill: "rounded-full bg-surface shadow-[var(--shadow-btn-secondary)] dark:bg-[color-mix(in_srgb,var(--fg)_16%,var(--surface))]",
+    vertical: "rounded-[12px] bg-raised shadow-[var(--shadow-hairline)]",
+  }[variant];
 
   // A row that scrolls fades the edge that has more tabs past it, so a cut tab reads as "scroll", not a crop.
   const row = useRef<HTMLDivElement>(null);
@@ -139,12 +172,22 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
   const list = {
     underline: "relative flex w-max min-w-full gap-1",
     // The kit segmented look: a grey track, the chosen tab a white raised pill.
-    pill: `flex w-max gap-0.5 rounded-full bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] p-1 dark:bg-black/25 ${stretch ? "min-w-full" : ""}`,
-    vertical: "flex w-full max-w-[248px] shrink-0 flex-col gap-0.5",
+    pill: `relative flex w-max gap-0.5 rounded-full bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] p-1 dark:bg-black/25 ${stretch ? "min-w-full" : ""}`,
+    vertical: "relative flex w-full max-w-[248px] shrink-0 flex-col gap-0.5",
   }[variant];
 
   const tablist = (
-    <div role="tablist" aria-label={label} aria-orientation={vertical ? "vertical" : "horizontal"} onKeyDown={onKeyDown} className={list}>
+    <div ref={listRef} role="tablist" aria-label={label} aria-orientation={vertical ? "vertical" : "horizontal"} onKeyDown={onKeyDown} className={list}>
+      {mark && (
+        <motion.span
+          aria-hidden
+          className={`pointer-events-none absolute left-0 ${variant === "underline" ? "" : "top-0"} ${indicatorLook}`}
+          initial={false}
+          // Underline keeps its own 2 px height at the bottom; pill and vertical cover the whole tab.
+          animate={variant === "underline" ? { x: mark.x, width: mark.w } : { x: mark.x, y: mark.y, width: mark.w, height: mark.h }}
+          transition={indicatorMove}
+        />
+      )}
       {items.map((t) => {
         const on = t.value === current;
         const inside = (
@@ -177,7 +220,8 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
               >
                 {inside}
               </span>
-              {on && <motion.span layoutId={`${id}-indicator`} transition={move} className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-fg" />}
+              {/* Until the list is measured (the server render), the indicator sits in the chosen tab. */}
+              {on && !mark && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-fg" />}
             </button>
           );
         }
@@ -191,13 +235,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
                 on ? "text-fg" : "text-fg-muted enabled:hover:text-fg"
               }`}
             >
-              {on && (
-                <motion.span
-                  layoutId={`${id}-indicator`}
-                  transition={move}
-                  className="absolute inset-0 rounded-full bg-surface shadow-[var(--shadow-btn-secondary)] dark:bg-[color-mix(in_srgb,var(--fg)_16%,var(--surface))]"
-                />
-              )}
+              {on && !mark && <span aria-hidden className={`absolute inset-0 ${indicatorLook}`} />}
               <span className={`relative flex items-center ${s.gap}`}>{inside}</span>
             </button>
           );
@@ -211,7 +249,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
               on ? "text-fg" : "text-fg-muted enabled:hover:bg-fg/5"
             }`}
           >
-            {on && <motion.span layoutId={`${id}-indicator`} transition={move} className="absolute inset-0 rounded-[12px] bg-raised shadow-[var(--shadow-hairline)]" />}
+            {on && !mark && <span aria-hidden className={`absolute inset-0 ${indicatorLook}`} />}
             <span className={`relative flex min-w-0 flex-1 items-center ${s.gap}`}>{inside}</span>
           </button>
         );
@@ -229,15 +267,14 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
         // The underline baseline sits outside the scroller, so the edge fade never hides it.
         <div className="relative min-w-0">
           {variant === "underline" && <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-track" />}
-          <motion.div
+          <div
             ref={row}
-            layoutScroll
             onScroll={measure}
             style={{ maskImage: mask, WebkitMaskImage: mask }}
             className="-m-1 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {tablist}
-          </motion.div>
+          </div>
         </div>
       )}
 
