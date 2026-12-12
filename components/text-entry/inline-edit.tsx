@@ -105,6 +105,7 @@ export function InlineEdit({
   const refocus = useRef(false);
   const leaving = useRef(false); // Enter or Escape already closed it: the blur that follows does nothing
   const saveRun = useRef(0);
+  const editRun = useRef(0); // bumped each time the input opens, so a late save failure can tell the user reopened it
   const s = SIZES[variant];
   const name = label ?? ariaLabel ?? "Value";
 
@@ -112,6 +113,7 @@ export function InlineEdit({
     if (disabled) return;
     focusOnEdit.current = focus;
     leaving.current = false;
+    editRun.current++;
     setDraft(current);
     setError(null);
     setStatus("idle");
@@ -142,6 +144,7 @@ export function InlineEdit({
     onValueChange?.(next);
     const result = onSave?.(next);
     const run = ++saveRun.current;
+    const opened = editRun.current;
     if (!(result instanceof Promise)) return setStatus("saved");
     setStatus("saving");
     result.then(
@@ -152,6 +155,8 @@ export function InlineEdit({
         if (value === undefined) setOwn(before);
         onValueChange?.(before);
         setStatus("idle");
+        // Already reopened for a new edit: keep what they're typing, just say the last save failed.
+        if (editRun.current !== opened) return setError(err instanceof Error && err.message ? err.message : "Couldn't save. Try again.");
         setDraft(next);
         setError(err instanceof Error && err.message ? err.message : "Couldn't save. Try again.");
         focusOnEdit.current = keyboard;

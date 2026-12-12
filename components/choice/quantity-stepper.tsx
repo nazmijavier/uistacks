@@ -107,8 +107,14 @@ export function QuantityStepper({
     hold.current = {};
   };
   useEffect(() => stopHold, []);
-  // Whether the minus button was already Remove when the pointer went down.
+  // Whether the minus button was already Remove when the pointer went down. A press within 400 ms of the button turning
+  // into Remove, or of the last ignored press, is a run-on of quick "−" taps, not a decision to remove: it doesn't count,
+  // and it keeps the window open, so hammering "−" stops at the minimum and a deliberate tap after a pause removes.
   const downRemovable = useRef(false);
+  const removableSince = useRef(0);
+  useEffect(() => {
+    if (removable) removableSince.current = performance.now();
+  }, [removable]);
 
   const set = (n: number) => {
     const next = Math.min(max, Math.max(min, n));
@@ -181,7 +187,9 @@ export function QuantityStepper({
         disabled={disabled || (!removable && current <= min)}
         whileTap={tap}
         onPointerDown={(e) => {
-          downRemovable.current = removable;
+          const now = performance.now();
+          downRemovable.current = removable && now - removableSince.current >= 400;
+          if (removable && !downRemovable.current) removableSince.current = now;
           if (e.button === 0) press(-1);
         }}
         onClick={(e) => {
