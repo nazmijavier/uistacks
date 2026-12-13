@@ -41,7 +41,7 @@ export interface AccordionProps {
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
-const card = "bg-surface shadow-[var(--shadow-card)] dark:shadow-[var(--shadow-hairline)]";
+const card = "bg-surface shadow-[var(--shadow-card)]";
 
 const ROOT: Record<AccordionVariant, string> = {
   plain: "flex flex-col",

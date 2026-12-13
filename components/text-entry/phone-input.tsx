@@ -499,7 +499,7 @@ export function PhoneInput({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
               transition={spring}
-              className="absolute left-0 top-[calc(100%+6px)] z-30 flex w-full min-w-[260px] origin-top-left flex-col gap-1.5 rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-card)] dark:shadow-[var(--shadow-hairline)]"
+              className="absolute left-0 top-[calc(100%+6px)] z-30 flex w-full min-w-[260px] origin-top-left flex-col gap-1.5 rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
             >
               <label className="flex h-9 shrink-0 items-center gap-2 rounded-[12px] bg-subtle px-2.5">
                 <Search aria-hidden size={16} strokeWidth={1.5} className="shrink-0 text-fg-subtle" />

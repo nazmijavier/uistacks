@@ -325,7 +325,7 @@ export function SearchInput({
             transition={spring}
             // keeps focus in the field while the pointer picks a search
             onMouseDown={(e) => e.preventDefault()}
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-30 origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-card)] dark:shadow-[var(--shadow-hairline)]"
+            className="absolute inset-x-0 top-[calc(100%+6px)] z-30 origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
           >
             <div id={`${uid}-heading`} className="px-2.5 pb-1 pt-1.5 text-xs font-medium leading-4 text-fg-subtle">
               {recentLabel}
