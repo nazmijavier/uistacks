@@ -14,7 +14,13 @@ import {
   type Ref,
 } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useReducedMotionConfig, useTransform, type AnimationPlaybackControls } from "motion/react";
-import { ChevronRight, CircleAlert, FileText, LoaderCircle, Pause, Play } from "lucide-react";
+import { ChevronRight, CircleAlert, createLucideIcon, FileText, LoaderCircle, Play } from "lucide-react";
+
+// A filled pause, a touch smaller and slimmer than Lucide's outline one (owner, Dec 13). Local, so <Pause /> keeps its props.
+const Pause = createLucideIcon("pause-filled", [
+  ["rect", { x: "6.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "l" }],
+  ["rect", { x: "13.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "r" }],
+]);
 
 export type AudioPlayerLayout = "compact" | "card";
 

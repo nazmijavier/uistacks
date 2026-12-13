@@ -2,7 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
-import { Pause, Play } from "lucide-react";
+import { createLucideIcon, Play } from "lucide-react";
+
+// A filled pause, a touch smaller and slimmer than Lucide's outline one (owner, Dec 13). Local, so <Pause /> keeps its props.
+const Pause = createLucideIcon("pause-filled", [
+  ["rect", { x: "6.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "l" }],
+  ["rect", { x: "13.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "r" }],
+]);
 
 export interface WallQuote {
   /** The words only; the card adds the curly quotes. Keep it to two or three lines. */
