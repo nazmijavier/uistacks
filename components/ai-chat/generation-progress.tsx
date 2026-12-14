@@ -45,6 +45,8 @@ export interface GenerationProgressProps {
 const DEFAULT_STAGES = ["Understanding", "Drafting", "Refining", "Finishing"];
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const bouncy = { type: "spring", stiffness: 600, damping: 24 } as const;
+/** The card's height: every state change eases on this one spring. */
+const heightSpring = { type: "spring", stiffness: 300, damping: 34 } as const;
 const ease = [0.22, 1, 0.36, 1] as const;
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 const btn = `relative isolate inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[14px] font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity ${ring}`;
@@ -52,6 +54,8 @@ const secondary = `${btn} px-3.5 bg-surface text-fg shadow-[var(--shadow-btn-sec
 const primary = `${btn} px-3.5 bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]`;
 const iconBtn = `${btn} w-9 bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`;
 const violetText = "text-[#5847c9] dark:text-[#b9afff]";
+// A swapped header button leaves quickly; the next one waits for it (no two buttons on top of each other).
+const buttonExit = { opacity: 0, scale: 0.9, transition: { duration: 0.12 } };
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
@@ -59,6 +63,21 @@ function useReduce() {
   const prefers = useReducedMotion();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && Boolean(prefers);
+}
+
+/** The element's border-box height; undefined while it is hidden (0 wide, e.g. under a parent's display:none). */
+function useHeight(el: HTMLElement | null) {
+  const [h, setH] = useState<number>();
+  useEffect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const box = e.borderBoxSize?.[0];
+      setH((box?.inlineSize ?? el.offsetWidth) > 0 ? (box?.blockSize ?? el.offsetHeight) : undefined);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return h;
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -98,13 +117,14 @@ function Roll({ value, reduce, suffix = "" }: { value: number; reduce: boolean; 
 function Fade({ text, reduce, className = "" }: { text: string; reduce: boolean; className?: string }) {
   return (
     <span className={`relative inline-grid min-w-0 ${className}`}>
-      <AnimatePresence mode="popLayout" initial={false}>
+      {/* wait: the old words leave before the new ones arrive, so the two never sit on top of each other. */}
+      <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={text.replace(/\d+/g, "#")}
           className="min-w-0 truncate [grid-area:1/1]"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(3px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(3px)" }}
+          exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, filter: "blur(3px)", transition: { duration: 0.14, ease } }}
           transition={{ duration: reduce ? 0 : 0.32, ease }}
         >
           {text}
@@ -318,210 +338,206 @@ export function GenerationProgress({
             ? "Queued."
             : `${stageName}.`;
 
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
+  const contentH = useHeight(contentEl);
+
   return (
-    <motion.section
-      layout={!reduce}
-      transition={spring}
+    <section
       aria-labelledby={`${id}-t`}
-      className={`@container w-full max-w-[480px] overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-card)] ${className}`}
+      className={`w-full max-w-[480px] overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-card)] ${className}`}
     >
       <style>{"@keyframes gpshimmer{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@keyframes gpqueue{from{transform:translateX(-110%)}to{transform:translateX(320%)}}@keyframes gpwiggle{0%,100%{transform:none}33%{transform:rotate(8deg) scale(1.05)}50%{transform:rotate(1deg) scale(1.08)}66%{transform:rotate(-6deg) scale(1.05)}}"}</style>
-      <motion.div layout={!reduce ? "position" : false} className={`flex items-center gap-3 px-4 pt-4 @[400px]:px-5 @[400px]:pt-5 ${status === "done" && !(open && output) ? "pb-4 @[400px]:pb-5" : "pb-2"}`}>
-        {/* The mark: violet sparkle while working, a drawn check when done, the alert when it failed. */}
-        <span
-          className={`relative grid size-10 shrink-0 place-items-center rounded-[12px] transition-colors duration-300 ${
-            status === "done" ? "bg-success-soft text-success-text" : status === "failed" ? "bg-danger-soft text-danger" : "bg-[#eeecfc] dark:bg-[#7c6cf0]/20"
-          }`}
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={status === "done" ? "done" : status === "failed" ? "failed" : "ai"}
-              className="grid"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5, rotate: -20 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
-              transition={bouncy}
+      {/* The card eases to its content's height on every change (no layout scaling, so text never squishes). The bottom
+          padding sits on the measured box, the same in every state, so the height moves once per change. */}
+      <motion.div initial={false} animate={{ height: contentH ?? "auto" }} transition={reduce ? { duration: 0 } : heightSpring} className="@container overflow-hidden">
+        <div ref={setContentEl} className="pb-2 @[400px]:pb-3">
+          <div className="flex items-center gap-3 px-4 pb-2 pt-4 @[400px]:px-5 @[400px]:pt-5">
+            {/* The mark: violet sparkle while working, a drawn check when done, the alert when it failed. */}
+            <span
+              className={`relative grid size-10 shrink-0 place-items-center rounded-[12px] transition-colors duration-300 ${
+                status === "done" ? "bg-success-soft text-success-text" : status === "failed" ? "bg-danger-soft text-danger" : "bg-[#eeecfc] dark:bg-[#7c6cf0]/20"
+              }`}
             >
-              {status === "done" ? (
-                <DrawnCheck reduce={reduce} size={20} />
-              ) : status === "failed" ? (
-                <CircleAlert size={20} strokeWidth={1.5} />
-              ) : (
-                <span className="grid" style={running && !reduce ? { animation: "gpwiggle 2.4s ease-in-out infinite" } : undefined}>
-                  <AiSparkle size={20} tone={violetText} />
-                </span>
-              )}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-        <div className="min-w-0 flex-1">
-          <p id={`${id}-t`} className="flex min-w-0 text-[15px] font-medium leading-[22px] text-fg">
-            <Fade text={status === "done" ? (doneTitle ?? title) : title} reduce={reduce} />
-          </p>
-          <p className="flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-fg-muted">
-            {status === "done" ? (
-              <span className="min-w-0 truncate">
-                Done in <span className="tabular-nums">{clock(elapsed)}</span>
-                {tokens !== undefined && (
-                  <>
-                    {" · "}
-                    <Roll value={tokens} reduce={reduce} suffix=" tokens" />
-                  </>
-                )}
-              </span>
-            ) : (
-              <Fade text={line} reduce={reduce} className={status === "failed" ? "text-danger" : ""} />
-            )}
-          </p>
-        </div>
-        {status !== "done" && status !== "queued" && (
-          <span className="hidden shrink-0 text-[13px] tabular-nums text-fg-muted @[400px]:inline" aria-label={`Elapsed ${clock(elapsed)}`}>
-            {clock(elapsed)}
-          </span>
-        )}
-        <AnimatePresence mode="popLayout" initial={false}>
-          {running ? (
-            <motion.button key="cancel" type="button" onClick={onCancel} className={secondary} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={spring}>
-              Cancel
-            </motion.button>
-          ) : status === "failed" || status === "canceled" ? (
-            <motion.button key="retry" type="button" onClick={onRetry} className={status === "failed" ? primary : secondary} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={spring}>
-              <RotateCw size={16} strokeWidth={1.5} />
-              {status === "failed" ? "Retry" : "Start again"}
-            </motion.button>
-          ) : (
-            <motion.div key="done" className="flex shrink-0 items-center gap-1.5" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={spring}>
-              {output && (
-                <button type="button" aria-label={copied ? "Copied" : "Copy output"} title="Copy" onClick={copy} className={iconBtn}>
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span key={copied ? "y" : "n"} className="grid" initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduce ? 1 : 0.6 }} transition={bouncy}>
-                      {copied ? <Check size={16} strokeWidth={2} className="text-success" /> : <Copy size={16} strokeWidth={1.5} />}
-                    </motion.span>
-                  </AnimatePresence>
-                </button>
-              )}
-              {output && (
-                <button type="button" aria-expanded={open} aria-controls={`${id}-out`} onClick={() => setOpen(!open)} className={secondary}>
-                  <span className="hidden @[360px]:inline">{open ? "Hide" : "Show"}</span>
-                  <span className="@[360px]:hidden">Output</span>
-                  <motion.span className="grid" animate={{ rotate: open ? 180 : 0 }} transition={spring}>
-                    <ChevronDown size={16} strokeWidth={1.5} />
-                  </motion.span>
-                </button>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
-
-      {/* Working body: the rail, the shimmer bar and the live tail. It folds away when the run is done. */}
-      <AnimatePresence initial={false}>
-        {status !== "done" && (
-          <motion.div
-            key="body"
-            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 34 }}
-            className="overflow-hidden"
-          >
-            {/* pt-2 leaves room for the running dot's pulse inside the fold's clip. */}
-            <div className="flex flex-col gap-4 px-4 pb-4 pt-2 @[400px]:px-5 @[400px]:pb-5">
-              <StageRail stages={stages} stage={at} status={status} reduce={reduce} />
-              <div className="flex items-center gap-3">
-                <div
-                  role="progressbar"
-                  aria-label={title}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={status === "queued" ? undefined : Math.round(pct * 100)}
-                  className="relative h-2 flex-1 overflow-hidden rounded-full bg-track"
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={status === "done" ? "done" : status === "failed" ? "failed" : "ai"}
+                  className="grid"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5, rotate: -20 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
+                  transition={bouncy}
                 >
-                  {status === "queued" ? (
-                    // Waiting: a faint violet glint drifts along the empty track.
-                    <span className={`absolute inset-y-0 left-0 w-1/3 rounded-full bg-[linear-gradient(90deg,transparent,rgb(88_71_201/0.35),transparent)] dark:bg-[linear-gradient(90deg,transparent,rgb(185_175_255/0.4),transparent)] ${reduce ? "hidden" : "motion-safe:animate-[gpqueue_1.6s_ease-in-out_infinite]"}`} />
+                  {status === "done" ? (
+                    <DrawnCheck reduce={reduce} size={20} />
+                  ) : status === "failed" ? (
+                    <CircleAlert size={20} strokeWidth={1.5} />
                   ) : (
-                    <motion.span
-                      className={`absolute inset-y-0 left-0 overflow-hidden rounded-full transition-colors duration-300 ${
-                        status === "failed" ? "bg-danger" : status === "canceled" ? "bg-fg-subtle" : "bg-[linear-gradient(90deg,#8f80f0,#5847c9)] dark:bg-[linear-gradient(90deg,#7c6cf0,#b9afff)]"
-                      }`}
-                      initial={false}
-                      animate={{ width: `${Math.max(pct * 100, 3)}%` }}
-                      transition={reduce ? { duration: 0 } : { duration: 0.6, ease }}
-                    >
-                      {status === "generating" && !reduce && (
-                        <span className="absolute inset-y-0 left-0 w-2/5 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.55),transparent)] motion-safe:animate-[gpshimmer_1.5s_linear_infinite]" />
-                      )}
-                    </motion.span>
+                    <span className="grid" style={running && !reduce ? { animation: "gpwiggle 2.4s ease-in-out infinite" } : undefined}>
+                      <AiSparkle size={20} tone={violetText} />
+                    </span>
                   )}
-                </div>
-                <span className="w-10 shrink-0 text-right text-[13px] font-medium text-fg">
-                  {status === "queued" ? <span className="text-fg-subtle">0%</span> : <Roll value={Math.round(pct * 100)} reduce={reduce} suffix="%" />}
-                </span>
-              </div>
-              {status === "failed" && error && (
-                <motion.p
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={spring}
-                  className="flex items-start gap-2 rounded-[14px] bg-danger-soft px-3.5 py-2.5 text-[14px] leading-5 text-danger"
-                >
-                  <CircleAlert size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
-                  {error}
-                </motion.p>
-              )}
-              {status === "queued" ? (
-                // Placeholder lines while nothing is written yet.
-                <div className="flex h-[66px] flex-col justify-end gap-2.5" aria-hidden>
-                  {["w-11/12", "w-4/5", "w-3/5"].map((w) => (
-                    <span key={w} className={`h-2.5 rounded-full bg-muted ${w}`} />
-                  ))}
-                </div>
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p id={`${id}-t`} className="flex min-w-0 text-[15px] font-medium leading-[22px] text-fg">
+                <Fade text={status === "done" ? (doneTitle ?? title) : title} reduce={reduce} />
+              </p>
+              <p className="flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-fg-muted">
+                {status === "done" ? (
+                  <span className="min-w-0 truncate">
+                    Done in <span className="tabular-nums">{clock(elapsed)}</span>
+                    {tokens !== undefined && (
+                      <>
+                        {" · "}
+                        <Roll value={tokens} reduce={reduce} suffix=" tokens" />
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <Fade text={line} reduce={reduce} className={status === "failed" ? "text-danger" : ""} />
+                )}
+              </p>
+            </div>
+            {status !== "done" && status !== "queued" && (
+              <span className="hidden shrink-0 text-[13px] tabular-nums text-fg-muted @[400px]:inline" aria-label={`Elapsed ${clock(elapsed)}`}>
+                {clock(elapsed)}
+              </span>
+            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {running ? (
+                <motion.button key="cancel" type="button" onClick={onCancel} className={secondary} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={buttonExit} transition={spring}>
+                  Cancel
+                </motion.button>
+              ) : status === "failed" || status === "canceled" ? (
+                <motion.button key="retry" type="button" onClick={onRetry} className={status === "failed" ? primary : secondary} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={buttonExit} transition={spring}>
+                  <RotateCw size={16} strokeWidth={1.5} />
+                  {status === "failed" ? "Retry" : "Start again"}
+                </motion.button>
               ) : (
-                <LiveTail output={output} reduce={reduce} muted={status !== "generating"} />
-              )}
-              {tokens !== undefined && status !== "queued" && (
-                <p className="-mt-1 flex items-center gap-1.5 text-[13px] leading-5 text-fg-muted">
-                  {/* Narrow cards move the clock down here. */}
-                  <span className="tabular-nums @[400px]:hidden">{clock(elapsed)}</span>
-                  <span aria-hidden className="@[400px]:hidden">·</span>
-                  <Roll value={tokens} reduce={reduce} suffix=" tokens" />
-                  {elapsed > 0 && status === "generating" && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <Roll value={Math.round(tokens / Math.max(1, elapsed))} reduce={reduce} suffix=" tokens/s" />
-                    </>
+                <motion.div key="done" className="flex shrink-0 items-center gap-1.5" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={buttonExit} transition={spring}>
+                  {output && (
+                    <button type="button" aria-label={copied ? "Copied" : "Copy output"} title="Copy" onClick={copy} className={iconBtn}>
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        <motion.span key={copied ? "y" : "n"} className="grid" initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduce ? 1 : 0.6 }} transition={bouncy}>
+                          {copied ? <Check size={16} strokeWidth={2} className="text-success" /> : <Copy size={16} strokeWidth={1.5} />}
+                        </motion.span>
+                      </AnimatePresence>
+                    </button>
                   )}
-                </p>
+                  {output && (
+                    <button type="button" aria-expanded={open} aria-controls={`${id}-out`} onClick={() => setOpen(!open)} className={secondary}>
+                      <span className="hidden @[360px]:inline">{open ? "Hide" : "Show"}</span>
+                      <span className="@[360px]:hidden">Output</span>
+                      <motion.span className="grid" animate={{ rotate: open ? 180 : 0 }} transition={spring}>
+                        <ChevronDown size={16} strokeWidth={1.5} />
+                      </motion.span>
+                    </button>
+                  )}
+                </motion.div>
               )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </AnimatePresence>
+          </div>
 
-      {/* Done: the full output opens under the summary. */}
-      <AnimatePresence initial={false}>
-        {status === "done" && open && output && (
-          <motion.div
-            key="out"
-            id={`${id}-out`}
-            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 34 }}
-            className="overflow-hidden"
-          >
-            <div className="px-4 pb-4 pt-2 @[400px]:px-5 @[400px]:pb-5">
-              <div tabIndex={0} aria-label="Output" className={`max-h-[200px] overflow-y-auto rounded-[14px] bg-subtle px-4 py-3 text-[14px] leading-[22px] text-fg whitespace-pre-line ${ring}`}>
-                {output}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          {/* Working body: the rail, the shimmer bar and the live tail. When the run is done it fades and the card folds;
+              the full output takes its place. wait: one leaves before the other arrives, so the card never holds both. */}
+          <AnimatePresence mode="wait" initial={false}>
+            {status !== "done" ? (
+              <motion.div key="body" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.15 }}>
+                {/* pt-2 leaves room for the running dot's pulse under the header. */}
+                <div className="flex flex-col gap-4 px-4 pb-2 pt-2 @[400px]:px-5">
+                  <StageRail stages={stages} stage={at} status={status} reduce={reduce} />
+                  <div className="flex items-center gap-3">
+                    <div
+                      role="progressbar"
+                      aria-label={title}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={status === "queued" ? undefined : Math.round(pct * 100)}
+                      className="relative h-2 flex-1 overflow-hidden rounded-full bg-track"
+                    >
+                      {status === "queued" ? (
+                        // Waiting: a faint violet glint drifts along the empty track.
+                        <span className={`absolute inset-y-0 left-0 w-1/3 rounded-full bg-[linear-gradient(90deg,transparent,rgb(88_71_201/0.35),transparent)] dark:bg-[linear-gradient(90deg,transparent,rgb(185_175_255/0.4),transparent)] ${reduce ? "hidden" : "motion-safe:animate-[gpqueue_1.6s_ease-in-out_infinite]"}`} />
+                      ) : (
+                        <motion.span
+                          className={`absolute inset-y-0 left-0 overflow-hidden rounded-full transition-colors duration-300 ${
+                            status === "failed" ? "bg-danger" : status === "canceled" ? "bg-fg-subtle" : "bg-[linear-gradient(90deg,#8f80f0,#5847c9)] dark:bg-[linear-gradient(90deg,#7c6cf0,#b9afff)]"
+                          }`}
+                          initial={false}
+                          animate={{ width: `${Math.max(pct * 100, 3)}%` }}
+                          transition={reduce ? { duration: 0 } : { duration: 0.6, ease }}
+                        >
+                          {status === "generating" && !reduce && (
+                            <span className="absolute inset-y-0 left-0 w-2/5 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.55),transparent)] motion-safe:animate-[gpshimmer_1.5s_linear_infinite]" />
+                          )}
+                        </motion.span>
+                      )}
+                    </div>
+                    <span className="w-10 shrink-0 text-right text-[13px] font-medium text-fg">
+                      {status === "queued" ? <span className="text-fg-subtle">0%</span> : <Roll value={Math.round(pct * 100)} reduce={reduce} suffix="%" />}
+                    </span>
+                  </div>
+                  {status === "failed" && error && (
+                    <motion.p
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={spring}
+                      className="flex items-start gap-2 rounded-[14px] bg-danger-soft px-3.5 py-2.5 text-[14px] leading-5 text-danger"
+                    >
+                      <CircleAlert size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                      {error}
+                    </motion.p>
+                  )}
+                  {status === "queued" || (status === "generating" && !output) ? (
+                    // Placeholder lines while nothing is written yet.
+                    <div className="flex h-[66px] flex-col justify-end gap-2.5" aria-hidden>
+                      {["w-11/12", "w-4/5", "w-3/5"].map((w) => (
+                        <span key={w} className={`h-2.5 rounded-full bg-muted ${w}`} />
+                      ))}
+                    </div>
+                  ) : (
+                    <LiveTail output={output} reduce={reduce} muted={status !== "generating"} />
+                  )}
+                  {tokens !== undefined && status !== "queued" && (
+                    <p className="-mt-1 flex items-center gap-1.5 text-[13px] leading-5 text-fg-muted">
+                      {/* Narrow cards move the clock down here. */}
+                      <span className="tabular-nums @[400px]:hidden">{clock(elapsed)}</span>
+                      <span aria-hidden className="@[400px]:hidden">·</span>
+                      {tokens > 0 ? (
+                        <>
+                          <Roll value={tokens} reduce={reduce} suffix=" tokens" />
+                          {elapsed > 0 && status === "generating" && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <Roll value={Math.round(tokens / Math.max(1, elapsed))} reduce={reduce} suffix=" tokens/s" />
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        // No "0 tokens · 0 tokens/s" before the first words: the row keeps its place with a plain note.
+                        <span className="text-fg-subtle">{status === "generating" ? "Waiting for the first tokens" : "No tokens written"}</span>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </motion.div>
+            ) : open && output ? (
+              // Done: the full output opens under the summary.
+              <motion.div key="out" id={`${id}-out`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.15 }}>
+                <div className="px-4 pb-2 pt-2 @[400px]:px-5">
+                  <div tabIndex={0} aria-label="Output" className={`max-h-[200px] overflow-y-auto rounded-[14px] bg-subtle px-4 py-3 text-[14px] leading-[22px] text-fg whitespace-pre-line ${ring}`}>
+                    {output}
+                  </div>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
+      </motion.div>
       <span className="sr-only" role="status" aria-live="polite">
         {announce}
       </span>
-    </motion.section>
+    </section>
   );
 }

@@ -121,7 +121,7 @@ export function ApprovalRequest({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={move}
       // transform-none: a server-rendered card carries the slide-in offset before the preference can be read.
-      className={`@container motion-reduce:transform-none! w-full max-w-[460px] rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}
+      className={`@container motion-reduce:transform-none! w-full max-w-[480px] rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}
     >
       <div className="flex items-start gap-3">
         {/* The app tile stays neutral grey at every risk; the pill and the red line carry the warning . */}
