@@ -106,6 +106,28 @@ export function StatCard({
   const n = Math.max(data.length, previous?.length ?? 0);
   const last = Math.max(data.length - 1, 0);
 
+  // New values ease the line, area and end dot to their new shape on the count's clock, from wherever they are now
+  // (owner, Dec 14). A different number of points redraws at once.
+  const dataKey = data.join(",");
+  const [drawn, setDrawn] = useState(data);
+  const drawnRef = useRef(data);
+  useEffect(() => {
+    const from = drawnRef.current;
+    const to = dataKey ? dataKey.split(",").map(Number) : [];
+    const same = from.length === to.length;
+    if (same && from.every((v, i) => v === to[i])) return;
+    const controls = animate(0, 1, {
+      duration: reduce || !same ? 0 : 1,
+      ease,
+      onUpdate: (t) => {
+        drawnRef.current = same ? from.map((v, i) => v + (to[i] - v) * t) : to;
+        setDrawn(drawnRef.current);
+      },
+    });
+    return () => controls.stop();
+  }, [dataKey, reduce]);
+  const pts = drawn.length === data.length ? drawn : data;
+
   // A removed comparison stays drawn while it fades out.
   const [prevShown, setPrevShown] = useState(previous);
   if (previous && previous !== prevShown) setPrevShown(previous);
@@ -126,9 +148,9 @@ export function StatCard({
     wasComparing.current = comparing;
     const from = domainRef.current;
     if (from.lo === lo && from.hi === hi) return;
-    // New data snaps; only the comparison toggle moves the scale.
+    // New data moves the scale on the line's clock; the comparison toggle on its own.
     const controls = animate(0, 1, {
-      duration: reduce || !toggled ? 0 : 0.5,
+      duration: reduce ? 0 : toggled ? 0.5 : 1,
       delay: reduce || !leaving ? 0 : 0.18,
       ease,
       onUpdate: (t) => {
@@ -143,7 +165,7 @@ export function StatCard({
   const plotW = Math.max(width - PAD.left - PAD.right, 1);
   const x = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
   const y = (v: number) => PAD.top + (1 - (v - domain.lo) / span) * (HEIGHT - PAD.top - PAD.bottom);
-  const line = straight(data.map((v, i) => [x(i), y(v)]));
+  const line = straight(pts.map((v, i) => [x(i), y(v)]));
   const area = data.length > 1 ? `${line}L${r2(x(last))},${HEIGHT}L${r2(x(0))},${HEIGHT}Z` : "";
   const prevLine = prevDrawn ? straight(prevDrawn.map((v, i) => [x(i), y(v)])) : "";
 
@@ -285,7 +307,7 @@ export function StatCard({
               // The end dot lands once the line has drawn in.
               <motion.circle
                 cx={x(last)}
-                cy={y(data[last])}
+                cy={y(pts[last])}
                 r={3.5}
                 fill="var(--surface)"
                 stroke={ink}
@@ -301,7 +323,7 @@ export function StatCard({
                 {previous && active < previous.length && (
                   <circle cx={x(active)} cy={y(previous[active])} r={3.5} fill="var(--surface)" stroke="var(--fg-subtle)" strokeWidth={1.5} />
                 )}
-                {active < data.length && <circle cx={x(active)} cy={y(data[active])} r={4} fill={ink} stroke="var(--surface)" strokeWidth={2} />}
+                {active < data.length && <circle cx={x(active)} cy={y(pts[active])} r={4} fill={ink} stroke="var(--surface)" strokeWidth={2} />}
               </g>
             )}
           </svg>

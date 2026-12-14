@@ -50,10 +50,10 @@ const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 // Rows re-order on a stiffer, near-critically damped spring, so rows crossing each other overlap only briefly.
 const glide = { type: "spring", stiffness: 600, damping: 46 } as const;
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
-/** The top three: mono medals, darkest first. */
+/** The top three: mono medals, darkest first. Numbers in --inverse-fg, solid in every look (--surface is see-through in Glass). */
 const MEDAL = [
-  "bg-fg text-surface",
-  "bg-[color-mix(in_srgb,var(--fg)_48%,var(--surface))] text-surface",
+  "bg-fg text-[var(--inverse-fg)]",
+  "bg-[color-mix(in_srgb,var(--fg)_48%,var(--surface))] text-[var(--inverse-fg)]",
   "bg-[color-mix(in_srgb,var(--fg)_16%,var(--surface))] text-fg",
 ];
 
