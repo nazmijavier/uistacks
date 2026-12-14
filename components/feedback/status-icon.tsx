@@ -143,11 +143,11 @@ function Marks({ status, g, still }: { status: WorkflowStatus; g: (typeof GRID)[
       );
     case "done":
     case "canceled":
-      // The mark is drawn in the surface colour (not a true cut-out), so it stays crisp on Light and Dark cards.
+      // The mark is drawn in the inverse text colour (not a true cut-out), so it stays solid on Light, Dark and Glass cards.
       return (
         <>
           <circle cx={c} cy={c} r={g.disc} fill="currentColor" />
-          <motion.path variants={draw} d={status === "done" ? g.doneCheck : g.cross} strokeWidth={g.mark} {...stroke} stroke="var(--surface)" />
+          <motion.path variants={draw} d={status === "done" ? g.doneCheck : g.cross} strokeWidth={g.mark} {...stroke} stroke="var(--inverse-fg)" />
         </>
       );
     case "blocked":

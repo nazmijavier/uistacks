@@ -132,7 +132,7 @@ function Glyph({ state }: { state: DateChipState }) {
         <rect x="1.55" y="2.67" width="12.905" height="11.614" rx="2.19" />
         <path d="M4.77 3.63V1.71M11.23 3.63V1.71" />
         <circle cx="8" cy="8.62" r="3.19" fill="currentColor" stroke="none" />
-        <path d="M8 7.42v1.2l.95.55" stroke="var(--surface)" />
+        <path d="M8 7.42v1.2l.95.55" stroke="var(--inverse-fg)" />
       </svg>
     );
   return (
