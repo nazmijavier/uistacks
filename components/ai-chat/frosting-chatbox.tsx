@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, File, Microphone, Plus, Snowflake, X } from "meya-icons/react/outline";
 
 export interface FrostingChatboxProps {
@@ -115,20 +115,33 @@ function paintIce(canvas: HTMLCanvasElement, seed: number) {
   ctx.globalCompositeOperation = "source-over";
 }
 
-function Ice({ lower, melted, paused }: { lower?: boolean; melted: boolean; paused: boolean }) {
+function Ice({
+  lower,
+  melted = false,
+  paused = false,
+  small = false,
+}: {
+  lower?: boolean;
+  melted?: boolean;
+  paused?: boolean;
+  small?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     paintIce(ref.current!, lower ? 12 : 3);
   }, [lower]);
   return (
     <canvas
+      aria-hidden
       ref={ref}
       width={320}
       height={192}
-      className={`absolute ${paused ? "" : "motion-safe:starting:[mask-size:94%_94%]!"} origin-center bg-[radial-gradient(ellipse_at_top_left,#d2eaff72,transparent_69%)] brightness-[0.6] saturate-[1.9] dark:brightness-100 dark:saturate-100 motion-reduce:transition-none! ${
-        lower
-          ? "bottom-0 left-0 h-[72px] w-[98px] -scale-y-100"
-          : "right-0 top-0 h-[91px] w-[min(38%,160px)] -scale-x-100"
+      className={`pointer-events-none absolute ${paused || small ? "" : "motion-safe:starting:[mask-size:94%_94%]!"} origin-center bg-[radial-gradient(ellipse_at_top_left,#d2eaff72,transparent_69%)] brightness-[0.6] saturate-[1.9] dark:brightness-100 dark:saturate-100 motion-reduce:transition-none! ${
+        small
+          ? "right-0 top-0 size-full -scale-x-100"
+          : lower
+            ? "bottom-0 left-0 h-[72px] w-[98px] -scale-y-100"
+            : "right-0 top-0 h-[91px] w-[min(38%,160px)] -scale-x-100"
       }`}
       style={{
         maskImage: "radial-gradient(ellipse 100% 100% at top left, black 27%, transparent 64%)",
@@ -333,6 +346,93 @@ export function FrostingChatbox({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+// The compact controls crop the same crystal texture to fit their edge.
+// Only the decoration clips, so focus rings and popovers can extend outside.
+function FrostEdge({ className, onEmpty = false }: { className: string; onEmpty?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] motion-safe:transition-opacity ${onEmpty ? "opacity-0 peer-[:placeholder-shown:not(:focus)]:opacity-100" : ""}`}
+    >
+      <span
+        className={`absolute end-0 top-0 motion-safe:transition-opacity motion-safe:duration-150 rtl:-scale-x-100 ${className}`}
+      >
+        <Ice small />
+      </span>
+    </span>
+  );
+}
+
+export function FrostButton({
+  children,
+  type = "button",
+  className = "",
+  static: fixed = false,
+  ...props
+}: ComponentProps<"button"> & { static?: boolean }) {
+  return (
+    <button
+      {...props}
+      type={type}
+      className={`group/frost-button relative inline-flex min-h-11 items-center justify-center rounded-full bg-[#233342] px-6 text-sm font-medium text-white shadow-[inset_0_1px_0_#ffffff24,0_1px_3px_#0002] enabled:hover:bg-[#2c4053] disabled:cursor-not-allowed disabled:opacity-45 motion-safe:transition-[background-color,scale] ${fixed ? "" : "motion-safe:enabled:active:scale-[.96]"} ${ring} ${className}`}
+    >
+      <FrostEdge className="h-9 w-[min(40%,62px)] brightness-[1.67] saturate-50 group-[:enabled:hover]/frost-button:opacity-30 group-focus-visible/frost-button:opacity-30 dark:brightness-100 dark:saturate-100" />
+      <span className="relative inline-flex items-center justify-center gap-2">{children}</span>
+    </button>
+  );
+}
+
+type FrostInputProps = Omit<ComponentProps<"input">, "type" | "children"> & {
+  type?: "text" | "email" | "search" | "tel" | "url" | "password";
+};
+
+export function FrostInput({ className = "", placeholder = " ", type = "text", ...props }: FrostInputProps) {
+  return (
+    <span className="relative block w-full rounded-[14px]">
+      <input
+        {...props}
+        type={type}
+        placeholder={placeholder || " "}
+        className={`peer block h-11 w-full rounded-[inherit] bg-subtle px-3.5 text-base text-fg shadow-[inset_0_0_0_1px_var(--edge)] placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${ring} ${className}`}
+      />
+      <FrostEdge onEmpty className="h-11 w-[min(28%,82px)]" />
+    </span>
+  );
+}
+
+export function FrostSwitch({ className = "", ...props }: Omit<ComponentProps<"input">, "type" | "role" | "children">) {
+  return (
+    <span className="relative inline-flex size-11 shrink-0 items-center">
+      <input
+        {...props}
+        type="checkbox"
+        role="switch"
+        className={`peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed ${className}`}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none flex h-[26px] w-full items-center rounded-full bg-track-strong p-[3px] peer-checked:bg-[#47759c] peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-disabled:opacity-45 motion-safe:transition-colors peer-checked:*:translate-x-[18px] rtl:peer-checked:*:-translate-x-[18px] peer-checked:*:text-[#39688d]"
+      >
+        <span className="grid size-5 place-items-center rounded-full bg-white text-transparent shadow-sm motion-safe:transition-[translate,color] motion-safe:duration-150">
+          <Snowflake size={15} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+export function FrostCard({ className = "", children, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={`relative isolate rounded-[24px] bg-surface p-5 text-fg shadow-[var(--shadow-card)] ${className}`}
+    >
+      <FrostEdge className="h-[78px] w-[min(38%,138px)]" />
+      <div className="relative">{children}</div>
     </div>
   );
 }
