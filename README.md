@@ -13,7 +13,7 @@
   <a href="https://uistacks.dev/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-18181b?style=flat-square"></a>
   <img alt="React 19.2+" src="https://img.shields.io/badge/React-19.2%2B-18181b?style=flat-square">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-18181b?style=flat-square">
-  <a href="#components"><img alt="72 free components" src="https://img.shields.io/badge/free%20components-72-2f6bff?style=flat-square"></a>
+  <a href="#components"><img alt="73 free components" src="https://img.shields.io/badge/free%20components-73-2f6bff?style=flat-square"></a>
   <a href="https://github.com/nazmijavier/uistacks"><img alt="GitHub stars" src="https://img.shields.io/github/stars/nazmijavier/uistacks?style=flat-square&color=18181b"></a>
 </p>
 
@@ -33,7 +33,7 @@
 
 **UI Stacks components for AI agents.** Animated React components for the screens people build most: AI chat and agent flows, dashboards and charts, forms and checkout. They are written in TypeScript with Tailwind CSS and Motion, and come in Light and Dark.
 
-This repository holds the free set: **72 components under the MIT license**, one `.tsx` file each. Copy a file, add it through the shadcn CLI, or ask your coding agent to install it. Every component also has a live demo, a props table, accessibility notes and a ready-made agent prompt at [uistacks.dev](https://uistacks.dev).
+This repository holds the free set: **73 components under the MIT license**, one `.tsx` file each. Copy a file, add it through the shadcn CLI, or ask your coding agent to install it. Every component also has a live demo, a props table, accessibility notes and a ready-made agent prompt at [uistacks.dev](https://uistacks.dev).
 
 ## Why UI Stacks
 
@@ -151,11 +151,11 @@ Captured from their live demos on [uistacks.dev](https://uistacks.dev). Everythi
 
 ## Install
 
-The components need **React 19.2 or later**, **Tailwind CSS 4**, and two packages: `motion` and `lucide-react`.
+The components need **React 19.2 or later**, **Tailwind CSS 4** and the packages imported by each file.
 
 ### Copy the file
 
-1. Install the two packages:
+1. For Frosting chatbox run `npm install meya-icons`. For the other components run
 
    ```bash
    npm install motion lucide-react
@@ -203,11 +203,11 @@ Then run `npx shadcn add @uistacks/<name>`. The same registry works with the sha
 
 ## Components
 
-All 72 free components, grouped the same way as on the site. Each name links to its live page; the source sits in `components/<category>/<name>.tsx`.
+All 73 free components, grouped the same way as on the site. Each name links to its live page; the source sits in `components/<category>/<name>.tsx`.
 
 | Category | Components | Source |
 | --- | --- | --- |
-| **AI Chat** (1) | [Generation progress](https://uistacks.dev/components/generation-progress) | [`ai-chat/`](components/ai-chat) |
+| **AI Chat** (2) | [Frosting chatbox](https://uistacks.dev/components/frosting-chatbox) · [Generation progress](https://uistacks.dev/components/generation-progress) | [`ai-chat/`](components/ai-chat) |
 | **AI Agents** (1) | [Approval request](https://uistacks.dev/components/approval-request) | [`ai-agents/`](components/ai-agents) |
 | **Actions** (5) | [Button](https://uistacks.dev/components/button) · [Icon button](https://uistacks.dev/components/icon-button) · [Split button](https://uistacks.dev/components/split-button) · [Bell button](https://uistacks.dev/components/bell-button) · [Copy button](https://uistacks.dev/components/copy-button) | [`actions/`](components/actions) |
 | **Text entry** (13) | [Input](https://uistacks.dev/components/input) · [Textarea](https://uistacks.dev/components/textarea) · [Chip input](https://uistacks.dev/components/chip-input) · [Currency input](https://uistacks.dev/components/currency-input) · [Password input](https://uistacks.dev/components/password-input) · [OTP input](https://uistacks.dev/components/otp-input) · [Inline edit](https://uistacks.dev/components/inline-edit) · [Number input](https://uistacks.dev/components/number-input) · [Search input](https://uistacks.dev/components/search-input) · [Phone input](https://uistacks.dev/components/phone-input) · [Time input](https://uistacks.dev/components/time-input) · [Copy field](https://uistacks.dev/components/copy-field) · [Expanding search](https://uistacks.dev/components/expanding-search) | [`text-entry/`](components/text-entry) |
