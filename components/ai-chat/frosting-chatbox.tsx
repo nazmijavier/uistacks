@@ -417,8 +417,12 @@ export function FrostSwitch({ className = "", ...props }: Omit<ComponentProps<"i
         aria-hidden
         className="pointer-events-none flex h-[26px] w-full items-center rounded-full bg-track-strong p-[3px] peer-checked:bg-[#47759c] peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-disabled:opacity-45 motion-safe:transition-colors peer-checked:*:translate-x-[18px] rtl:peer-checked:*:-translate-x-[18px] peer-checked:*:text-[#39688d]"
       >
-        <span className="grid size-5 place-items-center rounded-full bg-white text-transparent shadow-sm motion-safe:transition-[translate,color] motion-safe:duration-150">
-          <Snowflake size={15} />
+        <span className="size-5 rounded-full text-transparent shadow-sm motion-safe:transition-[translate,color] motion-safe:duration-150">
+          {/* Disc and flake are one drawing, so no zoom or scale can round them apart: the flake stays dead centre. */}
+          <svg viewBox="0 0 20 20" className="block size-full">
+            <circle cx="10" cy="10" r="10" fill="#fff" />
+            <Snowflake x={2.5} y={2.5} size={15} />
+          </svg>
         </span>
       </span>
     </span>
