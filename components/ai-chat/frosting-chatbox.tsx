@@ -5,6 +5,7 @@ import {
   type ComponentProps,
   type KeyboardEvent,
   type ReactElement,
+  type RefObject,
   cloneElement,
   useEffect,
   useId,
@@ -20,9 +21,10 @@ export interface FrostingChatboxProps {
   onSubmit: (text: string, model: string, files: File[]) => void;
   /**
    * Return a transcript to add to the draft. Pressing the mic again aborts the signal: stop listening and return
-   * what you heard. Throw an Error to show its message. Omit this to hide the mic.
+   * what you heard. Call onLevel with the mic level (0 to 1) to move the meter. Throw an Error to show its message.
+   * Omit this to hide the mic.
    */
-  onVoice?: (signal: AbortSignal) => string | Promise<string>;
+  onVoice?: (signal: AbortSignal, onLevel: (level: number) => void) => string | Promise<string>;
   /** Keep the ice still, for example in a paused preview. */
   paused?: boolean;
   className?: string;
@@ -192,6 +194,75 @@ function Ice({
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-select";
 const icon = `grid size-9 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg motion-safe:transition-transform active:scale-95 ${ring}`;
 
+// The listening line: dots that drift left, raised into bars by the mic level. The newest sample enters at the right,
+// next to the stop button. Drawn on a canvas, and only while listening, so an idle composer runs no loop.
+function VoiceMeter({ active, levelRef }: { active: boolean; levelRef: RefObject<number> }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext("2d");
+    if (!active || !el || !ctx) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pitch = 6;
+    const tick = 70;
+    const dot = 2.5;
+    const tall = 22;
+    let width = 0;
+    let height = 0;
+    let ink = "";
+    let bars: number[] = [];
+    const size = () => {
+      const scale = window.devicePixelRatio || 1;
+      width = el.clientWidth;
+      height = el.clientHeight;
+      el.width = Math.round(width * scale);
+      el.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ink = getComputedStyle(el).color;
+      const count = Math.ceil(width / pitch) + 1;
+      bars = Array.from({ length: count }, (_, i) => bars[bars.length - count + i] ?? 0);
+    };
+    size();
+    const resize = new ResizeObserver(size);
+    resize.observe(el);
+    levelRef.current = 0;
+    let last = performance.now();
+    let frame = 0;
+    const draw = (now: number) => {
+      if (now - last > tick * 8) last = now - tick;
+      while (now - last >= tick) {
+        bars.push(Math.min(1, levelRef.current));
+        bars.shift();
+        levelRef.current = 0;
+        last += tick;
+      }
+      const drift = still ? 0 : ((now - last) / tick) * pitch;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = ink;
+      bars.forEach((value, i) => {
+        const h = dot + value ** 0.7 * (tall - dot);
+        const x = width - dot - (bars.length - 1 - i) * pitch - drift;
+        ctx.beginPath();
+        ctx.roundRect(x, (height - h) / 2, dot, h, dot / 2);
+        ctx.fill();
+      });
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+    };
+  }, [active, levelRef]);
+  return (
+    <canvas
+      ref={canvas}
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 size-full text-fg-muted motion-safe:transition-opacity motion-safe:duration-150 ${active ? "" : "opacity-0"}`}
+    />
+  );
+}
+
 export function FrostingChatbox({
   placeholder = "Ask Stacks anything…",
   models = ["Auto", "Fast", "Thinking"],
@@ -208,6 +279,7 @@ export function FrostingChatbox({
   const [selected, setSelected] = useState("");
   const [listening, setListening] = useState(false);
   const voice = useRef<AbortController | null>(null);
+  const level = useRef(0);
   const [error, setError] = useState("");
   const model = models.includes(selected) ? selected : (models[0] ?? "Auto");
   const melted = !!text || !!files.length || listening;
@@ -227,7 +299,8 @@ export function FrostingChatbox({
     setListening(true);
     setError("");
     try {
-      const words = (await onVoice(controller.signal)).trim();
+      level.current = 0;
+      const words = (await onVoice(controller.signal, (value) => (level.current = Math.max(level.current, value)))).trim();
       if (words) setText((draft) => [draft.trimEnd(), words].filter(Boolean).join(" "));
     } catch (reason) {
       setError(reason instanceof Error && reason.message ? reason.message : "Couldn’t add dictation. Try again.");
@@ -323,35 +396,54 @@ export function FrostingChatbox({
             input.current?.focus();
           }}
         />
-        <button type="button" className={icon} aria-label="Attach files" onClick={() => picker.current?.click()}>
-          <Plus size={22} aria-hidden />
-        </button>
-        {models.length > 0 && (
-          <label className="relative flex h-8 min-w-0 items-center gap-2 rounded-full bg-subtle px-3 text-[13px] font-medium has-focus-visible:ring-2 has-focus-visible:ring-select">
-            <Snowflake size={16} className="shrink-0" aria-hidden />
-            <span className="truncate">{model}</span>
-            <ChevronDown size={14} className="shrink-0 text-fg-muted" aria-hidden />
-            <select
-              aria-label="Model"
-              value={model}
-              onChange={(e) => setSelected(e.target.value)}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            >
-              {models.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <span className="flex-1" />
+        <div className="relative flex min-w-0 flex-1 items-center">
+          {/* While the mic listens, the meter takes this whole stretch of the row and the controls under it step back. */}
+          <div
+            inert={listening}
+            className={`flex min-w-0 items-center gap-1.5 motion-safe:transition-opacity motion-safe:duration-150 ${listening ? "opacity-0" : ""}`}
+          >
+            <button type="button" className={icon} aria-label="Attach files" onClick={() => picker.current?.click()}>
+              <Plus size={22} aria-hidden />
+            </button>
+            {models.length > 0 && (
+              <label className="relative flex h-8 min-w-0 items-center gap-2 rounded-full bg-subtle px-3 text-[13px] font-medium has-focus-visible:ring-2 has-focus-visible:ring-select">
+                <Snowflake size={16} className="shrink-0" aria-hidden />
+                <span className="truncate">{model}</span>
+                <ChevronDown size={14} className="shrink-0 text-fg-muted" aria-hidden />
+                <select
+                  aria-label="Model"
+                  value={model}
+                  onChange={(e) => setSelected(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                >
+                  {models.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {onVoice && <VoiceMeter active={listening} levelRef={level} />}
+        </div>
         {onVoice && (
           <button
-            className={icon}
             type="button"
             aria-label={listening ? "Stop dictation" : "Dictate"}
             onClick={dictate}
+            className={`grid size-9 shrink-0 place-items-center rounded-full motion-safe:transition-[background-color,color,scale] active:scale-95 ${listening ? "bg-track-strong text-fg" : "text-fg-muted hover:bg-subtle hover:text-fg"} ${ring}`}
           >
-            <Microphone size={21} className={listening ? "text-select motion-safe:animate-pulse" : ""} aria-hidden />
+            {/* Mic and stop square share one cell, so a fast second click never stacks them. */}
+            <span className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+              <Microphone
+                size={21}
+                aria-hidden
+                className={`motion-safe:transition-[opacity,scale] motion-safe:duration-150 ${listening ? "scale-50 opacity-0" : ""}`}
+              />
+              <span
+                aria-hidden
+                className={`size-3 rounded-[3px] bg-current motion-safe:transition-[opacity,scale] motion-safe:duration-150 ${listening ? "" : "scale-50 opacity-0"}`}
+              />
+            </span>
           </button>
         )}
         <button
