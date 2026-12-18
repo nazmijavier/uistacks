@@ -1,14 +1,28 @@
 "use client";
 
-import { type ComponentProps, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, File, Microphone, Plus, Snowflake, X } from "meya-icons/react/outline";
+import {
+  type CSSProperties,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactElement,
+  cloneElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ArrowUp, Check, ChevronDown, File, Microphone, Plus, Snowflake, X } from "meya-icons/react/outline";
 
 export interface FrostingChatboxProps {
   placeholder?: string;
   models?: string[];
   onSubmit: (text: string, model: string, files: File[]) => void;
-  /** Supply a transcript from your own voice UI. Omit this to hide the mic. */
-  onVoice?: () => string | Promise<string>;
+  /**
+   * Return a transcript to add to the draft. Pressing the mic again aborts the signal: stop listening and return
+   * what you heard. Throw an Error to show its message. Omit this to hide the mic.
+   */
+  onVoice?: (signal: AbortSignal) => string | Promise<string>;
   /** Keep the ice still, for example in a paused preview. */
   paused?: boolean;
   className?: string;
@@ -115,6 +129,20 @@ function paintIce(canvas: HTMLCanvasElement, seed: number) {
   ctx.globalCompositeOperation = "source-over";
 }
 
+// Each seed is painted once per page and copied after that, so a form full of frosted controls costs one paint.
+const painted = new Map<number, HTMLCanvasElement>();
+function iceTexture(seed: number) {
+  let texture = painted.get(seed);
+  if (!texture) {
+    texture = document.createElement("canvas");
+    texture.width = 320;
+    texture.height = 192;
+    paintIce(texture, seed);
+    painted.set(seed, texture);
+  }
+  return texture;
+}
+
 function Ice({
   lower,
   melted = false,
@@ -128,7 +156,10 @@ function Ice({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    paintIce(ref.current!, lower ? 12 : 3);
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 320, 192);
+    ctx.drawImage(iceTexture(lower ? 12 : 3), 0, 0);
   }, [lower]);
   return (
     <canvas
@@ -176,21 +207,32 @@ export function FrostingChatbox({
   const [files, setFiles] = useState<File[]>([]);
   const [selected, setSelected] = useState("");
   const [listening, setListening] = useState(false);
+  const voice = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
   const model = models.includes(selected) ? selected : (models[0] ?? "Auto");
   const melted = !!text || !!files.length || listening;
   const ready = !listening && (!!text.trim() || files.length > 0);
 
+  // Stop listening if the composer goes away mid-dictation.
+  useEffect(() => () => voice.current?.abort(), []);
+
   async function dictate() {
-    if (!onVoice || listening) return;
+    if (!onVoice) return;
+    if (voice.current) {
+      voice.current.abort();
+      return;
+    }
+    const controller = new AbortController();
+    voice.current = controller;
     setListening(true);
     setError("");
     try {
-      const words = (await onVoice()).trim();
+      const words = (await onVoice(controller.signal)).trim();
       if (words) setText((draft) => [draft.trimEnd(), words].filter(Boolean).join(" "));
-    } catch {
-      setError("Couldn’t add dictation. Try again.");
+    } catch (reason) {
+      setError(reason instanceof Error && reason.message ? reason.message : "Couldn’t add dictation. Try again.");
     } finally {
+      voice.current = null;
       setListening(false);
       input.current?.focus();
     }
@@ -306,8 +348,7 @@ export function FrostingChatbox({
           <button
             className={icon}
             type="button"
-            aria-label={listening ? "Listening" : "Dictate"}
-            disabled={listening}
+            aria-label={listening ? "Stop dictation" : "Dictate"}
             onClick={dictate}
           >
             <Microphone size={21} className={listening ? "text-select motion-safe:animate-pulse" : ""} aria-hidden />
@@ -352,11 +393,11 @@ export function FrostingChatbox({
 
 // The compact controls crop the same crystal texture to fit their edge.
 // Only the decoration clips, so focus rings and popovers can extend outside.
-function FrostEdge({ className, onEmpty = false }: { className: string; onEmpty?: boolean }) {
+function FrostEdge({ className, onEmpty = false, outer = "" }: { className: string; onEmpty?: boolean; outer?: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] motion-safe:transition-opacity ${onEmpty ? "opacity-0 peer-[:placeholder-shown:not(:focus)]:opacity-100" : ""}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] motion-safe:transition-opacity ${onEmpty ? "opacity-0 peer-[:placeholder-shown:not(:focus)]:opacity-100" : ""} ${outer}`}
     >
       <span
         className={`absolute end-0 top-0 motion-safe:transition-opacity motion-safe:duration-150 rtl:-scale-x-100 ${className}`}
@@ -415,7 +456,7 @@ export function FrostSwitch({ className = "", ...props }: Omit<ComponentProps<"i
       />
       <span
         aria-hidden
-        className="pointer-events-none flex h-[26px] w-full items-center rounded-full bg-track-strong p-[3px] peer-checked:bg-[#47759c] peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-disabled:opacity-45 motion-safe:transition-colors peer-checked:*:translate-x-[18px] rtl:peer-checked:*:-translate-x-[18px] peer-checked:*:text-[#39688d]"
+        className="pointer-events-none flex h-[26px] w-full items-center rounded-full bg-track-strong p-[3px] peer-checked:bg-[#47759c] peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-45 motion-safe:transition-colors peer-checked:*:translate-x-[18px] rtl:peer-checked:*:-translate-x-[18px] peer-checked:*:text-[#39688d]"
       >
         <span className="size-5 rounded-full text-transparent shadow-sm motion-safe:transition-[translate,color] motion-safe:duration-150">
           {/* Disc and flake are one drawing, so no zoom or scale can round them apart: the flake stays dead centre. */}
@@ -438,5 +479,242 @@ export function FrostCard({ className = "", children, ...props }: ComponentProps
       <FrostEdge className="h-[78px] w-[min(38%,138px)]" />
       <div className="relative">{children}</div>
     </div>
+  );
+}
+
+// Selection controls share the switch's ice blue. A native input sits on top, so forms, labels and keys work as usual.
+const mark = "pointer-events-none grid size-[22px] place-items-center bg-surface text-transparent shadow-[inset_0_0_0_1.5px_var(--track-strong)] peer-checked:bg-[#47759c] peer-checked:text-white peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-45 motion-safe:transition-colors";
+
+export function FrostCheckbox({ className = "", ...props }: Omit<ComponentProps<"input">, "type" | "children">) {
+  return (
+    <span className="relative inline-grid size-11 shrink-0 place-items-center">
+      <input {...props} type="checkbox" className={`peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed ${className}`} />
+      <span aria-hidden className={`${mark} rounded-[7px]`}>
+        <Check size={16} />
+      </span>
+    </span>
+  );
+}
+
+/** One option. Give every radio in a group the same name; arrow keys move between them. */
+export function FrostRadio({ className = "", ...props }: Omit<ComponentProps<"input">, "type" | "children">) {
+  return (
+    <span className="relative inline-grid size-11 shrink-0 place-items-center">
+      <input {...props} type="radio" className={`peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed ${className}`} />
+      <span aria-hidden className={`${mark} rounded-full`}>
+        <span className="size-2 rounded-full bg-current" />
+      </span>
+    </span>
+  );
+}
+
+export function FrostSelect({ className = "", children, ...props }: Omit<ComponentProps<"select">, "multiple">) {
+  return (
+    <span className="relative block w-full rounded-[14px]">
+      <select
+        {...props}
+        className={`peer block h-11 w-full cursor-pointer appearance-none rounded-[inherit] bg-subtle ps-3.5 pe-10 text-base text-fg shadow-[inset_0_0_0_1px_var(--edge)] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${ring} ${className}`}
+      >
+        {children}
+      </select>
+      {/* The ice fades out before the chevron so the arrow stays easy to read. */}
+      <FrostEdge
+        outer="peer-focus-visible:opacity-30 [mask-image:linear-gradient(to_left,transparent_34px,black_78px)] rtl:[mask-image:linear-gradient(to_right,transparent_34px,black_78px)]"
+        className="h-11 w-[min(34%,120px)]"
+      />
+      <ChevronDown size={20} aria-hidden className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg" />
+    </span>
+  );
+}
+
+export function FrostTextarea({ className = "", placeholder = " ", rows = 3, ...props }: Omit<ComponentProps<"textarea">, "children">) {
+  return (
+    <span className="relative block w-full rounded-[14px]">
+      <textarea
+        {...props}
+        rows={rows}
+        placeholder={placeholder || " "}
+        className={`peer block max-h-48 min-h-24 w-full resize-none rounded-[inherit] bg-subtle px-3.5 py-2.5 text-base leading-6 text-fg shadow-[inset_0_0_0_1px_var(--edge)] [field-sizing:content] placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${ring} ${className}`}
+      />
+      <FrostEdge onEmpty className="h-14 w-[min(32%,110px)]" />
+    </span>
+  );
+}
+
+export interface FrostSegmentedProps {
+  /** Names the group for screen readers. */
+  label: string;
+  options: string[];
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** Adds a hidden field, so the choice is sent with a form. */
+  name?: string;
+  className?: string;
+}
+
+/** A row of options with a sliding thumb. Tab enters once, then arrow keys, Home and End pick. */
+export function FrostSegmented({ label, options, value, defaultValue, onValueChange, name, className = "" }: FrostSegmentedProps) {
+  const [inner, setInner] = useState(defaultValue ?? options[0] ?? "");
+  const current = value ?? inner;
+  const index = Math.max(0, options.indexOf(current));
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function pick(next: number) {
+    const option = options[(next + options.length) % options.length];
+    if (option === undefined) return;
+    if (value === undefined) setInner(option);
+    onValueChange?.(option);
+    buttons.current[options.indexOf(option)]?.focus();
+  }
+  function onKeyDown(event: KeyboardEvent) {
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+    const step = { ArrowRight: rtl, ArrowDown: 1, ArrowLeft: -rtl, ArrowUp: -1 }[event.key];
+    if (step) pick(index + step);
+    else if (event.key === "Home") pick(0);
+    else if (event.key === "End") pick(options.length - 1);
+    else return;
+    event.preventDefault();
+  }
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className={`relative isolate grid h-11 auto-cols-fr grid-flow-col rounded-full bg-subtle p-1 shadow-[inset_0_0_0_1px_var(--edge)] ${className}`}
+    >
+      <FrostEdge className="h-11 w-[min(20%,60px)] opacity-70" />
+      <span
+        aria-hidden
+        className="absolute inset-y-1 start-1 rounded-full bg-raised shadow-[0_1px_3px_#0000001f,0_0_0_1px_var(--edge)] [--dir:1] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out rtl:[--dir:-1]"
+        style={{ width: `calc((100% - 8px) / ${options.length || 1})`, transform: `translateX(calc(${index * 100}% * var(--dir)))` }}
+      />
+      {options.map((option, i) => (
+        <button
+          key={option}
+          ref={(el) => {
+            buttons.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={i === index}
+          tabIndex={i === index ? 0 : -1}
+          onClick={() => pick(i)}
+          className={`relative z-10 truncate rounded-full px-3 text-sm font-medium motion-safe:transition-colors ${i === index ? "text-fg" : "text-fg-muted"} ${ring}`}
+        >
+          {option}
+        </button>
+      ))}
+      {name && <input type="hidden" name={name} value={current} />}
+    </div>
+  );
+}
+
+export function FrostSlider({
+  className = "",
+  min = 0,
+  max = 100,
+  value,
+  defaultValue,
+  onChange,
+  style,
+  ...props
+}: Omit<ComponentProps<"input">, "type" | "children" | "min" | "max"> & { min?: number; max?: number }) {
+  // With no value a native range starts halfway, so the fill does too.
+  const [inner, setInner] = useState(Number(defaultValue ?? min + (max - min) / 2));
+  const current = value === undefined ? inner : Number(value);
+  const fill = `${(Math.min(Math.max(current - min, 0), max - min) / (max - min || 1)) * 100}%`;
+  return (
+    <input
+      {...props}
+      type="range"
+      min={min}
+      max={max}
+      value={value}
+      defaultValue={value === undefined ? defaultValue : undefined}
+      onChange={(event) => {
+        if (value === undefined) setInner(Number(event.currentTarget.value));
+        onChange?.(event);
+      }}
+      style={{ ...style, "--fill": fill } as CSSProperties}
+      className={`block h-11 w-full cursor-pointer appearance-none bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-45
+        [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,#47759c_var(--fill),var(--track-strong)_var(--fill))] rtl:[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_left,#47759c_var(--fill),var(--track-strong)_var(--fill))]
+        [&::-webkit-slider-thumb]:-mt-[7px] [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_3px_#00000040,0_0_0_1px_#0000000f]
+        focus-visible:[&::-webkit-slider-thumb]:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--select)]
+        [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-track-strong [&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-[#47759c]
+        [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-[0_1px_3px_#00000040]
+        focus-visible:[&::-moz-range-thumb]:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--select)] ${className}`}
+    />
+  );
+}
+
+export function FrostBadge({ className = "", children, ...props }: ComponentProps<"span">) {
+  return (
+    <span
+      {...props}
+      className={`inline-flex h-6 shrink-0 items-center rounded-full bg-[#ddebf7] px-2.5 text-xs font-medium text-[#2c5373] dark:bg-[#26394a] dark:text-[#cfe5f9] ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** A short hint on hover, keyboard focus or a tap. Escape or a tap elsewhere hides it. The trigger gets aria-describedby. */
+export function FrostTooltip({ label, children }: { label: string; children: ReactElement<{ "aria-describedby"?: string }> }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [shift, setShift] = useState(0);
+  const wrap = useRef<HTMLSpanElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  const touch = useRef(false);
+
+  // Keep the hint inside the nearest box that clips (or the window), 8 px from its edges.
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!open || !el) return;
+    const before = el.style.marginLeft;
+    el.style.marginLeft = "0px";
+    let clip: Element | null = el.parentElement;
+    while (clip && getComputedStyle(clip).overflowX === "visible") clip = clip.parentElement;
+    const box = clip?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+    const r = el.getBoundingClientRect();
+    const left = Math.max(box.left, 0) + 8,
+      right = Math.min(box.right, window.innerWidth) - 8;
+    el.style.marginLeft = before;
+    setShift(r.left < left ? left - r.left : r.right > right ? right - r.right : 0);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => !wrap.current?.contains(event.target as Node) && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  return (
+    <span
+      ref={wrap}
+      className="relative inline-flex"
+      onPointerDown={(event) => (touch.current = event.pointerType !== "mouse")}
+      onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}
+      onClick={() => touch.current && setOpen((was) => !was)}
+      onFocus={(event) => event.target.matches(":focus-visible") && setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
+    >
+      {cloneElement(children, { "aria-describedby": id })}
+      <span
+        ref={tip}
+        role="tooltip"
+        id={id}
+        style={{ marginLeft: shift }}
+        className={`pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 w-max max-w-56 -translate-x-1/2 overflow-hidden rounded-[10px] bg-[#233342] px-2.5 py-1.5 text-xs leading-4 text-white shadow-[0_4px_12px_#0003] motion-safe:transition-[opacity,translate] ${open ? "translate-y-0 opacity-100" : "translate-y-0.5 opacity-0"}`}
+      >
+        <FrostEdge className="h-7 w-10 brightness-[1.67] saturate-50 dark:brightness-100 dark:saturate-100" />
+        <span className="relative">{label}</span>
+      </span>
+    </span>
   );
 }
