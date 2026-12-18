@@ -242,6 +242,8 @@ function VoiceMeter({ active, levelRef }: { active: boolean; levelRef: RefObject
       bars.forEach((value, i) => {
         const h = dot + value ** 0.7 * (tall - dot);
         const x = width - dot - (bars.length - 1 - i) * pitch - drift;
+        // The left end fades over the message's own inset, so the full line starts where the text does.
+        ctx.globalAlpha = Math.min(1, Math.max(0, x / pitch));
         ctx.beginPath();
         ctx.roundRect(x, (height - h) / 2, dot, h, dot / 2);
         ctx.fill();
@@ -258,7 +260,7 @@ function VoiceMeter({ active, levelRef }: { active: boolean; levelRef: RefObject
     <canvas
       ref={canvas}
       aria-hidden
-      className={`pointer-events-none absolute inset-0 size-full text-fg-muted motion-safe:transition-opacity motion-safe:duration-150 ${active ? "" : "opacity-0"}`}
+      className={`pointer-events-none absolute top-0 left-0 h-full w-[calc(100%-2px)] text-fg-muted motion-safe:transition-opacity motion-safe:duration-150 ${active ? "" : "opacity-0"}`}
     />
   );
 }
