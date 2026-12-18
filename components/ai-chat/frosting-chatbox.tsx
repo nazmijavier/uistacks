@@ -446,6 +446,7 @@ export function FrostInput({ className = "", placeholder = " ", type = "text", .
 }
 
 export function FrostSwitch({ className = "", ...props }: Omit<ComponentProps<"input">, "type" | "role" | "children">) {
+  const edge = `frost-knob-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <span className="relative inline-flex size-11 shrink-0 items-center">
       <input
@@ -456,15 +457,23 @@ export function FrostSwitch({ className = "", ...props }: Omit<ComponentProps<"i
       />
       <span
         aria-hidden
-        className="pointer-events-none flex h-[26px] w-full items-center rounded-full bg-track-strong p-[3px] peer-checked:bg-[#47759c] peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-45 motion-safe:transition-colors peer-checked:*:translate-x-[18px] rtl:peer-checked:*:-translate-x-[18px] peer-checked:*:text-[#39688d]"
+        className="pointer-events-none block h-[26px] w-full rounded-full text-track-strong peer-checked:text-[#47759c] peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-45 motion-safe:transition-colors peer-checked:[&_.knob]:translate-x-[18px] peer-checked:[&_.knob]:text-[#39688d]"
       >
-        <span className="size-5 rounded-full text-transparent shadow-sm motion-safe:transition-[translate,color] motion-safe:duration-150">
-          {/* Disc and flake are one drawing, so no zoom or scale can round them apart: the flake stays dead centre. */}
-          <svg viewBox="0 0 20 20" className="block size-full">
-            <circle cx="10" cy="10" r="10" fill="#fff" />
-            <Snowflake x={2.5} y={2.5} size={15} />
-          </svg>
-        </span>
+        {/* Track, disc and flake are one drawing, so no zoom or scale can round them apart: the gap around the disc
+            stays 3 px above, below and at the end, and the flake stays dead centre. overflow-visible: under a zoom
+            the browser can round the drawing's box down and would clip the end of the track. */}
+        <svg viewBox="0 0 44 26" className="block size-full overflow-visible rtl:-scale-x-100">
+          <defs>
+            <filter id={edge}>
+              <feDropShadow dx="0" dy="0" stdDeviation=".6" floodOpacity=".22" />
+            </filter>
+          </defs>
+          <rect width="44" height="26" rx="13" fill="currentColor" />
+          <g className="knob text-transparent motion-safe:transition-[translate,color] motion-safe:duration-150">
+            <circle cx="13" cy="13" r="10" fill="#fff" filter={`url(#${edge})`} />
+            <Snowflake x={5.5} y={5.5} size={15} />
+          </g>
+        </svg>
       </span>
     </span>
   );
