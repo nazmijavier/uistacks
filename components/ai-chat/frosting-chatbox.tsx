@@ -209,17 +209,23 @@ function VoiceMeter({ active, levelRef }: { active: boolean; levelRef: RefObject
     const tall = 22;
     let width = 0;
     let height = 0;
+    let step = 0;
+    let thin = 0;
+    let full = 0;
     let ink = "";
     let bars: number[] = [];
     const size = () => {
-      const scale = window.devicePixelRatio || 1;
-      width = el.clientWidth;
-      height = el.clientHeight;
-      el.width = Math.round(width * scale);
-      el.height = Math.round(height * scale);
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      // Drawn in the screen's own pixels, page zoom and pixel ratio included, so every bar sits on whole pixels and
+      // stays sharp while it moves.
+      const box = el.getBoundingClientRect();
+      width = el.width = Math.round(box.width * (window.devicePixelRatio || 1));
+      height = el.height = Math.round(box.height * (window.devicePixelRatio || 1));
+      const unit = el.clientWidth ? width / el.clientWidth : 1;
+      step = Math.max(2, Math.round(pitch * unit));
+      thin = Math.max(1, Math.round(dot * unit));
+      full = Math.round(tall * unit);
       ink = getComputedStyle(el).color;
-      const count = Math.ceil(width / pitch) + 1;
+      const count = Math.ceil(width / step) + 1;
       bars = Array.from({ length: count }, (_, i) => bars[bars.length - count + i] ?? 0);
     };
     size();
@@ -236,16 +242,17 @@ function VoiceMeter({ active, levelRef }: { active: boolean; levelRef: RefObject
         levelRef.current = 0;
         last += tick;
       }
-      const drift = still ? 0 : ((now - last) / tick) * pitch;
+      const drift = still ? 0 : Math.round(((now - last) / tick) * step);
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = ink;
       bars.forEach((value, i) => {
-        const h = dot + value ** 0.7 * (tall - dot);
-        const x = width - dot - (bars.length - 1 - i) * pitch - drift;
+        const h = Math.round(thin + value ** 0.7 * (full - thin));
+        const x = width - thin - (bars.length - 1 - i) * step - drift;
         // The left end fades over the message's own inset, so the full line starts where the text does.
-        ctx.globalAlpha = Math.min(1, Math.max(0, x / pitch));
+        ctx.globalAlpha = Math.min(1, Math.max(0, x / step));
         ctx.beginPath();
-        ctx.roundRect(x, (height - h) / 2, dot, h, dot / 2);
+        // Two-pixel dots (1x screens) stay square: a rounded corner that small only blurs them.
+        ctx.roundRect(x, Math.round((height - h) / 2), thin, h, thin > 2 ? thin / 2 : 0);
         ctx.fill();
       });
       frame = requestAnimationFrame(draw);
