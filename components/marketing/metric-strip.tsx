@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { animate, useInView, useReducedMotion } from "motion/react";
+import { animate, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 export interface Metric {
@@ -35,9 +35,10 @@ const noSubscribe = () => () => {};
 
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 const fmt = (n: number, decimals = 0, locale = "en-US") => n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });

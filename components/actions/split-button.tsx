@@ -12,15 +12,16 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 /** One row in the menu behind the chevron. */
@@ -95,12 +96,12 @@ const SIZES: Record<SplitButtonSize, { h: string; main: string; chevron: string;
 const VARIANTS: Record<SplitButtonVariant, { pill: string; half: string; divider: string }> = {
   primary: {
     pill: "bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)]",
-    half: "before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]",
+    half: "before:bg-[var(--inverse-fg)] active:before:opacity-[0.14]",
     divider: "bg-[color-mix(in_srgb,var(--inverse-fg)_24%,transparent)]",
   },
   secondary: {
     pill: "bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100",
-    half: "before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]",
+    half: "before:bg-fg active:before:opacity-[0.08]",
     divider: "bg-border",
   },
 };

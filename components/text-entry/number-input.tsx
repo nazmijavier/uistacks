@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Minus, Plus } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type NumberInputSize = "sm" | "md";

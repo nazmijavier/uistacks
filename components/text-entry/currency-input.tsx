@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface CurrencyOption {
@@ -56,9 +56,10 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--s
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 /** How a locale writes an amount: its decimal mark, its grouping, and the way back to a number. Digits stay 0-9. */
@@ -223,6 +224,8 @@ export function CurrencyInput({
 
   const input = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
+  // In a whole-unit currency, the text as it was when a decimal mark was typed at its end: digits typed after it are cents, and are dropped.
+  const cents = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (caret.current === null || !input.current) return;
     input.current.setSelectionRange(caret.current, caret.current);
@@ -238,6 +241,26 @@ export function CurrencyInput({
   const onChange = (e: ChangeEvent<HTMLInputElement>) => write(e.target.value, e.target.selectionStart ?? e.target.value.length);
   // Shapes the raw text and keeps the caret after the same digit.
   const write = (raw: string, at: number) => {
+    if (d === 0) {
+      // A whole-unit currency has no cents: a decimal mark typed at the end drops what is typed after it (1250.75 → 1,250);
+      // one typed mid-amount is ignored. Deleting, typing elsewhere, blur or a new currency ends this.
+      const i = raw.indexOf(dec);
+      const appended = cents.current === shown && at === raw.length && raw.startsWith(shown) && !raw.slice(shown.length).replace(/\d/g, "");
+      if (i >= 0 && !/\d/.test(raw.slice(i + 1))) {
+        raw = raw.slice(0, i);
+        at = Math.min(at, i);
+        cents.current = shape(raw, d);
+      } else if (appended) {
+        raw = shown;
+        at = shown.length;
+      } else {
+        cents.current = null;
+        if (i >= 0) {
+          raw = raw.slice(0, i) + raw.slice(i + 1);
+          if (at > i) at--;
+        }
+      }
+    }
     const next = shape(raw, d);
     // Put the caret back after the same number of digits and decimal marks.
     const keep = raw.slice(0, at).replace(other, "").length;
@@ -270,8 +293,9 @@ export function CurrencyInput({
     const c = currencies[i];
     if (currencyProp === undefined) setOwnCurrency(c.code);
     if (c.code !== current.code) {
+      cents.current = null;
       onCurrencyChange?.(c.code);
-      // Re-shape the amount for the new number of decimals.
+      // Re-shape the amount for the new number of decimals, rounded (1,250.75 → ¥1,251).
       const n = parse(shown);
       if (n !== null) commit(full(n, c.decimals ?? 2));
     }
@@ -335,7 +359,7 @@ export function CurrencyInput({
       <div ref={root} className="relative">
       <div
         className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface pl-1 pr-3 transition-[background-color,box-shadow] duration-150 ${edge} ${ring} ${
-          disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:not-focus-within:bg-subtle"
+          disabled ? "cursor-not-allowed opacity-50" : "cursor-text"
         }`}
         onMouseDown={(e) => {
           if (e.target === e.currentTarget && !disabled) {
@@ -367,10 +391,11 @@ export function CurrencyInput({
             show();
           }
         }}
-          className={`flex h-7 shrink-0 items-center gap-1.5 rounded-[10px] pl-1.5 pr-1 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg transition-colors hover:bg-muted disabled:cursor-not-allowed ${focusRing}`}
+          className={`flex h-7 shrink-0 items-center gap-1.5 rounded-[10px] pl-1.5 pr-1 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg disabled:cursor-not-allowed ${focusRing}`}
         >
           <Region code={current.region} flag={current.flag} />
-          <span className="tabular-nums">{current.code}</span>
+          {/* Every three-letter code gets the same width, so a switch doesn't move the amount. */}
+          <span className="min-w-[2.4em] tabular-nums">{current.code}</span>
           <motion.span aria-hidden animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-subtle">
             <ChevronDown size={16} strokeWidth={1.5} />
           </motion.span>
@@ -387,7 +412,7 @@ export function CurrencyInput({
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
               transition={spring}
-              className="pointer-events-none shrink-0 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg-muted"
+              className="pointer-events-none min-w-[0.7em] shrink-0 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg-muted"
             >
               {current.symbol}
             </motion.span>
@@ -418,6 +443,7 @@ export function CurrencyInput({
               write(el.value.slice(0, start) + piece + el.value.slice(end), start + piece.length);
             }}
             onBlur={(e) => {
+              cents.current = null;
               const n = parse(shown);
               if (n !== null) setText(full(n, d));
               onBlur?.(e);

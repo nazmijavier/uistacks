@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useReducedMotionConfig, useTransform } from "motion/react";
 import { CircleHelp } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export interface StepSliderLevel {

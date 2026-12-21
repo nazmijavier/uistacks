@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ArrowRight } from "lucide-react";
 
 export interface AnnouncementPillProps {
@@ -27,9 +27,10 @@ const noSubscribe = () => () => {};
 
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 const keyOf = (node: ReactNode, fallback: string) => (typeof node === "string" || typeof node === "number" ? String(node) : fallback);

@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type QuantityStepperSize = "sm" | "md";
@@ -75,6 +76,49 @@ const SIZES: Record<QuantityStepperSize, { box: string; btn: string; icon: numbe
   sm: { box: "h-8 gap-0.5 p-0.5", btn: "size-7", icon: 16, num: "min-w-7 text-[13px] leading-5" },
   md: { box: "h-10 gap-1 p-1", btn: "size-8", icon: 20, num: "min-w-8 text-[15px] leading-[22px]" },
 };
+
+/** The strip holds only committed quantities. A reversal reuses the adjacent row.
+ * After a hold, remove offscreen rows without changing the resting position. */
+function QuantityRoll({ value, min, max }: { value: number; min: number; max: number }) {
+  const [strip, setStrip] = useState({ start: 0, rows: [value], target: 0 });
+  const { start, rows, target } = strip;
+  const last = rows[target - start];
+  if (!Object.is(last, value)) {
+    const next = target + (value > last ? 1 : -1);
+    const lo = Math.min(start, next);
+    const copy = next < start ? [value, ...rows] : rows.slice();
+    copy[next - lo] = value;
+    // Each hold step is 70 ms apart. Keep a few offscreen rows for a quick reversal.
+    const first = Math.max(lo, next - 4);
+    setStrip({ start: first, rows: copy.slice(first - lo, next + 5 - lo), target: next });
+  }
+  const offset = useMotionValue(0);
+  const y = useTransform(offset, (v) => `${-v * 100}%`);
+  useLayoutEffect(() => {
+    if (rows.length < 2) return;
+    const run = animate(offset, target, {
+      duration: 0.18,
+      ease: [0.22, 0.75, 0.24, 1],
+      onComplete: () => setStrip(s => s === strip ? { start: target, rows: [value], target } : s),
+    });
+    return () => run.stop();
+  }, [strip, offset, target, rows.length, value]);
+  // Avoid sizing an ordinary cart row to a sentinel such as Number.MAX_SAFE_INTEGER.
+  const bounds = [min, max].filter(n => Number.isFinite(n) && String(n).length <= 6);
+  return (
+    <span aria-hidden className="relative grid overflow-hidden tabular-nums">
+      <span className="invisible col-start-1 row-start-1">{value}</span>
+      {bounds.map((n, i) => (
+        <span key={i} className="invisible col-start-1 row-start-1">{n}</span>
+      ))}
+      <motion.span className="absolute inset-0" style={{ y }}>
+        {rows.map((n, i) => (
+          <span key={start + i} className="absolute inset-0" style={{ top: `${100 * (start + i)}%`, bottom: "auto" }}>{n}</span>
+        ))}
+      </motion.span>
+    </span>
+  );
+}
 
 export function QuantityStepper({
   value,
@@ -221,7 +265,7 @@ export function QuantityStepper({
         onKeyDown={disabled ? undefined : onKeyDown}
         className={`grid h-full place-items-center rounded-full px-1 text-center font-medium text-fg ${s.num} ${ring}`}
       >
-        {current}
+        {reduce ? current : <QuantityRoll value={current} min={min} max={max} />}
       </span>
 
       <motion.button

@@ -11,15 +11,16 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Copy, Eye, EyeOff, KeyRound, Link } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { Eye, EyeOff, KeyRound, Link } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type CopyFieldContent = "link" | "secret";
@@ -65,6 +66,18 @@ export interface CopyFieldProps {
 }
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const instant = { duration: 0 } as const;
+
+// Copy → Copied: the back sheet peels up, the front sheet settles under the pen, then the check is inked.
+// Copied → Copy is quieter: the check lifts off and the sheets fade back in where they rest, nothing travels.
+const peel = { duration: 0.2, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.14, delay: 0.04, ease: "easeOut" } } as const;
+const settle = { duration: 0.22, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.16, delay: 0.08, ease: "easeOut" } } as const;
+const ink = { pathLength: { duration: 0.26, delay: 0.1, ease: [0.4, 0, 0.2, 1] }, opacity: { duration: 0.06, delay: 0.1, ease: "easeOut" } } as const;
+const sheetsBack = { x: instant, y: instant, scale: instant, rotate: instant, opacity: { duration: 0.16, delay: 0.06, ease: "easeOut" } } as const;
+const inkBack = { opacity: { duration: 0.12, ease: "easeOut" }, pathLength: { duration: 0, delay: 0.12 } } as const;
+// Both labels share one transition, so the incoming one always sits exactly one line under the outgoing one.
+const rollUp = { duration: 0.3, ease: [0.32, 0.72, 0, 1] } as const;
+const rollDown = { duration: 0.22, ease: [0.4, 0, 0.2, 1] } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 // A secret's value sits one step smaller than a link's, as in the kit.
@@ -251,7 +264,7 @@ export function CopyField({
             aria-controls={inputId}
             disabled={disabled}
             onClick={() => setRevealed(!revealed)}
-            className={`grid size-7 shrink-0 place-items-center rounded-full text-fg-muted transition-[background-color,color,scale] duration-150 hover:bg-fg/[0.06] hover:text-fg motion-safe:active:scale-[0.92] disabled:pointer-events-none ${focusRing}`}
+            className={`grid size-7 shrink-0 place-items-center rounded-full text-fg-muted transition-[color,scale] duration-150 hover:text-fg motion-safe:active:scale-[0.92] disabled:pointer-events-none ${focusRing}`}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span key={revealed ? "hide" : "show"} initial={fade} animate={{ opacity: 1, scale: 1 }} exit={fade} transition={spring} className="grid place-items-center">
@@ -265,53 +278,72 @@ export function CopyField({
           aria-label={`${copyLabel} ${label}`}
           disabled={disabled}
           onClick={copy}
-          className={`relative isolate inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-surface px-2.5 text-[12px] @max-[260px]:w-7 @max-[260px]:px-0 font-medium leading-4 shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-[scale] duration-150 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] motion-safe:active:scale-[0.96] disabled:pointer-events-none ${focusRing} ${
+          className={`relative isolate inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-surface px-2.5 text-[12px] @max-[260px]:w-7 @max-[260px]:px-0 font-medium leading-4 shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-[scale] duration-150 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity motion-safe:active:scale-[0.96] disabled:pointer-events-none ${focusRing} ${
             copied ? "text-success-text" : "text-fg"
           }`}
         >
-          <span aria-hidden className="grid [&>*]:col-start-1 [&>*]:row-start-1 size-4 shrink-0 place-items-center">
-            <AnimatePresence mode="popLayout" initial={false}>
-              {copied ? (
-                <motion.svg
-                  key="check"
-                  viewBox="0 0 24 24"
-                  width={16}
-                  height={16}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={fade}
-                  transition={spring}
-                >
-                  <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28, ease: "easeOut", delay: 0.04 }} />
-                </motion.svg>
-              ) : (
-                <motion.span key="copy" initial={fade} animate={{ opacity: 1, scale: 1 }} exit={fade} transition={spring} className="grid place-items-center">
-                  <Copy size={16} strokeWidth={1.5} />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </span>
-          {/* Both labels share one cell, so the button keeps the longer one's width and nothing beside it moves.
-              Under 260 px the field keeps its room for the value: the button drops to the round icon (its name stays). */}
-          <span aria-hidden className="grid @max-[260px]:hidden">
-            <motion.span
-              className="col-start-1 row-start-1 text-center"
+          {/* One always-mounted icon, so a second copy or an early timer picks up from what is on screen.
+              At rest it is Lucide Copy (16 px, 1.5 stroke); Copied is the check alone. The sheets keep the label
+              colour and only the ink is green. */}
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            width={16}
+            height={16}
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 shrink-0 overflow-visible"
+          >
+            <g className="text-fg" stroke="currentColor" strokeWidth={1.5}>
+              <motion.path
+                d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+                style={{ transformBox: "fill-box", originX: 1, originY: 1 }}
+                initial={false}
+                animate={copied ? { x: -1, y: -4, rotate: -6, opacity: 0 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
+                transition={reduce ? instant : copied ? peel : sheetsBack}
+              />
+              <motion.rect
+                width="14"
+                height="14"
+                x="8"
+                y="8"
+                rx="2"
+                ry="2"
+                style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
+                initial={false}
+                animate={copied ? { x: -1.5, y: -1.5, scale: 0.92, opacity: 0 } : { x: 0, y: 0, scale: 1, opacity: 1 }}
+                transition={reduce ? instant : copied ? settle : sheetsBack}
+              />
+            </g>
+            <motion.path
+              className="text-success-text"
+              stroke="currentColor"
+              d="M5.25 12.6c1.4 1 2.65 2.3 3.9 3.95C11.55 13 14.6 9.85 18.8 7.3"
+              strokeWidth={1.75}
               initial={false}
-              animate={{ opacity: copied ? 0 : 1, y: copied && !reduce ? -4 : 0 }}
-              transition={spring}
+              animate={copied ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
+              transition={reduce ? instant : copied ? ink : inkBack}
+            />
+          </svg>
+          {/* Both labels share one cell, so the button keeps the longer one's width and nothing beside it moves.
+              The cell clips to one line and the labels roll a full line apart, like a counter: never both letters in one place.
+              Under 260 px the field keeps its room for the value: the button drops to the round icon (its name stays). */}
+          <span aria-hidden className="grid overflow-hidden @max-[260px]:hidden">
+            <motion.span
+              className="col-start-1 row-start-1 text-center text-fg"
+              initial={false}
+              animate={{ y: copied ? "-100%" : "0%" }}
+              transition={reduce ? instant : copied ? rollUp : rollDown}
             >
               {copyLabel}
             </motion.span>
             <motion.span
-              className="col-start-1 row-start-1 text-center"
+              className="col-start-1 row-start-1 text-center text-success-text"
               initial={false}
-              animate={{ opacity: copied ? 1 : 0, y: copied || reduce ? 0 : 4 }}
-              transition={spring}
+              animate={{ y: copied ? "0%" : "100%" }}
+              transition={reduce ? instant : copied ? rollUp : rollDown}
             >
               {copiedLabel}
             </motion.span>

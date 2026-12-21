@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { AnimatePresence, animate, motion, useAnimationControls, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, motion, useAnimationControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, Copy, Loader2 } from "lucide-react";
 
 export interface WaitlistResult {
@@ -43,8 +43,8 @@ const noSubscribe = () => () => {};
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 const btn =
   "relative isolate inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-medium leading-5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity";
-const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14] ${focusRing}`;
-const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08] dark:bg-raised ${focusRing}`;
+const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14] ${focusRing}`;
+const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg active:before:opacity-[0.08] dark:bg-raised ${focusRing}`;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -117,7 +117,8 @@ export function WaitlistForm({
   defaultEmail = "",
   className = "",
 }: WaitlistFormProps) {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const reduce = mounted && Boolean(prefers);
   const id = useId();
@@ -183,7 +184,7 @@ export function WaitlistForm({
 
   const swap = reduce
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : { initial: { opacity: 0, y: 10, filter: "blur(3px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, exit: { opacity: 0, y: -10, filter: "blur(3px)" } };
+    : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 } };
   const sending = status === "sending";
 
   return (

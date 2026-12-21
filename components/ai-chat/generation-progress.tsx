@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig, useSpring, useTransform } from "motion/react";
 import { ChevronDown, CircleAlert, Copy, Check, RotateCw } from "lucide-react";
 
 export type GenerationStatus = "queued" | "generating" | "done" | "failed" | "canceled";
@@ -50,9 +50,9 @@ const heightSpring = { type: "spring", stiffness: 300, damping: 34 } as const;
 const ease = [0.22, 1, 0.36, 1] as const;
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 const btn = `relative isolate inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[14px] font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity ${ring}`;
-const secondary = `${btn} px-3.5 bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`;
-const primary = `${btn} px-3.5 bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]`;
-const iconBtn = `${btn} w-9 bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08]`;
+const secondary = `${btn} px-3.5 bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg active:before:opacity-[0.08]`;
+const primary = `${btn} px-3.5 bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14]`;
+const iconBtn = `${btn} w-9 bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg active:before:opacity-[0.08]`;
 const violetText = "text-[#5847c9] dark:text-[#b9afff]";
 // A swapped header button leaves quickly; the next one waits for it (no two buttons on top of each other).
 const buttonExit = { opacity: 0, scale: 0.9, transition: { duration: 0.12 } };
@@ -60,9 +60,10 @@ const buttonExit = { opacity: 0, scale: 0.9, transition: { duration: 0.12 } };
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 /** The element's border-box height; undefined while it is hidden (0 wide, e.g. under a parent's display:none). */
@@ -122,9 +123,9 @@ function Fade({ text, reduce, className = "" }: { text: string; reduce: boolean;
         <motion.span
           key={text.replace(/\d+/g, "#")}
           className="min-w-0 truncate [grid-area:1/1]"
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(3px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, filter: "blur(3px)", transition: { duration: 0.14, ease } }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: { duration: 0.14, ease } }}
           transition={{ duration: reduce ? 0 : 0.32, ease }}
         >
           {text}
@@ -155,7 +156,7 @@ function DrawnCheck({ reduce, size = 16 }: { reduce: boolean; size?: number }) {
 /** One token of the live tail: a word or a line break. */
 const tokenize = (s: string) => s.match(/\n|[^\s]+/g) ?? [];
 
-/** The last lines of the output, aligned to the bottom; new words fade in from a blur. */
+/** The last lines of the output, aligned to the bottom; new words fade in. */
 function LiveTail({ output, reduce, muted }: { output: string; reduce: boolean; muted: boolean }) {
   const words = tokenize(output);
   const start = Math.max(0, words.length - 48);
@@ -168,8 +169,8 @@ function LiveTail({ output, reduce, muted }: { output: string; reduce: boolean; 
           ) : (
             <motion.span
               key={start + i}
-              initial={reduce ? false : { opacity: 0, filter: "blur(4px)" }}
-              animate={{ opacity: 1, filter: "blur(0px)" }}
+              initial={reduce ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: 0.4, ease }}
             >
               {w}{" "}

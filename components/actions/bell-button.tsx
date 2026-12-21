@@ -13,15 +13,16 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { animate, AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Bell } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type BellButtonBadge = "count" | "dot";
@@ -361,7 +362,7 @@ export function BellButton({
         onClick={press}
         whileTap={reduce || disabled ? undefined : { scale: 0.92 }}
         transition={spring}
-        className={`relative isolate grid shrink-0 select-none place-items-center rounded-full outline-none transition-[color,opacity] duration-200 ease-out before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity before:duration-150 hover:text-fg hover:before:opacity-[0.04] active:before:opacity-[0.1] aria-expanded:text-fg disabled:pointer-events-none disabled:opacity-[0.45] ${focusRing} ${s.box} ${
+        className={`relative isolate grid shrink-0 select-none place-items-center rounded-full outline-none transition-[color,opacity] duration-200 ease-out before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity before:duration-150 hover:text-fg active:before:opacity-[0.1] aria-expanded:text-fg disabled:pointer-events-none disabled:opacity-[0.45] ${focusRing} ${s.box} ${
           visible ? "text-fg" : "text-fg-muted"
         }`}
       >

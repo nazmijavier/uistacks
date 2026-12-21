@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 export interface FeatureTab {
   id: string;
@@ -56,7 +56,8 @@ export function FeatureTabs({
   "aria-label": label = "Features",
   className = "",
 }: FeatureTabsProps) {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const reduce = mounted && Boolean(prefers);
   const id = useId();
@@ -194,9 +195,9 @@ export function FeatureTabs({
             {active && (
               <motion.div
                 key={active.id}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97, filter: "blur(4px)" }}
-                animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.99, filter: "blur(4px)" }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.99 }}
                 transition={reduce ? { duration: 0.15 } : { type: "spring", stiffness: 380, damping: 28 }}
                 className="absolute inset-0 grid place-items-center p-4 @lg:p-6"
               >

@@ -1,14 +1,15 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useMotionValue, useTransform, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export interface SwitchProps extends Omit<ComponentProps<"button">, "type" | "role" | "value" | "defaultValue"> {
@@ -49,6 +50,12 @@ export function Switch({
   const reduce = useReduce();
   const md = size === "md";
 
+  // Derive the thumb shape from its position so a reversal retraces the same path.
+  const travel = md ? 16 : 12;
+  const x = useMotionValue(on ? travel : 0);
+  const scaleX = useTransform(x, [0, travel * 0.4, travel * 0.6, travel], [1, 1.36, 1.36, 1]);
+  const scaleY = useTransform(x, [0, travel / 2, travel], [1, 0.93, 1]);
+
   const control = (
     <span className="flex h-5 shrink-0 items-center">
       <button
@@ -66,7 +73,7 @@ export function Switch({
           if (checked === undefined) setOwn(!on);
           onCheckedChange?.(!on);
         }}
-        className={`flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
+        className={`flex shrink-0 items-center rounded-full p-0.5 motion-safe:transition-colors motion-safe:duration-150 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
           md ? "h-5 w-9" : "h-4 w-7"
         } ${on ? "bg-select enabled:hover:bg-[color-mix(in_oklab,var(--select)_88%,white)]" : "bg-[var(--track-strong)] enabled:hover:bg-[color-mix(in_oklab,var(--track-strong)_86%,var(--fg))]"}`}
         {...rest}
@@ -75,7 +82,8 @@ export function Switch({
           aria-hidden
           className={`block rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.14),0_2px_6px_-2px_rgb(0_0_0/0.12)] ${md ? "size-4" : "size-3"}`}
           initial={false}
-          animate={{ x: on ? (md ? 16 : 12) : 0 }}
+          style={{ x, scaleX, scaleY }}
+          animate={{ x: on ? travel : 0 }}
           transition={reduce ? { duration: 0 } : spring}
         />
       </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { motion, useAnimationFrame, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { motion, useAnimationFrame, useMotionValue, useReducedMotion, useReducedMotionConfig, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 
 export interface CtaAction {
@@ -38,9 +38,10 @@ const noSubscribe = () => () => {};
 
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 function Action({ a, className, children }: { a: CtaAction; className: string; children: ReactNode }) {

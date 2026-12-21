@@ -1,15 +1,16 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Star } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type RatingSize = "sm" | "md" | "lg";

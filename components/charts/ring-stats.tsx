@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { animate, motion, useInView, useReducedMotion } from "motion/react";
+import { animate, motion, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check } from "lucide-react";
 
 export interface RingStat {
@@ -42,9 +42,10 @@ const STEPS = ["var(--series-1)", "color-mix(in srgb, var(--series-1) 48%, var(-
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 /** Counts from the last shown number to the new one once `run` is true. */

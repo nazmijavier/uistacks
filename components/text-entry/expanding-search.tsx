@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
   type Ref,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { LoaderCircle, Search, X } from "lucide-react";
 
 export type ExpandingSearchSize = "sm" | "md";
@@ -65,9 +65,10 @@ export interface ExpandingSearchProps {
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 const spring = { type: "spring", stiffness: 420, damping: 36 } as const;
@@ -352,7 +353,7 @@ export function ExpandingSearch({
             aria-keyshortcuts={shortcut || undefined}
             disabled={disabled}
             onClick={openAndFocus}
-            className="absolute inset-0 rounded-full outline-none before:absolute before:inset-0 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity enabled:hover:before:opacity-[0.04] enabled:active:before:opacity-[0.08] disabled:cursor-not-allowed"
+            className="absolute inset-0 rounded-full outline-none before:absolute before:inset-0 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity enabled:active:before:opacity-[0.08] disabled:cursor-not-allowed"
           />
         )}
       </motion.div>

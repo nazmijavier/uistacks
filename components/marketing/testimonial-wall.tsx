@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { createLucideIcon, Play } from "lucide-react";
 
 // A filled pause, a touch smaller and slimmer than Lucide's outline one (owner, Dec 13). Local, so <Pause /> keeps its props.
@@ -79,7 +79,8 @@ export function TestimonialWall({
   "aria-label": label = "What customers say",
   className = "",
 }: TestimonialWallProps) {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const reduce = mounted && Boolean(prefers);
   const root = useRef<HTMLDivElement>(null);
@@ -195,7 +196,7 @@ export function TestimonialWall({
           aria-pressed={stopped}
           aria-label={stopped ? "Play the wall" : "Pause the wall"}
           onClick={() => setStopped((s) => !s)}
-          className={`absolute bottom-3 right-4 isolate grid size-9 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-transform active:scale-[0.92] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] active:before:opacity-[0.08] dark:bg-raised ${focusRing}`}
+          className={`absolute bottom-3 right-4 isolate grid size-9 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-transform active:scale-[0.92] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity active:before:opacity-[0.08] dark:bg-raised ${focusRing}`}
         >
           {stopped ? <Play size={16} strokeWidth={1.5} aria-hidden /> : <Pause size={16} strokeWidth={1.5} aria-hidden />}
         </button>

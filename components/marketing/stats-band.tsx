@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { animate, motion, useInView, useReducedMotion } from "motion/react";
+import { animate, motion, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 export interface BandStat {
   /** The number it counts up to. */
@@ -70,7 +70,8 @@ function Count({ s, run, still, duration, delay }: { s: BandStat; run: boolean; 
  * eye follows the row. Numbers use tabular figures, so nothing jitters while they count.
  */
 export function StatsBand({ stats, eyebrow, title, description, duration = 1600, paused = false, className = "" }: StatsBandProps) {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const reduce = mounted && Boolean(prefers);
   const root = useRef<HTMLDivElement>(null);

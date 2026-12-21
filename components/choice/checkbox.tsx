@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
-  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
+  const hydrated = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+  return hydrated && prefers;
 }
 
 /** `"mixed"` draws a dash: some of the items it controls are on. */
@@ -30,7 +35,7 @@ export interface CheckboxProps extends Omit<ComponentProps<"input">, "type" | "s
 }
 
 const CHECK = "M2.75 8.25 6.25 11.75 13.25 4.5";
-const DASH = "M3.75 8h8.5";
+const DASH = "M3.75 8 8 8 12.25 8";
 
 export function Checkbox({
   checked,
@@ -69,10 +74,6 @@ export function Checkbox({
     if (inner.current) inner.current.indeterminate = state === "mixed";
   }, [state]);
 
-  const draw = reduce
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, exit: { pathLength: 0, transition: { duration: 0.1 } } };
-
   const box = on
     ? `${error ? "bg-danger" : "bg-select"} shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] ${
         disabled ? "" : error ? "group-hover:bg-[color-mix(in_oklab,var(--danger)_88%,white)]" : "group-hover:bg-[color-mix(in_oklab,var(--select)_88%,white)]"
@@ -101,7 +102,7 @@ export function Checkbox({
         />
         <span
           aria-hidden
-          className={`grid shrink-0 place-items-center rounded-[6px] transition-[background-color,box-shadow,scale] duration-150 motion-safe:group-active:scale-95 ${
+          className={`pointer-events-none grid shrink-0 place-items-center rounded-[6px] motion-safe:transition-[background-color,box-shadow,scale] motion-safe:duration-150 motion-safe:group-active:scale-95 ${
             md ? "size-[18px]" : "size-4"
           } ${box} peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg)] ${
             error ? "peer-focus-visible:ring-[var(--danger)]" : "peer-focus-visible:ring-[var(--select)]"
@@ -116,10 +117,19 @@ export function Checkbox({
             strokeLinejoin="round"
             className={`text-white ${md ? "size-3.5" : "size-3"}`}
           >
-            <AnimatePresence initial={false}>
-              {state === true && <motion.path key="check" d={CHECK} {...draw} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} />}
-              {state === "mixed" && <motion.path key="dash" d={DASH} {...draw} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} />}
-            </AnimatePresence>
+            <motion.path
+              initial={false}
+              animate={{ d: state === "mixed" ? DASH : CHECK, pathLength: on ? 1 : 0, opacity: on ? 1 : 0 }}
+              transition={
+                reduce
+                  ? { duration: 0 }
+                  : {
+                      d: { duration: 0.16, ease: "easeInOut" },
+                      pathLength: { duration: on ? 0.21 : 0.12, ease: [0.32, 0.72, 0.1, 1] },
+                      opacity: { duration: 0.08, delay: on ? 0 : 0.035 },
+                    }
+              }
+            />
           </svg>
         </span>
       </span>

@@ -2,14 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type IconButtonVariant = "solid" | "outline" | "ghost" | "soft";
@@ -41,15 +42,15 @@ const SIZES: Record<IconButtonSize, { box: string; round: string; dot: string }>
   lg: { box: "size-10 [&_svg]:size-5", round: "rounded-[14px]", dot: "right-[3px] top-[3px] size-2.5" },
 };
 
-// Hover and press tint a ::before layer under the glyph, so each fill keeps its colour.
+// Press tints a ::before layer under the glyph, so each fill keeps its colour.
 const VARIANTS: Record<IconButtonVariant, string> = {
   solid:
-    "bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14]",
+    "bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14]",
   // In Dark a surface fill reads like Soft, so Outline keeps only its line there (as on Button).
   outline:
-    "bg-surface text-fg shadow-[0_0_0_1px_var(--border-soft)] before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.08] dark:bg-transparent dark:shadow-[0_0_0_1px_var(--border)]",
-  ghost: "text-fg-muted before:bg-fg hover:text-fg hover:before:opacity-[0.06] active:before:opacity-[0.1]",
-  soft: "bg-muted text-fg before:bg-fg hover:before:opacity-[0.04] active:before:opacity-[0.1]",
+    "bg-surface text-fg shadow-[0_0_0_1px_var(--border-soft)] before:bg-fg active:before:opacity-[0.08] dark:bg-transparent dark:shadow-[0_0_0_1px_var(--border)]",
+  ghost: "text-fg-muted before:bg-fg hover:text-fg active:before:opacity-[0.1]",
+  soft: "bg-muted text-fg before:bg-fg active:before:opacity-[0.1]",
 };
 
 export function IconButton({

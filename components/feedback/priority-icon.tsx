@@ -1,14 +1,15 @@
 "use client";
 
 import { useSyncExternalStore, type ComponentProps } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const prefers = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return hydrated && Boolean(prefers);
+  return hydrated && prefers;
 }
 
 export type Priority = "none" | "low" | "medium" | "high" | "urgent";

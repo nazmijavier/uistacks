@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
-import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, Loader2, X } from "lucide-react";
 
 export interface StickySignupProps {
@@ -42,7 +42,7 @@ const swap = { type: "spring", stiffness: 520, damping: 34 } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 const btn =
   "relative isolate inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-5 text-[15px] font-medium leading-5 transition-transform active:scale-[0.97] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity";
-const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] hover:before:opacity-[0.08] active:before:opacity-[0.14] disabled:cursor-default ${focusRing}`;
+const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14] disabled:cursor-default ${focusRing}`;
 
 /**
  * A floating email pill pinned to the bottom of the page. It slides up on a spring once the hero form has scrolled
@@ -65,7 +65,8 @@ export function StickySignup({
   joinedFor = 4000,
   className = "",
 }: StickySignupProps) {
-  const reduce = useReducedMotion();
+  const reducedByConfig = useReducedMotionConfig();
+  const reduce = Boolean(useReducedMotion() || reducedByConfig);
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -167,8 +168,8 @@ export function StickySignup({
             {status === "joined" || status === "dismissed" ? (
               <motion.div
                 key="joined"
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, filter: "blur(4px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={swap}
                 className="flex min-h-11 items-center gap-3 pl-2"
@@ -191,7 +192,7 @@ export function StickySignup({
                   aria-label="Close"
                   onClick={() => setStatus("dismissed")}
                   whileTap={reduce ? undefined : { scale: 0.9 }}
-                  className={`relative isolate grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity hover:before:opacity-[0.04] active:before:opacity-[0.08] ${focusRing}`}
+                  className={`relative isolate grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity active:before:opacity-[0.08] ${focusRing}`}
                 >
                   <X size={20} strokeWidth={1.5} />
                 </motion.button>
@@ -201,7 +202,7 @@ export function StickySignup({
                 key="join"
                 noValidate
                 onSubmit={submit}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, filter: "blur(4px)" }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
                 transition={swap}
                 className="flex items-center gap-3 @[560px]:pl-3"
               >
