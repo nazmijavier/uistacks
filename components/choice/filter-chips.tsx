@@ -166,7 +166,7 @@ export function FilterChips({
             onClick={() => toggle(o.key)}
             className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow] duration-150 disabled:cursor-not-allowed ${s.chip} ${s.text} ${s.icon} ${
               active
-                ? "bg-select-soft text-select-text shadow-[inset_0_0_0_1px_var(--select)]"
+                ? "bg-select-soft text-select-text"
                 : `bg-surface text-fg shadow-[inset_0_0_0_1px_var(--border)] ${off ? "opacity-50" : "hover:bg-subtle"}`
             } ${ring}`}
           >

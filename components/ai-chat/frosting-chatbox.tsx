@@ -344,7 +344,7 @@ export function FrostingChatbox({
 
   return (
     <div
-      className={`relative isolate w-full rounded-[24px] bg-surface p-3 text-fg shadow-[var(--shadow-card)] has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-select/50 ${className}`}
+      className={`relative isolate w-full rounded-[20px] bg-surface p-3 text-fg shadow-[var(--shadow-card)] has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-select/50 ${className}`}
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
         <Ice melted={melted} paused={paused} />
@@ -584,7 +584,7 @@ export function FrostCard({ className = "", children, ...props }: ComponentProps
   return (
     <div
       {...props}
-      className={`relative isolate rounded-[24px] bg-surface p-5 text-fg shadow-[var(--shadow-card)] ${className}`}
+      className={`relative isolate rounded-[20px] bg-surface p-5 text-fg shadow-[var(--shadow-card)] ${className}`}
     >
       <FrostEdge className="h-[78px] w-[min(38%,138px)]" />
       <div className="relative">{children}</div>

@@ -211,6 +211,7 @@ export function DonutChart({
                     initial={false}
                     animate={{ opacity: run ? 1 : 0, x: run || reduce ? 0 : -4 }}
                     transition={reduce ? { duration: 0 } : { duration: 0.35, ease, delay: inView ? 0.25 + i * 0.06 : 0 }}
+                    data-focus-ring
                     className={`flex h-9 w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] leading-5 transition-colors duration-150 ${
                       pinned === i ? "bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]" : ""
                     } ${ring}`}

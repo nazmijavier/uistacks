@@ -1,7 +1,26 @@
 # Checks before you hand back
 
-Run these on the files you changed, fix what fails, then report. If the project has a typecheck or lint script, run it
-too.
+Run the page checker, go through the lists on the files you changed, fix what fails, then report. If the project has a
+typecheck or lint script, run it too.
+
+## The page checker
+
+With the app running, from the project's root (the path depends on where the skill is installed):
+
+```bash
+node .claude/skills/uistacks/scripts/check-page.mjs http://localhost:3000/billing
+```
+
+It opens the page at 1440 and 390 px in Light and Dark and reports errors, sideways scroll, cut or tiny text, low
+contrast, controls without a name, small tap targets, broken images and focus you can't see. It saves a picture of each
+view in `ui-check/`: open them and look, because a script can't tell whether a page looks right. Keep that folder out of
+git.
+
+It needs Playwright in the project. If it isn't there, ask before you add it (`npm i -D playwright`), or do the same
+checks by hand in a browser. It sees only what is on the page when it opens; menus, dialogs and later steps are yours to
+check. Fix what it finds in your own code; if it points inside a UI Stacks component, tell the user instead of editing it.
+Only the MCP server and no installed skill? Download it from
+https://uistacks.dev/.well-known/skills/uistacks/scripts/check-page.mjs.
 
 ## Code
 

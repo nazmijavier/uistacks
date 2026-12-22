@@ -1,6 +1,6 @@
 ---
 name: uistacks
-description: Build React + Tailwind screens with UI Stacks (uistacks.dev) animated components, blocks and templates. Use when the user asks for UI such as AI chat, agent runs, dashboards, charts, forms, checkout, pricing or settings, or mentions UI Stacks, @uistacks or @uistacks-pro.
+description: Build React + Tailwind screens with UI Stacks (uistacks.dev) animated components, blocks and templates. Use when the user asks for UI such as AI chat, agent runs, dashboards, charts, forms, checkout, pricing or settings, gives a screenshot, mockup or sketch of a screen to build, or mentions UI Stacks, @uistacks or @uistacks-pro.
 ---
 
 # UI Stacks
@@ -13,7 +13,8 @@ end). Over the UI Stacks MCP server, `get_skill` returns this file and `get_skil
 
 ## How to build a screen
 
-Work through these six steps for every UI request, in order.
+Work through these six steps for every UI request, in order. Did the user give you a picture of a screen? Read
+`topics/screenshot.md` first; it replaces steps 1 and 2.
 
 1. **Sketch.** Before any code, write a short plan in your reply: the regions of the screen from top to bottom, which
    UI Stacks item fills each one, the states it needs (empty, loading, error, done) and what moves. Five lines or so.
@@ -30,8 +31,8 @@ Work through these six steps for every UI request, in order.
    component or tell the user; don't guess a prop name.
 5. **Wire it.** Replace the sample data with the app's real data and connect every callback to a real action (an API
    call, a route, state). Keep the component's structure, spacing and tokens; change what it shows, not how it looks.
-6. **Check.** Before you say you're done, run the checks in `topics/check.md` on the files you changed and fix what
-   fails. Then report in a few lines: what you added, which UI Stacks items, what is still open.
+6. **Check.** Before you say you're done, run the page checker and the list in `topics/check.md` on what you changed
+   and fix what fails. Then report in a few lines: what you added, which UI Stacks items, what is still open.
 
 ## UI Stacks or your own markup?
 
@@ -98,5 +99,6 @@ Open a topic when the work calls for it.
 
 - `topics/looks.md`: tokens, Light and Dark, the three looks (Standard, Glass, Studio) and accents, how to retheme.
 - `topics/screens.md`: composing a full screen, spacing, cards, and what to show while data loads, is missing or fails.
+- `topics/screenshot.md`: from a screenshot, mockup or sketch to a working screen.
 - `topics/motion.md`: what should move, springs and durations, loops, reduced motion.
-- `topics/check.md`: the checks to run before you hand back.
+- `topics/check.md`: the page checker (`scripts/check-page.mjs`) and the list to go through before you hand back.

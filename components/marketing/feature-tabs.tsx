@@ -177,7 +177,7 @@ export function FeatureTabs({
                 </AnimatePresence>
                 {on && running && (
                   <span aria-hidden className={`mt-3 block h-[3px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] ${t.icon ? "ml-8" : ""}`}>
-                    <span ref={bar} className="block h-full origin-left scale-x-0 rounded-full bg-fg" />
+                    <span ref={bar} className="block h-full origin-left scale-x-0 rounded-full bg-[var(--series-1,var(--select))]" />
                   </span>
                 )}
               </button>

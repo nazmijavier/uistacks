@@ -55,7 +55,7 @@ function hueStyle(name: string): CSSProperties {
 // The same tile as Avatar: Dark takes a larger share of the hue and the light -text token, so a person looks the same
 // in both components and the initial stays readable.
 const HUE_TILE =
-  "bg-[color-mix(in_srgb,var(--avatar-hue)_16%,var(--surface))] text-[color-mix(in_srgb,var(--avatar-hue)_70%,var(--fg))] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))] dark:text-[var(--avatar-hue-text)]";
+  "bg-[color-mix(in_srgb,var(--avatar-hue)_16%,var(--surface))] text-[var(--avatar-hue-text)] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))]";
 
 /** Photo with a one-letter fallback; the photo fades in once it has loaded. */
 function Face({ person, px }: { person: AvatarStackPerson; px: number }) {

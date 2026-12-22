@@ -49,7 +49,6 @@ export interface GroupedBarProps {
 const PALETTE = ["var(--series-1, var(--select))", "var(--series-3, #697385)", "var(--series-4, var(--track))", "var(--fg-subtle)", "var(--track-strong)"];
 const BAR = 16;
 const GAP = 4;
-const RADIUS = 3;
 const ease = [0.22, 1, 0.36, 1] as const;
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -61,13 +60,11 @@ function niceStep(max: number, count: number) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
 }
 
-/** A bar with its two outer corners rounded; same commands at any size, so `d` can animate. */
-function barPath(x: number, y: number, w: number, h: number, horizontal: boolean) {
-  const r = Math.max(0, Math.min(RADIUS, horizontal ? w : h, (horizontal ? h : w) / 2));
-  if (horizontal) {
-    return `M${r2(x)},${r2(y)}L${r2(x + w - r)},${r2(y)}Q${r2(x + w)},${r2(y)} ${r2(x + w)},${r2(y + r)}L${r2(x + w)},${r2(y + h - r)}Q${r2(x + w)},${r2(y + h)} ${r2(x + w - r)},${r2(y + h)}L${r2(x)},${r2(y + h)}Z`;
-  }
-  return `M${r2(x)},${r2(y + h)}L${r2(x)},${r2(y + r)}Q${r2(x)},${r2(y)} ${r2(x + r)},${r2(y)}L${r2(x + w - r)},${r2(y)}Q${r2(x + w)},${r2(y)} ${r2(x + w)},${r2(y + r)}L${r2(x + w)},${r2(y + h)}Z`;
+/** A bar with round ends; same commands at any size, so `d` can animate. */
+function barPath(x: number, y: number, w: number, h: number) {
+  // A full pill; a bar shorter than it is wide becomes a smaller one instead of a lens.
+  const r = Math.min(w, h) / 2;
+  return `M${r2(x + r)},${r2(y)}L${r2(x + w - r)},${r2(y)}A${r2(r)},${r2(r)} 0 0 1 ${r2(x + w)},${r2(y + r)}L${r2(x + w)},${r2(y + h - r)}A${r2(r)},${r2(r)} 0 0 1 ${r2(x + w - r)},${r2(y + h)}L${r2(x + r)},${r2(y + h)}A${r2(r)},${r2(r)} 0 0 1 ${r2(x)},${r2(y + h - r)}L${r2(x)},${r2(y + r)}A${r2(r)},${r2(r)} 0 0 1 ${r2(x + r)},${r2(y)}Z`;
 }
 
 function useWidth(fallback: number) {
@@ -284,8 +281,8 @@ export function GroupedBar({
                   {series.map((s, j) => {
                     const len = scale(s.values[i] ?? 0);
                     const off = (band - groupSpan) / 2 + j * (thick + GAP);
-                    const full = horizontal ? barPath(x0, start + off, len, thick, true) : barPath(start + off, y0 + plotH - len, thick, len, false);
-                    const zero = horizontal ? barPath(x0, start + off, 0, thick, true) : barPath(start + off, y0 + plotH, thick, 0, false);
+                    const full = horizontal ? barPath(x0, start + off, len, thick) : barPath(start + off, y0 + plotH - len, thick, len);
+                    const zero = horizontal ? barPath(x0, start + off, 0, thick) : barPath(start + off, y0 + plotH, thick, 0);
                     return (
                       <motion.path
                         key={keyAt(series.map((x) => x.name), j)}
@@ -305,7 +302,8 @@ export function GroupedBar({
                   textAnchor={horizontal ? "end" : "middle"}
                   className={`text-[12px] transition-colors ${active === i ? "fill-fg" : "fill-fg-muted"}`}
                 >
-                  {c}
+                  {/* Too tight for every name (12 months on a phone): every second one, so none touch. */}
+                  {!horizontal && band < 30 && i % 2 ? null : c}
                 </text>
               </g>
             );

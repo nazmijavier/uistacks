@@ -22,7 +22,7 @@ export interface ProgressProps extends Omit<ComponentProps<"div">, "children"> {
   max?: number;
   /** Bar for lists and cards, Segments for a known number of steps, Circle for compact summaries. */
   type?: ProgressType;
-  /** Default is monochrome. Accent for a highlighted task, Success when done, Danger when it failed. */
+  /** Default is the chart blue. Accent is your selection colour, Success when done, Danger when it failed. */
   tone?: ProgressTone;
   size?: ProgressSize;
   /** Unknown length: the fill loops until you pass a value. */
@@ -42,7 +42,7 @@ const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const reveal = (share: number) => `inset(0 ${100 - share * 100}% 0 0 round 9999px)`;
 
 const TONES: Record<ProgressTone, string> = {
-  default: "var(--fg)",
+  default: "var(--series-1, var(--select))",
   accent: "var(--select)",
   success: "var(--success)",
   danger: "var(--danger)",

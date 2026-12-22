@@ -569,7 +569,7 @@ export function AudioPlayer({
   }
 
   return (
-    <div role="group" aria-label={label} className={`flex w-full min-w-0 flex-col gap-4 rounded-[24px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
+    <div role="group" aria-label={label} className={`flex w-full min-w-0 flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
       {(title || meta || actions) && (
         <div className="flex min-w-0 items-start gap-3">
           <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${actions ? "pt-[7px]" : ""}`}>

@@ -347,6 +347,7 @@ export function StatCard({
               if (e.currentTarget.matches(":focus-visible")) setActive((a) => a ?? last);
             }}
             onBlur={() => setActive(null)}
+            data-focus-ring
             className={`absolute -inset-x-1 -inset-y-1 cursor-crosshair touch-pan-y rounded-[10px] ${focusRing}`}
           />
           <span id={`${uid}-hint`} className="sr-only">

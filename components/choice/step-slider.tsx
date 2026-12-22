@@ -216,7 +216,7 @@ export function StepSlider({
                 transition={quick}
                 className="flex overflow-hidden"
               >
-                <span className="whitespace-nowrap pl-2 text-[11px] font-medium uppercase leading-4 tracking-[0.04em] text-fg-subtle">{recommendedLabel}</span>
+                <span className="whitespace-nowrap pl-2 text-[12px] font-medium leading-4 text-fg-subtle">{recommendedLabel}</span>
               </motion.span>
             )}
           </AnimatePresence>
@@ -251,12 +251,12 @@ export function StepSlider({
               />
             ))}
             <motion.div aria-hidden style={{ clipPath: clip }} className="absolute inset-0">
-              <span className="absolute inset-x-0 top-3 h-1 rounded-full bg-[var(--inverse)]" />
+              <span className="absolute inset-x-0 top-3 h-1 rounded-full bg-select" />
               {items.map((l, i) => (
                 <span
                   key={l.value}
                   style={{ left: at(i / last) }}
-                  className={`absolute top-2.5 size-2 -translate-x-1/2 rounded-full bg-[var(--inverse)] transition-transform duration-150 ${
+                  className={`absolute top-2.5 size-2 -translate-x-1/2 rounded-full bg-select transition-transform duration-150 ${
                     hover === i && i !== index ? "scale-125" : ""
                   }`}
                 />

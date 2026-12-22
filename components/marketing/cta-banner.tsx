@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { motion, useAnimationFrame, useMotionValue, useReducedMotion, useReducedMotionConfig, useTransform } from "motion/react";
+import { useId, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ArrowRight } from "lucide-react";
 
 export interface CtaAction {
@@ -30,9 +30,16 @@ export interface CtaBannerProps {
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 const btn = `inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-medium leading-5 tracking-[-0.006em] transition-transform motion-safe:active:scale-[0.97] ${focusRing}`;
-const RADIUS = 24;
-/** Where the light rests before it moves, as a share of the edge (0 is the top left after the corner). */
-const START = -6;
+/** Shows only the 1 px edge of a box with 1 px of padding. */
+const EDGE_MASK: CSSProperties = {
+  WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+  WebkitMaskComposite: "xor",
+  mask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
+};
+/** One round light, violet ahead and blue behind. Every stop eases to nothing, so it has no visible end. */
+const light = (color: string, at: string) =>
+  `radial-gradient(ellipse 36% 36% at ${at} 50%, ${[100, 78, 45, 18, 5, 0].map((a, i) => `color-mix(in srgb, ${color} ${a}%, transparent) ${i * 20}%`).join(", ")})`;
+const LIGHT = `${light("#a78bfa", "60%")}, ${light("var(--select)", "42%")}`;
 
 const noSubscribe = () => () => {};
 
@@ -60,42 +67,38 @@ function Action({ a, className, children }: { a: CtaAction; className: string; c
 
 /**
  * The closing call to action of a page: headline, one line and two buttons on a card whose 1 px edge carries a soft
- * light that travels slowly around it. The light is three stacked dashes of the same edge path (narrow and bright
- * over wide and faint, plus a blurred glow), centred on one point, so its ends fade instead of stopping hard.
+ * light that travels slowly around it. The light is one round gradient that follows the card's outline: the edge shows
+ * it through a 1 px mask, and a much fainter copy lights the surface beside it.
  */
 export function CtaBanner({ eyebrow, title, description, primary, secondary, paused = false, lapDuration = 9000, headingLevel = 2, className = "" }: CtaBannerProps) {
   const reduce = useReduce();
   const id = useId();
   const H = `h${headingLevel}` as "h2" | "h3";
 
-  // The edge is measured as 100 units (pathLength), so the dash sizes hold for any card size.
-  const offset = useMotionValue(START);
-  useAnimationFrame((_, delta) => {
-    if (paused || reduce) return;
-    offset.set((offset.get() - (delta / lapDuration) * 100) % 100);
+  const beam = (size: number): CSSProperties => ({
+    width: size,
+    height: size,
+    background: LIGHT,
+    offsetPath: "rect(0 100% 100% 0 round 24px)",
+    offsetDistance: "12%",
+    animation: reduce ? undefined : `cta-lap ${lapDuration}ms linear infinite`,
+    animationPlayState: paused ? "paused" : "running",
   });
-  const core = offset;
-  const mid = useTransform(offset, (o) => o + 3);
-  const wide = useTransform(offset, (o) => o + 6);
-
-  const rect = { x: 0.5, y: 0.5, rx: RADIUS - 0.5, pathLength: 100, fill: "none", style: { width: "calc(100% - 1px)", height: "calc(100% - 1px)" } };
 
   return (
     <section
       aria-labelledby={`${id}-title`}
       className={`@container relative w-full overflow-visible rounded-[24px] bg-surface bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_srgb,var(--fg)_4%,transparent),transparent_70%)] shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none ${className}`}
     >
-      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
-        {/* The resting edge. */}
-        <rect {...rect} stroke="color-mix(in srgb, var(--fg) 11%, transparent)" strokeWidth={1} />
-        {/* The travelling light: currentColor, a soft grey in Light and near white with a glow in Dark. */}
-        <g className="text-[color-mix(in_srgb,var(--fg)_32%,transparent)] dark:text-[rgb(255_255_255/0.85)]">
-          <motion.rect {...rect} stroke="currentColor" strokeWidth={3} strokeDasharray="12 88" strokeLinecap="round" className="opacity-0 dark:opacity-35" style={{ ...rect.style, strokeDashoffset: mid, filter: "blur(3px)" }} />
-          <motion.rect {...rect} stroke="currentColor" strokeWidth={1} strokeDasharray="18 82" opacity={0.25} style={{ ...rect.style, strokeDashoffset: wide }} />
-          <motion.rect {...rect} stroke="currentColor" strokeWidth={1} strokeDasharray="12 88" opacity={0.5} style={{ ...rect.style, strokeDashoffset: mid }} />
-          <motion.rect {...rect} stroke="currentColor" strokeWidth={1} strokeDasharray="6 94" style={{ ...rect.style, strokeDashoffset: core }} />
-        </g>
-      </svg>
+      <style>{"@keyframes cta-lap{from{offset-distance:12%}to{offset-distance:112%}}"}</style>
+      {/* The light on the surface, close to the edge. */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] opacity-[0.06] dark:opacity-[0.1]">
+        <span className="absolute left-0 top-0" style={beam(360)} />
+      </span>
+      {/* The resting edge, and the light travelling on it. */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] bg-[color-mix(in_srgb,var(--fg)_11%,transparent)] p-px" style={EDGE_MASK}>
+        <span className="absolute left-0 top-0" style={beam(420)} />
+      </span>
 
       <div className="relative flex flex-col gap-6 p-6 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-10 @2xl:p-10">
         <div className="min-w-0 max-w-[520px]">
@@ -111,7 +114,7 @@ export function CtaBanner({ eyebrow, title, description, primary, secondary, pau
             <ArrowRight size={16} strokeWidth={1.5} aria-hidden className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5" />
           </Action>
           {secondary && (
-            <Action a={secondary} className={`${btn} bg-subtle text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 dark:bg-raised`}>
+            <Action a={secondary} className={`${btn} bg-subtle text-fg relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 dark:bg-raised`}>
               {secondary.label}
             </Action>
           )}

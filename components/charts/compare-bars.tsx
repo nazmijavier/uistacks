@@ -271,6 +271,7 @@ export function CompareBars({
                 }}
                 onBlur={() => setActive(null)}
                 onKeyDown={(e) => onKeyDown(e, i)}
+                data-focus-ring
                 className={`group relative flex flex-col items-center gap-2 rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)]`}
               >
                 <div className="relative flex w-full items-end justify-center" style={{ height: height + 16 }}>

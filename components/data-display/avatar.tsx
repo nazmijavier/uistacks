@@ -79,7 +79,7 @@ function hueStyle(name: string): CSSProperties {
 // Dark takes a larger share of the hue and the light -text token, so amber reads as amber instead of olive brown
 // (every pair stays above 4.5:1).
 const HUE_TILE =
-  "bg-[color-mix(in_srgb,var(--avatar-hue)_16%,var(--surface))] text-[color-mix(in_srgb,var(--avatar-hue)_70%,var(--fg))] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))] dark:text-[var(--avatar-hue-text)]";
+  "bg-[color-mix(in_srgb,var(--avatar-hue)_16%,var(--surface))] text-[var(--avatar-hue-text)] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))]";
 
 type Load = "loading" | "loaded" | "error";
 
