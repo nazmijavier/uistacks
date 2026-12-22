@@ -46,7 +46,7 @@ export interface StepSliderProps {
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
 const quick = { duration: 0.18, ease: [0.22, 1, 0.36, 1] } as const;
-// Stop centres sit 4 px inside the rail ends, so the first and last dots start where the rail does.
+// Stop centres sit 4 px inside the box, so the first and last dots start where the box does.
 const at = (f: number) => `calc(4px + ${f} * (100% - 8px))`;
 
 /** One level on a short ordered scale: stops on a rail, the fill and the level name moving together. */
@@ -71,6 +71,7 @@ export function StepSlider({
   const items = levels.map((l) => (typeof l === "string" ? { value: l, label: l } : l));
   const n = items.length;
   const last = Math.max(1, n - 1);
+  const stop = (i: number) => `${(i / last) * 100}%`;
   const [own, setOwn] = useState(defaultValue ?? items[0]?.value);
   const index = Math.max(0, items.findIndex((l) => l.value === (value ?? own)));
   const level = items[index];
@@ -235,39 +236,52 @@ export function StepSlider({
         >
           {/* The rail runs 10 px in from each side; stop centres sit 4 px inside it. */}
           <div ref={rail} className="absolute inset-y-0 left-2.5 right-2.5">
-            <span
-              className={`absolute inset-x-0 top-3 h-1 rounded-full transition-colors duration-150 ${
-                dragging ? "bg-[var(--track-strong)]" : "bg-track group-hover/track:bg-[var(--track-strong)]"
-              }`}
-            />
-            {items.map((l, i) => (
-              <span
-                key={l.value}
-                aria-hidden
-                style={{ left: at(i / last) }}
-                className={`absolute top-2.5 size-2 -translate-x-1/2 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--fg-subtle)] transition-transform duration-150 ${
-                  hover === i && i !== index ? "scale-125" : ""
+            {/* Everything round is an SVG circle: a round CSS box on a fractional pixel is snapped wider than it is tall.
+                The drawing spans first stop to last stop, so the rail ends under the end dots. */}
+            <svg aria-hidden className="absolute left-1 h-full w-[calc(100%-8px)] overflow-visible">
+              <line
+                x1="0"
+                x2="100%"
+                y1="14"
+                y2="14"
+                strokeWidth="4"
+                className={`transition-colors duration-150 ${
+                  dragging ? "stroke-[var(--track-strong)]" : "stroke-[var(--track)] group-hover/track:stroke-[var(--track-strong)]"
                 }`}
               />
-            ))}
-            <motion.div aria-hidden style={{ clipPath: clip }} className="absolute inset-0">
-              <span className="absolute inset-x-0 top-3 h-1 rounded-full bg-select" />
               {items.map((l, i) => (
-                <span
+                <circle
                   key={l.value}
-                  style={{ left: at(i / last) }}
-                  className={`absolute top-2.5 size-2 -translate-x-1/2 rounded-full bg-select transition-transform duration-150 ${
+                  cx={stop(i)}
+                  cy="14"
+                  r="3.25"
+                  strokeWidth="1.5"
+                  className={`origin-center fill-[var(--surface)] stroke-[var(--fg-subtle)] transition-transform duration-150 [transform-box:fill-box] ${
                     hover === i && i !== index ? "scale-125" : ""
                   }`}
                 />
               ))}
+            </svg>
+            <motion.div aria-hidden style={{ clipPath: clip }} className="absolute inset-0">
+              <svg className="absolute left-1 h-full w-[calc(100%-8px)] overflow-visible">
+                <line x1="0" x2="100%" y1="14" y2="14" strokeWidth="4" className="stroke-[var(--select)]" />
+                {items.map((l, i) => (
+                  <circle
+                    key={l.value}
+                    cx={stop(i)}
+                    cy="14"
+                    r="4"
+                    className={`origin-center fill-[var(--select)] transition-transform duration-150 [transform-box:fill-box] ${
+                      hover === i && i !== index ? "scale-125" : ""
+                    }`}
+                  />
+                ))}
+              </svg>
             </motion.div>
             {rec >= 0 && (
-              <span
-                aria-hidden
-                style={{ left: at(rec / last) }}
-                className="absolute top-1.5 size-4 -translate-x-1/2 rounded-full shadow-[inset_0_0_0_1.5px_var(--fg-subtle)]"
-              />
+              <svg aria-hidden className="absolute left-1 h-full w-[calc(100%-8px)] overflow-visible">
+                <circle cx={stop(rec)} cy="14" r="7.25" strokeWidth="1.5" className="fill-none stroke-[var(--fg-subtle)]" />
+              </svg>
             )}
             <motion.span
               ref={thumb}
@@ -286,13 +300,21 @@ export function StepSlider({
               style={{ left }}
               className="group/thumb absolute top-0 grid size-7 -translate-x-1/2 place-items-center rounded-full outline-none"
             >
-              <span
-                className={`block size-5 rounded-full bg-[var(--on-feature)] transition-shadow duration-150 group-focus-visible/thumb:ring-2 group-focus-visible/thumb:ring-[var(--select)] group-focus-visible/thumb:ring-offset-2 group-focus-visible/thumb:ring-offset-[var(--bg)] ${
-                  dragging
-                    ? "shadow-[0_0_0_4px_var(--track-strong),0_0_0_0.5px_rgb(0_0_0/0.16),0_1px_2px_rgb(0_0_0/0.08),0_4px_14px_rgb(0_0_0/0.1)]"
-                    : "shadow-[0_0_0_0.5px_rgb(0_0_0/0.16),0_1px_2px_rgb(0_0_0/0.08),0_4px_14px_rgb(0_0_0/0.1)] group-hover/thumb:shadow-[0_0_0_4px_var(--edge),0_0_0_0.5px_rgb(0_0_0/0.16),0_1px_2px_rgb(0_0_0/0.08),0_4px_14px_rgb(0_0_0/0.1)]"
-                }`}
-              />
+              {/* The soft shadow only; the circles below draw the edge, the halo and the focus ring. */}
+              <span className="absolute inset-1 rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_14px_rgb(0_0_0/0.1)]" />
+              <svg aria-hidden viewBox="0 0 28 28" className="relative size-7 overflow-visible">
+                <circle
+                  cx="14"
+                  cy="14"
+                  r="14"
+                  className={`transition-opacity duration-150 ${
+                    dragging ? "fill-[var(--track-strong)]" : "fill-[var(--edge)] opacity-0 group-hover/thumb:opacity-100"
+                  }`}
+                />
+                <circle cx="14" cy="14" r="13" strokeWidth="2" className="fill-[var(--bg)] stroke-[var(--select)] opacity-0 group-focus-visible/thumb:opacity-100" />
+                <circle cx="14" cy="14" r="10.5" fill="rgb(0 0 0 / 0.16)" />
+                <circle cx="14" cy="14" r="10" className="fill-[var(--on-feature)]" />
+              </svg>
             </motion.span>
           </div>
         </div>
