@@ -226,7 +226,7 @@ All 73 free components, grouped the same way as on the site. Each name links to 
 
 ## Want more? UI Stacks Pro
 
-The free set is a slice of the full library. **UI Stacks Pro** adds 401 more components, 166 blocks and 21 full app templates (473 components and 176 blocks in all), installed with the same CLI and MCP server once you have a license key. Pro code is not in this repository. See plans at [uistacks.dev/pricing](https://uistacks.dev/pricing).
+The free set is a slice of the full library. **UI Stacks Pro** adds 477 more components, 290 blocks and 49 full app templates (550 components and 300 blocks in all), installed with the same CLI and MCP server once you have a license key. Pro code is not in this repository. See plans at [uistacks.dev/pricing](https://uistacks.dev/pricing).
 
 ## Contributing
 
