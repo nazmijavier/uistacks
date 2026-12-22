@@ -157,7 +157,7 @@ export function StickySignup({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.98 }}
               transition={swap}
-              className="absolute bottom-full right-4 mb-2 rounded-full bg-surface px-3 py-1.5 text-[13px] leading-[18px] text-danger shadow-[var(--shadow-card)]"
+              className="absolute bottom-full right-4 mb-2 rounded-full bg-surface px-3 py-1.5 text-[13px] leading-[18px] text-danger shadow-[var(--shadow-overlay)]"
             >
               {error}
             </motion.p>
