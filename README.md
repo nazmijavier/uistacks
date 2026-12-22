@@ -1,10 +1,6 @@
 <p align="center">
   <a href="https://uistacks.dev">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/banner-dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="./.github/assets/banner-light.png">
-      <img alt="UI Stacks components for AI agents" src="./.github/assets/banner-light.png" width="100%">
-    </picture>
+    <img alt="UI Stacks: The UI Library for AI Agents. Animated React components, blocks and templates" src="./.github/assets/share-image.jpg" width="100%">
   </a>
 </p>
 
@@ -39,7 +35,7 @@
 
 **[Frost UI](https://uistacks.dev/components/frosting-chatbox)** is free: thirteen React components in one file, with ice at the edges. Type to melt the ice, send to scatter snowflakes, and see a listening line while you dictate. Copy [the file](components/ai-chat/frosting-chatbox.tsx) or install it like the others [below](#install).
 
-**UI Stacks components for AI agents.** Animated React components for the screens people build most: AI chat and agent flows, dashboards and charts, forms and checkout. They are written in TypeScript with Tailwind CSS and Motion, and come in Light and Dark.
+**The UI Library for AI Agents.** Animated React components for the screens people build most: AI chat and agent flows, dashboards and charts, forms and checkout. They are written in TypeScript with Tailwind CSS and Motion, and come in Light and Dark.
 
 This repository holds the free set: **73 components under the MIT license**, one `.tsx` file each. Copy a file, add it through the shadcn CLI, or ask your coding agent to install it. Every component also has a live demo, a props table, accessibility notes and a ready-made agent prompt at [uistacks.dev](https://uistacks.dev).
 
