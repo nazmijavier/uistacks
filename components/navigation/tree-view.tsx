@@ -246,7 +246,7 @@ export function TreeView({
             }}
             style={{ paddingLeft: x }}
             className={`relative flex h-8 cursor-default select-none items-center gap-1.5 rounded-[10px] pr-1.5 text-[14px] leading-5 transition-colors ${
-              on ? "text-select-text" : "text-fg hover:bg-fg/[0.04]"
+              on ? "text-fg" : "text-fg hover:bg-fg/[0.04]"
             } ${node.disabled ? "opacity-50" : ""}`}
           >
             {on && (
@@ -254,7 +254,7 @@ export function TreeView({
                 layoutId={`${uid}selected`}
                 layoutDependency={selected}
                 aria-hidden
-                className="absolute inset-0 rounded-[10px] bg-select-soft dark:bg-[color-mix(in_srgb,var(--select)_18%,transparent)]"
+                className="absolute inset-0 rounded-[10px] bg-[color-mix(in_srgb,var(--fg)_6%,var(--surface))]"
                 transition={reduce ? { duration: 0 } : spring}
               />
             )}

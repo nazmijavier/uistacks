@@ -176,8 +176,8 @@ export function CompareBars({
 
   return (
     <div className={`flex w-full min-w-0 flex-wrap items-stretch gap-4 ${className}`}>
-      <div className={`${card} flex min-w-[280px] flex-[2_1_360px] flex-col`}>
-        <div className="flex items-start justify-between gap-3">
+      <div className={`${card} @container flex min-w-[min(280px,100%)] flex-[2_1_360px] flex-col`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[15px] font-medium leading-5 tracking-[-0.01em] text-fg">{title}</p>
             <div className="relative mt-0.5 h-5 overflow-hidden">
@@ -217,7 +217,7 @@ export function CompareBars({
           </div>
         </div>
 
-        <div className="mt-5 flex items-center gap-x-3">
+        <div className="mt-5 flex min-h-[68px] flex-wrap content-start items-center gap-x-3 gap-y-1 @min-[260px]:min-h-0 @min-[260px]:flex-nowrap">
           <p className="text-[32px] font-medium leading-10 tracking-[-0.02em] text-fg tabular-nums">
             <Rolling value={total} format={format} reduce={reduce} />
           </p>

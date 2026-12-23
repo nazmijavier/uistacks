@@ -55,7 +55,7 @@ const LINE: Record<ProgressSize, { track: string; gap: string; label: string; va
 };
 
 const RING: Record<ProgressSize, { px: number; stroke: number; value: string; label: string }> = {
-  sm: { px: 48, stroke: 5, value: "text-[12px]", label: "text-[12px]" },
+  sm: { px: 48, stroke: 5, value: "text-[14px]", label: "text-[12px]" },
   md: { px: 64, stroke: 6, value: "text-[14px]", label: "text-[13px]" },
   lg: { px: 80, stroke: 7, value: "text-[16px]", label: "text-[14px]" },
 };
@@ -143,10 +143,12 @@ export function Progress({
               <circle cx={c} cy={c} r={radius} stroke={color} strokeWidth={r.stroke} strokeLinecap="round" pathLength={100} strokeDasharray="25 100" />
             </motion.svg>
           )}
-          {valueNode && (
+          {valueNode && size !== "sm" && (
             <span className={`absolute inset-0 grid place-items-center font-medium tabular-nums text-fg ${r.value}`}>{valueNode}</span>
           )}
         </div>
+        {/* The small ring is too tight for a number, so it sits beside it. */}
+        {valueNode && size === "sm" && <span className={`font-medium leading-5 tabular-nums text-fg ${r.value}`}>{valueNode}</span>}
         {label && (
           <span id={labelId} className={`font-medium leading-5 tracking-[-0.003em] text-fg ${r.label}`}>
             {label}
