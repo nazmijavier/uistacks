@@ -32,6 +32,8 @@ Work through these six steps for every UI request, in order. Did the user give y
    need is missing, wrap the component or tell the user; don't guess a prop name.
 5. **Wire it.** Replace the sample data with the app's real data and connect every callback to a real action (an API
    call, a route, state). Keep the component's structure, spacing and tokens; change what it shows, not how it looks.
+   Where there is no real data yet, write sample data in everyday words: "Office supplies", "Dental clinic". No made-up
+   company names of the "Acme" or "Northwind" kind.
 6. **Check.** Before you say you're done, run the page checker and the list in `topics/check.md` on what you changed
    and fix what fails. Then report in a few lines: what you added, which UI Stacks items, what is still open.
 
@@ -62,12 +64,13 @@ Add both registries to `components.json` (run `npx shadcn@latest init` first if 
 
 - Free: `npx shadcn add @uistacks/<name>` (or `npx shadcn add https://uistacks.dev/r/<name>.json`).
 - Pro: `npx shadcn add @uistacks-pro/<name>`. The CLI reads the key from `UISTACKS_LICENSE_KEY` (in `.env.local` or the
-  shell). A 401 means the key is missing or wrong: tell the user to set it (https://uistacks.dev/docs/ai).
+  shell). To find out whether it is set, run the command: a missing key is named, a 401 means it is wrong. Then tell the
+  user to set it (https://uistacks.dev/docs/ai).
 - Over the MCP server, Pro code comes back only when the connection itself sends the key (an
   `Authorization: Bearer` header, or `?key=` on the server URL). Without it `get_component` returns the props and a note
   instead of code: tell the user how to add the key (https://uistacks.dev/docs/ai) rather than rebuilding the item.
-- The key is a secret. Never ask the user to paste it into the chat, never print it, never write it into a file that
-  is committed.
+- The key is a secret. Never ask the user to paste it into the chat, never look it up or print it, never write it
+  into a file that is committed.
 - Every component, block and template lands in `components/uistacks/<name>.tsx` (inside `src` or `app` when the project
   keeps its code there). They import each other from `@/components/uistacks/<name>`, so keep that folder where it is.
 - Project already on shadcn/ui? Some names are the same (`button`, `input`, `tabs`). The user's own files in

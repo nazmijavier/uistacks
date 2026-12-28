@@ -26,7 +26,7 @@ https://uistacks.dev/.well-known/skills/uistacks/scripts/check-page.mjs.
 
 - [ ] Every UI Stacks prop you used exists on that component (checked against `get_component` or its `/md` page).
 - [ ] Every callback does something real: no `console.log`, no empty `() => {}`, no toast standing in for the action.
-- [ ] Sample data is gone, or clearly marked as sample data the user asked for.
+- [ ] Sample data is gone, or clearly marked as sample data the user asked for. No made-up company names in it.
 - [ ] Installed files are where the CLI put them (`components/uistacks/`); imports use `@/components/uistacks/...`.
 - [ ] Every UI Stacks item came from an install, not rebuilt by hand (Pro included). No license key in any file, log or
       message.
