@@ -26,10 +26,12 @@ Work through these six steps for every UI request, in order. Did the user give y
    `@uistacks-pro` out). Look at blocks and templates too: a whole section often exists already.
 3. **Install.** Use the exact command from `install_command` or the item's page. Add the registries first (below).
    One command brings a whole block or template, with every component it uses.
-4. **Read the real props.** Before you use a component, read `get_component`, or the Markdown page
-   `https://uistacks.dev/components/<name>/md`. Start from `usage` (the import and the props it can't do without), check
-   `whenNotToUse` before you settle on it, and wire every state in `states`. Use only props that exist. If something you
-   need is missing, wrap the component or tell the user; don't guess a prop name.
+4. **Read the real props.** Before you use a component, call `get_component` with `code: false`; without the MCP server,
+   read `https://uistacks.dev/components/<name>/md`. Start from `usage` (the import and the props it can't do without),
+   look up a prop's shape in `types`, check `whenNotToUse` before you settle on it, and wire every state in `states`.
+   This is written from the code, so don't open the installed file to learn the props: it is many times as long. Open it
+   when something doesn't behave as described, or to change how the component looks. Use only props that exist. If
+   something you need is missing, wrap the component or tell the user; don't guess a prop name.
 5. **Wire it.** Replace the sample data with the app's real data and connect every callback to a real action (an API
    call, a route, state). Keep the component's structure, spacing and tokens; change what it shows, not how it looks.
    Where there is no real data yet, write sample data in everyday words: "Office supplies", "Dental clinic". No made-up

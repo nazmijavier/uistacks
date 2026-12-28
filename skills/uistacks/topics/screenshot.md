@@ -25,8 +25,8 @@ photo or sentence from it, and no one-to-one copy of a distinctive design. Use t
 - Without it: look the parts up in https://uistacks.dev/llms.txt.
 
 Then choose, biggest piece first: a template if it covers most of the screen, then blocks, then components. A `loose`
-match is only a hint. Open its page or read it with `get_component` before you decide, and build the part yourself with
-the tokens when nothing fits.
+match is only a hint. Open its page or read it with `get_component` and `code: false` before you decide, and build the
+part yourself with the tokens when nothing fits.
 
 Show the user the result as a short table before you write code: part, UI Stacks item (free or Pro), and what you will
 write yourself. Ask only about things that change the build, such as an unreadable area that matters or a Pro item with
