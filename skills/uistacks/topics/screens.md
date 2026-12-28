@@ -9,7 +9,7 @@ Read this when you build a whole page or section, or put several UI Stacks items
 2. A **block** is one page section (a pricing table, a settings panel, a chat area). Several blocks stack into a page.
 3. A **component** is one control or card. Use components to fill what blocks don't cover.
 
-Blocks and templates import their components from `@/components/ui/<name>`, so install them as they are and keep
+Blocks and templates import their components from `@/components/uistacks/<name>`, so install them as they are and keep
 those files; change the block's data, not its markup.
 
 ## Layout and spacing

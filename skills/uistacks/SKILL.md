@@ -22,10 +22,9 @@ Work through these six steps for every UI request, in order. Did the user give y
 2. **Find.** Search before writing markup. With the UI Stacks MCP server: `search_components` with the user's words
    ("billing page", "chat composer"); it covers every component, block and template. Without it, read
    https://uistacks.dev/llms.txt, which lists them all, Pro included. `npx shadcn@latest search @uistacks -q "<words>"`
-   finds the free components only. Look at blocks and templates too: a whole section often exists already.
+   finds the free components and blocks only. Look at blocks and templates too: a whole section often exists already.
 3. **Install.** Use the exact command from `install_command` or the item's page. Add the registries first (below).
-   Free blocks and templates have no CLI item: take their files from `get_block` / `get_template` and save each at
-   the path it gives.
+   One command brings a whole block or template, with every component it uses.
 4. **Read the real props.** Before you use a component, read its props: `get_component`, or the Markdown page
    `https://uistacks.dev/components/<name>/md`. Use only props that exist. If something you need is missing, wrap the
    component or tell the user; don't guess a prop name.
@@ -67,11 +66,15 @@ Add both registries to `components.json` (run `npx shadcn@latest init` first if 
   instead of code: tell the user how to add the key (https://uistacks.dev/docs/ai) rather than rebuilding the item.
 - The key is a secret. Never ask the user to paste it into the chat, never print it, never write it into a file that
   is committed.
-- Components land in `components/ui/<name>.tsx`, blocks and templates in `components/`. They import components from
-  `@/components/ui/<name>`, so keep that folder where it is.
-- Project already on shadcn/ui? Some names are the same (`button`, `input`, `tabs`). Don't overwrite the user's files:
-  add UI Stacks components with `--path components/uistacks` (https://uistacks.dev/docs/installation#cli), then point
-  the `@/components/ui/...` imports in any UI Stacks block or template you install at that folder.
+- Every component, block and template lands in `components/uistacks/<name>.tsx` (inside `src` or `app` when the project
+  keeps its code there). They import each other from `@/components/uistacks/<name>`, so keep that folder where it is.
+- Project already on shadcn/ui? Some names are the same (`button`, `input`, `tabs`). The user's own files in
+  `components/ui` stay as they are: don't add `--path` or `--overwrite`, and don't point UI Stacks imports at
+  `components/ui`.
+- A project set up earlier may have UI Stacks files in `components/ui`. They keep working, so leave them there.
+- "The file … already exists. Would you like to overwrite?" means the user changed that UI Stacks file. Without a
+  terminal the CLI stops there and still exits 0, so check that every file arrived. To keep the user's version and add
+  the rest, run the same command with a no in front: `yes n | npx shadcn add @uistacks-pro/<name>`.
 
 ## Use UI Stacks, don't copy it
 
