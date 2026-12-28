@@ -5,7 +5,7 @@ description: Build React + Tailwind screens with UI Stacks (uistacks.dev) animat
 
 # UI Stacks
 
-UI Stacks is a library of animated React 19.2+ components for Tailwind CSS v4 and Motion: 470+ components, plus blocks
+UI Stacks is a library of animated React 19.2+ components for Tailwind CSS v4 and Motion: 740+ components, plus blocks
 (page sections) and templates (full app screens). Free components are MIT; Pro items need a license key.
 
 This file is the core. The `topics/` folder next to it holds detail you read only when the task needs it (list at the
@@ -21,13 +21,15 @@ Work through these six steps for every UI request, in order. Did the user give y
    Then build that plan.
 2. **Find.** Search before writing markup. With the UI Stacks MCP server: `search_components` with the user's words
    ("billing page", "chat composer"); it covers every component, block and template. Without it, read
-   https://uistacks.dev/llms.txt, which lists them all, Pro included. `npx shadcn@latest search @uistacks -q "<words>"`
-   finds the free components and blocks only. Look at blocks and templates too: a whole section often exists already.
+   https://uistacks.dev/llms.txt, which lists them all, Pro included, or run
+   `npx shadcn@latest search @uistacks @uistacks-pro -q "<words>"` (Pro needs the license key; without one, leave
+   `@uistacks-pro` out). Look at blocks and templates too: a whole section often exists already.
 3. **Install.** Use the exact command from `install_command` or the item's page. Add the registries first (below).
    One command brings a whole block or template, with every component it uses.
-4. **Read the real props.** Before you use a component, read its props: `get_component`, or the Markdown page
-   `https://uistacks.dev/components/<name>/md`. Use only props that exist. If something you need is missing, wrap the
-   component or tell the user; don't guess a prop name.
+4. **Read the real props.** Before you use a component, read `get_component`, or the Markdown page
+   `https://uistacks.dev/components/<name>/md`. Start from `usage` (the import and the props it can't do without), check
+   `whenNotToUse` before you settle on it, and wire every state in `states`. Use only props that exist. If something you
+   need is missing, wrap the component or tell the user; don't guess a prop name.
 5. **Wire it.** Replace the sample data with the app's real data and connect every callback to a real action (an API
    call, a route, state). Keep the component's structure, spacing and tokens; change what it shows, not how it looks.
 6. **Check.** Before you say you're done, run the page checker and the list in `topics/check.md` on what you changed
