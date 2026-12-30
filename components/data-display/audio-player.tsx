@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useImperativeHandle,
@@ -13,10 +14,10 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useReducedMotionConfig, useTransform, type AnimationPlaybackControls } from "motion/react";
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useMotionValueEvent, useReducedMotion, useReducedMotionConfig, useTransform, type AnimationPlaybackControls } from "motion/react";
 import { ChevronRight, CircleAlert, createLucideIcon, FileText, LoaderCircle, Play } from "lucide-react";
 
-// A filled pause, a touch smaller and slimmer than Lucide's outline one (owner, Dec 13). Local, so <Pause /> keeps its props.
+// A filled pause, a touch smaller and slimmer than Lucide's outline one. Local, so <Pause /> keeps its props.
 const Pause = createLucideIcon("pause-filled", [
   ["rect", { x: "6.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "l" }],
   ["rect", { x: "13.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "r" }],
@@ -81,6 +82,9 @@ export interface AudioPlayerProps {
 
 const MINUS = "−";
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+// What leaves goes first, then the new words come.
+const comes = (reduce: boolean, delay = 0.08) => ({ opacity: 1, pointerEvents: "auto" as const, transition: reduce ? { duration: 0 } : { duration: 0.16, delay } });
+const goes = (reduce: boolean) => ({ opacity: 0, pointerEvents: "none" as const, transition: { duration: reduce ? 0 : 0.1 } });
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 // The kit's call-recording shape (80 bars): quiet starts, louder phrases, short pauses.
 const SHAPE = [
@@ -134,6 +138,27 @@ function SkipGlyph({ forward, seconds }: { forward: boolean; seconds: number }) 
         {seconds}
       </text>
     </svg>
+  );
+}
+
+/** Enter held down presses once: until it is let go, it presses neither this button again nor the one that has the focus now. */
+function letGo({ key, repeat }: KeyboardEvent) {
+  if (key !== "Enter" || repeat) return;
+  const off = new AbortController();
+  const to = { capture: true, signal: off.signal };
+  window.addEventListener("keydown", (e) => e.key === "Enter" && e.repeat && e.preventDefault(), to);
+  window.addEventListener("keyup", (e) => e.key === "Enter" && off.abort(), to);
+  // Let go in another window.
+  window.addEventListener("blur", () => off.abort(), { signal: off.signal });
+}
+
+/** The speed on its chip: the one that leaves gives up its room and fades where it stood. */
+function Speed({ reduce, children }: { reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span inert={!here} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className="[&[inert]]:absolute">
+      {children}
+    </motion.span>
   );
 }
 
@@ -337,13 +362,24 @@ export function AudioPlayer({
     setSaid(`Speed ${next}×`);
   };
 
-  // Bars: as many 2 px bars on a 4 px pitch as the width holds.
-  const wave = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState<number>(L.bars);
+  // The chip eases until its new speed fits.
+  const chip = useRef<HTMLButtonElement>(null);
+  const easing = useRef<Animation>(null);
+  const wide = useRef(0);
   useLayoutEffect(() => {
-    const el = wave.current;
+    const el = chip.current;
     if (!el) return;
-    const measure = () => setCount(Math.max(8, Math.floor((el.clientWidth + 2) / 4)));
+    const from = easing.current?.playState === "running" ? el.offsetWidth : wide.current;
+    easing.current?.cancel();
+    wide.current = el.offsetWidth;
+    if (from && from !== wide.current && !reduce)
+      easing.current = el.animate({ width: [`${from}px`, `${wide.current}px`] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+  }, [speed, reduce]);
+
+  // Bars: as many 2 px bars on a 4 px pitch as the width holds.
+  const [count, setCount] = useState<number>(L.bars);
+  const wave = useCallback((el: HTMLDivElement) => {
+    const measure = () => el.clientWidth && setCount(Math.max(8, Math.floor((el.clientWidth + 2) / 4)));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -358,19 +394,40 @@ export function AudioPlayer({
     const r = e.currentTarget.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
   };
-  const onWaveDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (off) return;
+  // A finger waits here until it drags sideways or lifts, so one that only scrolls the page changes nothing.
+  const finger = useRef<{ x: number; y: number; waits: boolean; was: number } | null>(null);
+  const press = (e: PointerEvent<HTMLDivElement>) => {
     dragging.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     seek(fractionAt(e) * total);
   };
+  const onWaveDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (off) return;
+    finger.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY, waits: true, was: time.get() } : null;
+    if (!finger.current) press(e);
+  };
   const onWaveMove = (e: PointerEvent<HTMLDivElement>) => {
     if (off) return;
+    const t = finger.current;
+    if (t?.waits) {
+      const dx = Math.abs(e.clientX - t.x);
+      if (dx <= 6 || dx <= Math.abs(e.clientY - t.y)) return;
+      t.waits = false;
+      return press(e);
+    }
     const f = fractionAt(e);
     if (dragging.current) seek(f * total, false);
     if (e.pointerType === "mouse") setHover(f);
   };
-  const onWaveUp = () => {
+  const onWaveUp = (e: PointerEvent<HTMLDivElement>) => {
+    const f = finger.current;
+    if (f?.waits && Math.abs(e.clientY - f.y) < 10) press(e);
+    finger.current = null;
+    dragging.current = false;
+  };
+  const onWaveCancel = () => {
+    if (finger.current && !finger.current.waits) seek(finger.current.was, false);
+    finger.current = null;
     dragging.current = false;
   };
   const onWaveKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -412,10 +469,10 @@ export function AudioPlayer({
       onPointerDown={onWaveDown}
       onPointerMove={onWaveMove}
       onPointerUp={onWaveUp}
-      onPointerCancel={onWaveUp}
+      onPointerCancel={onWaveCancel}
       onPointerLeave={() => setHover(null)}
       onKeyDown={onWaveKey}
-      className={`relative min-w-0 flex-1 touch-none select-none rounded-[6px] ${L.box} ${off ? "cursor-default" : "cursor-pointer"} ${ring}`}
+      className={`relative min-w-0 flex-1 touch-pan-y select-none rounded-[6px] ${L.box} ${off ? "cursor-default" : "cursor-pointer"} ${ring}`}
     >
       {/* Unplayed bars, a hover preview up to the pointer, and the played bars clipped to the time. */}
       <div aria-hidden className="absolute inset-0 flex items-center justify-between">
@@ -430,13 +487,15 @@ export function AudioPlayer({
           ))}
         </div>
       )}
-      {!failed && !busy && (
-        <motion.div aria-hidden className="absolute inset-0 flex items-center justify-between" style={{ clipPath: played }}>
-          {heights.map((h, i) => (
-            <span key={i} className="w-[2px] shrink-0 rounded-full bg-fg" style={{ height: h }} />
-          ))}
-        </motion.div>
-      )}
+      <motion.div
+        aria-hidden
+        className={`absolute inset-0 flex items-center justify-between motion-safe:transition-opacity ${failed || busy ? "opacity-0" : ""}`}
+        style={{ clipPath: played }}
+      >
+        {heights.map((h, i) => (
+          <span key={i} className="w-[2px] shrink-0 rounded-full bg-fg" style={{ height: h }} />
+        ))}
+      </motion.div>
     </div>
   );
 
@@ -447,17 +506,17 @@ export function AudioPlayer({
     <motion.button
       ref={mainRef}
       type="button"
+      onKeyDown={letGo}
       onClick={failed ? retry : toggle}
       disabled={disabled}
       aria-label={failed ? "Retry loading the audio" : playing ? "Pause" : "Play"}
       aria-busy={busy || undefined}
-      whileTap={disabled || reduce ? undefined : { scale: 0.94 }}
-      className={`relative grid shrink-0 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-200 disabled:opacity-50 ${card ? "size-10" : "size-9"} ${
-        failed
-          ? "bg-danger-soft text-danger-text"
-          : "bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)]"
+      whileTap={{ scale: disabled || reduce ? 1 : 0.94 }}
+      className={`relative isolate grid shrink-0 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-200 disabled:opacity-50 ${card ? "size-10" : "size-9"} ${
+        failed ? "bg-danger-soft text-danger-text" : "text-[var(--inverse-fg)]"
       } ${ring}`}
     >
+      <span aria-hidden className={`absolute inset-0 -z-10 rounded-full bg-[image:var(--grad-primary)] shadow-[var(--shadow-btn-primary)] transition-opacity duration-200 ${failed ? "opacity-0" : ""}`} />
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span key={glyph} {...swap} transition={reduce ? { duration: 0.12 } : spring} className="grid place-items-center">
           {glyph === "error" ? (
@@ -477,8 +536,10 @@ export function AudioPlayer({
 
   const speedChip = (
     <button
+      ref={chip}
       type="button"
       // aria-disabled, not disabled: buffering after a seek must not drop focus off the chip.
+      onKeyDown={letGo}
       onClick={() => !off && cycleSpeed()}
       aria-disabled={off || undefined}
       aria-label={`Playback speed ${speed}×`}
@@ -488,7 +549,11 @@ export function AudioPlayer({
           : "bg-surface dark:bg-track dark:shadow-[var(--shadow-hairline)] aria-disabled:bg-transparent aria-disabled:text-fg-subtle aria-disabled:shadow-none dark:aria-disabled:bg-transparent dark:aria-disabled:shadow-none"
       } ${ring}`}
     >
-      <span>{speed}×</span>
+      <AnimatePresence initial={false}>
+        <Speed key={speed} reduce={reduce}>
+          {speed}×
+        </Speed>
+      </AnimatePresence>
     </button>
   );
 
@@ -532,6 +597,7 @@ export function AudioPlayer({
       <span aria-hidden>·</span>
       <button
         type="button"
+        onKeyDown={letGo}
         onClick={() => {
           retried.current = true;
           retry();
@@ -547,21 +613,25 @@ export function AudioPlayer({
       <div
         role="group"
         aria-label={label}
-        className={`flex h-12 w-full min-w-0 items-center gap-3 rounded-full bg-muted py-1.5 pl-1.5 pr-3.5 shadow-[var(--shadow-control)] ${className}`}
+        className={`flex h-12 w-full min-w-0 items-center gap-3 rounded-full bg-muted py-1.5 pl-1.5 pr-3 shadow-[var(--shadow-control)] ${className}`}
       >
         {mainButton}
-        {failed ? (
-          <div className="min-w-0 flex-1">{retryLine}</div>
-        ) : (
-          <>
-            {waveform}
-            <span className={`shrink-0 text-[14px] font-medium leading-5 tabular-nums transition-colors ${busy ? "text-fg-subtle" : "text-fg-muted"}`}>
-              {/* The length until it starts, then the time played. */}
-              {clock(playing || sec > 0 ? sec : total)}
-            </span>
-            {speedChip}
-          </>
-        )}
+        <AnimatePresence initial={false} mode="wait">
+          {failed ? (
+            <motion.div key="error" initial={{ opacity: 0 }} animate={comes(reduce, 0)} exit={goes(reduce)} className="min-w-0 flex-1">
+              {retryLine}
+            </motion.div>
+          ) : (
+            <motion.div key="wave" initial={{ opacity: 0 }} animate={comes(reduce, 0)} exit={goes(reduce)} className="flex min-w-0 flex-1 items-center gap-3">
+              {waveform}
+              <span className={`shrink-0 text-[14px] font-medium leading-5 tabular-nums transition-colors ${busy ? "text-fg-subtle" : "text-fg-muted"}`}>
+                {/* The length until it starts, then the time played. */}
+                {clock(playing || sec > 0 ? sec : total)}
+              </span>
+              {speedChip}
+            </motion.div>
+          )}
+        </AnimatePresence>
         {status}
         {file}
       </div>
@@ -569,15 +639,15 @@ export function AudioPlayer({
   }
 
   return (
-    <div role="group" aria-label={label} className={`flex w-full min-w-0 flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
+    <div role="group" aria-label={label} className={`@container flex w-full min-w-0 flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
       {(title || meta || actions) && (
         <div className="flex min-w-0 items-start gap-3">
           <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${actions ? "pt-[7px]" : ""}`}>
-            {title && <p className="truncate text-[15px] font-medium leading-[22px] tracking-[-0.009em] text-fg">{title}</p>}
+            {title && <p className="truncate text-[15px] font-medium leading-[22px] tracking-[-0.009em] text-fg @max-[380px]:line-clamp-2 @max-[380px]:whitespace-normal">{title}</p>}
             {(meta || icon) && (
               <p className="flex min-w-0 items-center gap-1.5 text-[13px] leading-5 tracking-[-0.003em] text-fg-subtle">
                 {icon && <span className="grid size-4 shrink-0 place-items-center overflow-hidden [&>svg]:size-4">{icon}</span>}
-                <span className="truncate">{meta}</span>
+                <span className="truncate @max-[380px]:whitespace-normal">{meta}</span>
               </p>
             )}
           </div>
@@ -591,16 +661,15 @@ export function AudioPlayer({
         <div className="relative h-4">
           <AnimatePresence initial={false} mode="popLayout">
             {failed ? (
-              <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+              <motion.div key="error" initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)}>
                 {retryLine}
               </motion.div>
             ) : (
               <motion.div
                 key="times"
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
+                animate={comes(reduce)}
+                exit={goes(reduce)}
                 aria-hidden
                 className="flex items-center justify-between text-[12px] leading-4 text-fg-subtle tabular-nums"
               >
@@ -615,9 +684,9 @@ export function AudioPlayer({
         </div>
       </div>
 
-      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center">
-        <span aria-hidden />
-        <div className="flex items-center justify-center gap-4">
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center @max-[250px]:grid-cols-[minmax(0,1fr)_auto]">
+        <span aria-hidden className="@max-[250px]:hidden" />
+        <div className="flex items-center justify-center gap-4 @max-[250px]:gap-2">
           <button
             type="button"
             onClick={() => !off && !atStart && seek(time.get() - skip)}
@@ -651,7 +720,7 @@ export function AudioPlayer({
           >
             <FileText size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-fg-muted" />
             <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-5 tracking-[-0.003em] text-fg">{transcriptLabel}</span>
-            <ChevronRight size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-fg-subtle transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:text-fg" />
+            <ChevronRight size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-fg-subtle transition-[translate,color] duration-200 motion-reduce:transition-none group-hover:translate-x-0.5 group-hover:text-fg" />
           </button>
           {/* Outside the button: the length is its description, not part of its name. */}
           <span id={`${uid}-len`} className="sr-only">

@@ -73,7 +73,7 @@ export function CopyButton({
   const [round, setRound] = useState(0);
   const [said, setSaid] = useState("");
   const [mac, setMac] = useState(true);
-  const hidden = useRef<HTMLInputElement>(null);
+  const hidden = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const s = SIZES[size];
   const name = ariaLabel ?? label ?? "Copy";
@@ -196,8 +196,8 @@ export function CopyButton({
           </motion.span>
         )}
       </AnimatePresence>
-      {/* Holds the text for the fallback: selectable but out of sight. Fixed, so selecting it never scrolls the page or a panel. A copy from here counts as Copied. */}
-      <input
+      {/* Holds the text for the fallback, with its line breaks: selectable but out of sight. Fixed, so selecting it never scrolls the page or a panel. A copy from here counts as Copied. */}
+      <textarea
         ref={hidden}
         readOnly
         tabIndex={-1}
@@ -207,7 +207,7 @@ export function CopyButton({
           if (state === "manual") done();
         }}
         onBlur={() => setState((st) => (st === "manual" ? "idle" : st))}
-        className="pointer-events-none fixed left-0 top-0 size-px opacity-0"
+        className="pointer-events-none fixed left-0 top-0 size-px resize-none opacity-0"
       />
       <span className="sr-only" role="status" aria-live="polite">
         {said}

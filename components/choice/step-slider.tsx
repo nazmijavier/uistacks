@@ -115,8 +115,8 @@ export function StepSlider({
   };
 
   // The end words: a primary press jumps to that end and focuses the thumb, like a press on the rail.
-  const toEnd = (i: number, e: { button: number }) => {
-    if (disabled || e.button !== 0) return;
+  const toEnd = (i: number, e: PointerEvent<HTMLElement>) => {
+    if (disabled || e.button !== 0 || (e.pointerType === "touch") !== (e.type === "pointerup")) return;
     thumb.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     select(i);
   };
@@ -128,9 +128,9 @@ export function StepSlider({
     return Math.round(Math.min(1, Math.max(0, frac)) * last);
   };
 
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (disabled || e.button !== 0) return;
-    e.preventDefault();
+  // A finger waits here until it drags sideways or lifts, so one that only scrolls the page changes nothing.
+  const finger = useRef<{ x: number; y: number; waits: boolean; was: number } | null>(null);
+  const press = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     // A pointer press focuses the thumb without the keyboard ring (focusVisible is newer than the DOM types).
     const quiet = { preventScroll: true, focusVisible: false };
@@ -139,14 +139,39 @@ export function StepSlider({
     select(nearest(e.clientX));
   };
 
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (disabled || e.button !== 0) return;
+    e.preventDefault();
+    finger.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY, waits: true, was: index } : null;
+    if (!finger.current) press(e);
+  };
+
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
+    const f = finger.current;
+    if (f?.waits) {
+      const dx = Math.abs(e.clientX - f.x);
+      if (dx <= 6 || dx <= Math.abs(e.clientY - f.y)) return;
+      f.waits = false;
+      return press(e);
+    }
     const i = nearest(e.clientX);
     if (dragging) select(i);
     else if (e.pointerType === "mouse") setHover(i);
   };
 
   const end = () => setDragging(false);
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const f = finger.current;
+    if (f?.waits && Math.abs(e.clientY - f.y) < 10) press(e);
+    finger.current = null;
+    end();
+  };
+  const onPointerCancel = () => {
+    if (finger.current && !finger.current.waits) select(finger.current.was);
+    finger.current = null;
+    end();
+  };
 
   const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
     if (disabled) return;
@@ -165,11 +190,11 @@ export function StepSlider({
     select(next);
   };
 
-  // `custom` hands the latest direction to the word that is leaving, too.
+  // `custom` hands the latest direction to the word that is leaving, too. It is gone before the new one can be read.
   const roll = {
     enter: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, y: 7 * d }),
-    center: { opacity: 1, y: 0 },
-    exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, y: -7 * d }),
+    center: { opacity: 1, y: 0, transition: { ...quick, delay: 0.08 } },
+    exit: (d: number) => ({ opacity: 0, y: reduce ? 0 : -7 * d, transition: { duration: 0.1 } }),
   };
   const fade = disabled ? "opacity-50" : "";
   const labelId = `${id}-label`;
@@ -189,7 +214,7 @@ export function StepSlider({
         </div>
         {/* The readout repeats the slider's value text, so screen readers skip it. When the row is short it gives up
             space first: the tag wraps onto a second line that the 20 px box hides, so the label keeps its words. */}
-        <div aria-hidden className={`ml-auto flex h-5 min-w-0 shrink-[1000] flex-wrap content-start items-center justify-end overflow-hidden ${fade}`}>
+        <div aria-hidden className={`flex h-5 min-w-0 flex-1 flex-wrap content-start items-center justify-end overflow-hidden ${fade}`}>
           <span className="inline-grid justify-items-end">
             <AnimatePresence initial={false} custom={dir}>
               <motion.span
@@ -199,7 +224,6 @@ export function StepSlider({
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={quick}
                 className="col-start-1 row-start-1 whitespace-nowrap text-sm font-medium leading-5 tracking-[-0.006em] text-fg-muted"
               >
                 {level?.label}
@@ -229,10 +253,10 @@ export function StepSlider({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerLeave={() => setHover(null)}
-          onPointerUp={end}
-          onPointerCancel={end}
-          onLostPointerCapture={end}
-          className={`group/track relative h-7 touch-none select-none ${disabled ? "pointer-events-none" : "cursor-pointer"}`}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onLostPointerCapture={(e) => e.target === e.currentTarget && end()}
+          className={`group/track relative h-7 touch-pan-y select-none ${disabled ? "pointer-events-none" : "cursor-pointer"}`}
         >
           {/* The rail runs 10 px in from each side; stop centres sit 4 px inside it. */}
           <div ref={rail} className="absolute inset-y-0 left-2.5 right-2.5">
@@ -321,10 +345,10 @@ export function StepSlider({
         {hasEnds && (
           <div id={endsId} className="flex min-w-0 justify-between gap-2 text-xs leading-4 text-fg-subtle">
             {/* Pointer shortcuts to the ends; the keyboard has Home and End. */}
-            <span onPointerDown={(e) => toEnd(0, e)} className={`min-w-0 truncate ${disabled ? "" : "cursor-pointer"}`}>
+            <span onPointerDown={(e) => toEnd(0, e)} onPointerUp={(e) => toEnd(0, e)} className={`min-w-0 truncate ${disabled ? "" : "cursor-pointer"}`}>
               {startLabel}
             </span>
-            <span onPointerDown={(e) => toEnd(n - 1, e)} className={`min-w-0 truncate text-right ${disabled ? "" : "cursor-pointer"}`}>
+            <span onPointerDown={(e) => toEnd(n - 1, e)} onPointerUp={(e) => toEnd(n - 1, e)} className={`min-w-0 truncate text-right ${disabled ? "" : "cursor-pointer"}`}>
               {endLabel}
             </span>
           </div>

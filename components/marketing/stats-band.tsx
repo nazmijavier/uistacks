@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { animate, motion, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 export interface BandStat {
@@ -76,7 +76,14 @@ export function StatsBand({ stats, eyebrow, title, description, duration = 1600,
   const reduce = mounted && Boolean(prefers);
   const root = useRef<HTMLDivElement>(null);
   const inView = useInView(root, { once: true, amount: 0.35 });
-  const still = paused || reduce || !mounted;
+  // A served band that is on screen when the page wakes keeps its numbers: what can be read never falls to 0. It counts
+  // when it scrolls into view later, or is mounted later.
+  const [stays, setStays] = useState(!mounted);
+  useEffect(() => {
+    const r = root.current?.getBoundingClientRect();
+    if (r && (r.bottom <= 0 || r.top >= window.innerHeight)) setStays(false);
+  }, []);
+  const still = paused || reduce || !mounted || stays;
   const n = stats.length;
   const head = Boolean(title || eyebrow || description);
   const cols = n >= 4 ? "grid-cols-1 @[22rem]:grid-cols-2 @4xl:grid-cols-4" : n === 3 ? "grid-cols-1 @2xl:grid-cols-3" : "grid-cols-1 @[22rem]:grid-cols-2";

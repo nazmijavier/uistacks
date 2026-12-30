@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
@@ -64,6 +64,61 @@ function Check({ size, reduce }: { size: number; reduce: boolean }) {
   );
 }
 
+/** A chip that no longer fits its line, because a check opens in one before it, leaves there and comes on the next line. The room for a line opens and closes softly. */
+function useLines(reduce: boolean) {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const measure = () => {
+      const chips = [...(el.children as HTMLCollectionOf<HTMLElement>)];
+      const top = chips[0]?.offsetTop ?? 0;
+      return { room: el.parentElement!.offsetWidth, low: (chips.at(-1)?.offsetTop ?? 0) - top, places: new Map(chips.map((chip) => [chip, { x: chip.offsetLeft, y: chip.offsetTop - top }])) };
+    };
+    let was = measure();
+    let tall = el.offsetHeight;
+    let easing: Animation | undefined;
+    const look = () => {
+      const before = was;
+      const running = easing?.playState === "running";
+      const from = running ? el.offsetHeight : tall;
+      was = measure();
+      const changed = was.low !== before.low;
+      if (changed) easing?.cancel();
+      if (changed || !running) tall = el.offsetHeight;
+      // Shown again, or in another width, the lines just break anew.
+      if (reduce || !before.room || was.room !== before.room) return;
+      const glide = { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" };
+      if (changed && from !== tall) easing = el.animate({ height: [`${from}px`, `${tall}px`], alignContent: ["start", "start"] }, glide);
+      const hops = (chip: HTMLElement, y: number) => y !== (before.places.get(chip)?.y ?? y);
+      if (![...was.places].some(([chip, { y }]) => hops(chip, y))) return;
+      for (const [chip, to] of was.places) {
+        const at = before.places.get(chip);
+        if (!at || (at.x === to.x && at.y === to.y)) continue;
+        const { transform, opacity } = getComputedStyle(chip);
+        const now = new DOMMatrixReadOnly(transform);
+        const there = `translate(${at.x + now.e - to.x}px, ${at.y + now.f - to.y}px)`;
+        const here = { transform: "none", opacity: 0 };
+        // The others on its old line and on its new one close up and make room.
+        if (!hops(chip, to.y)) chip.animate({ transform: [there, "none"] }, glide);
+        else chip.animate([{ transform: there, opacity }, { transform: there, opacity: 0, offset: 0.25 }, { ...here, offset: 0.25 }, { ...here, offset: 0.6 }, { transform: "none" }], 400);
+      }
+    };
+    const sizes = new ResizeObserver(look);
+    const watch = () => {
+      for (const chip of el.children) sizes.observe(chip);
+      look();
+    };
+    const kids = new MutationObserver(watch);
+    kids.observe(el, { childList: true });
+    watch();
+    return () => {
+      sizes.disconnect();
+      kids.disconnect();
+    };
+  }, [reduce]);
+  return root;
+}
+
 export function FilterChips({
   options,
   value,
@@ -84,6 +139,7 @@ export function FilterChips({
   const [own, setOwn] = useState<string[]>(defaultValue ?? []);
   const selected = value ?? own;
   const on = new Set(selected);
+  const root = useLines(reduce);
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const [focusKey, setFocusKey] = useState<string | null>(null);
 
@@ -137,6 +193,7 @@ export function FilterChips({
 
   return (
     <div
+      ref={root}
       role={multiple ? "group" : "radiogroup"}
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
@@ -160,7 +217,7 @@ export function FilterChips({
             aria-checked={multiple ? undefined : active}
             disabled={off}
             tabIndex={o.key === tabKey ? 0 : -1}
-            whileTap={reduce || off ? undefined : { scale: 0.96 }}
+            whileTap={{ scale: reduce || off ? 1 : 0.96 }}
             onFocus={() => setFocusKey(o.key)}
             onKeyDown={(e) => onKeyDown(e, o.key)}
             onClick={() => toggle(o.key)}
@@ -178,7 +235,8 @@ export function FilterChips({
                   initial={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginRight: -6 }}
                   animate={{ opacity: 1, width: s.check, marginRight: 0 }}
                   exit={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginRight: -6 }}
-                  transition={spring}
+                  // It never opens wider than it stays: half a pixel more could put the chip on the next line for a moment.
+                  transition={reduce ? { duration: 0 } : { ...spring, damping: 46 }}
                   className="flex shrink-0"
                 >
                   <Check size={s.check} reduce={reduce} />
@@ -188,7 +246,7 @@ export function FilterChips({
             {o.icon && <span className={`flex shrink-0 ${active ? "" : "text-fg-muted"}`}>{o.icon}</span>}
             <span>{o.label}</span>
             {o.count !== undefined && (
-              <span className={`tabular-nums ${s.count} ${active ? "text-select-text/70" : "text-fg-subtle"}`}>{o.count.toLocaleString(locale)}</span>
+              <span className={`tabular-nums ${s.count} ${active ? "" : "text-fg-subtle"}`}>{o.count.toLocaleString(locale)}</span>
             )}
           </motion.button>
         );
@@ -202,7 +260,7 @@ export function FilterChips({
             initial={pop}
             animate={{ opacity: 1, scale: 1 }}
             exit={pop}
-            transition={spring}
+            transition={reduce ? { duration: 0 } : spring}
             onClick={() => {
               commit([]);
               // focus goes to the All chip (or the first chip) so the keyboard stays in the group

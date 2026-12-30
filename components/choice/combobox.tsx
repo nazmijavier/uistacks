@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown, CircleAlert } from "lucide-react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const reducedByConfig = useReducedMotionConfig();
-  const prefers = Boolean(useReducedMotion() || reducedByConfig);
+  const prefers = useCalm();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/** The same setting from the first browser render on, for what neither the server nor the first render draws: how long an entrance takes. */
+function useCalm() {
+  const reducedByConfig = useReducedMotionConfig();
+  return Boolean(useReducedMotion() || reducedByConfig);
 }
 
 export interface ComboboxOption {
@@ -63,14 +68,18 @@ export interface ComboboxProps {
 
 const isGroup = (o: ComboboxOption | ComboboxGroup): o is ComboboxGroup => "options" in o;
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 
 const matches = (o: ComboboxOption, q: string) =>
   [o.label, o.description, o.meta, ...(o.keywords ?? [])].some((t) => t?.toLowerCase().includes(q));
 
 function Check({ reduce }: { reduce: boolean }) {
+  const calm = useCalm();
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <motion.path d="M20 6 9 17l-5-5" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.22, ease: "easeOut" }} />
+      <motion.path d="M20 6 9 17l-5-5" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: calm ? 0 : 0.22, ease: "easeOut" }} />
     </svg>
   );
 }
@@ -100,6 +109,87 @@ function Highlight({ text, query }: { text: string; query: string }) {
 /** A key that stays unique when two entries share a name. */
 const keyAt = (ids: string[], i: number) => `${ids[i]}\u0000${ids.slice(0, i).filter((x) => x === ids[i]).length}`;
 
+/** Eases the height of a box from what it was to what it needs now, each time `turn` changes. */
+function useEased<T extends HTMLElement>(turn: ReactNode, reduce: boolean, need: (el: HTMLElement) => number) {
+  const box = useRef<T>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    const to = need(el);
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [turn, reduce, need]);
+  return box;
+}
+
+/** What stays decides the height, not what is on its way out. */
+const present = (el: HTMLElement) => {
+  for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) return part.offsetHeight;
+  return 0;
+};
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, danger, children }: { reduce: boolean; danger: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      // A new error mounts fresh as an alert, so a screen reader says it right away.
+      role={danger ? "alert" : undefined}
+      initial={{ opacity: 0 }}
+      animate={comes(reduce)}
+      exit={goes(reduce)}
+      className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${danger ? "text-danger-text" : "text-fg-muted"}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  const box = useEased<HTMLParagraphElement>(words, reduce, present);
+  return (
+    <p ref={box} id={id} className="relative mt-1.5 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} danger={danger}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
+
+/** The list keeps up with what is typed at once, and its height follows. On its way out it takes no more presses. */
+function Rows({ turn, reduce, children }: { turn: string; reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  const box = useEased<HTMLDivElement>(turn, reduce, present);
+  return (
+    <div ref={box} inert={!here}>
+      {children}
+    </div>
+  );
+}
+
 export function Combobox({
   options,
   value,
@@ -127,6 +217,7 @@ export function Combobox({
   const labelId = `${uid}-label`;
   const msgId = `${uid}-message`;
   const reduce = !!useReduce();
+  const calm = useCalm();
   const [own, setOwn] = useState(defaultValue);
   const current = value ?? own;
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
@@ -135,6 +226,7 @@ export function Combobox({
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
+  const arrives = useRef(false);
   const list = useRef<HTMLDivElement>(null);
 
   const all = options.flatMap((o) => (isGroup(o) ? o.options : [o]));
@@ -147,7 +239,7 @@ export function Combobox({
   const indexOf = new Map(flat.map((o, i) => [o, i] as const));
   const selectedIndex = flat.findIndex((o) => o.value === current);
   const firstIndex = flat.findIndex((o) => !o.disabled);
-  const lastIndex = flat.findLastIndex((o) => !o.disabled);
+  const lastIndex = flat.map((o) => !o.disabled).lastIndexOf(true);
   const highlighted = active >= 0 && active < flat.length ? active : q ? firstIndex : selectedIndex >= 0 ? selectedIndex : firstIndex;
   const optionId = (i: number) => `${uid}-option-${i}`;
   const invalid = Boolean(error);
@@ -243,11 +335,6 @@ export function Combobox({
     box.scrollTop = best.s;
   }, [open, highlighted, firstIndex, uid, listMaxHeight]);
 
-  // Typing reshapes the list, so give it its full height back.
-  useEffect(() => {
-    if (list.current) list.current.style.maxHeight = `${listMaxHeight}px`;
-  }, [query, listMaxHeight]);
-
   const edge = invalid ? "shadow-[0_0_0_1px_var(--danger)]" : "shadow-[var(--shadow-control)]";
   const ring = `has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-[var(--bg)] ${
     invalid ? "has-[input:focus-visible]:ring-[var(--danger)]" : "has-[input:focus-visible]:ring-[var(--select)]"
@@ -264,7 +351,7 @@ export function Combobox({
 
       <div className="relative">
         <div
-          className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface px-3 transition-[background-color,box-shadow] duration-150 ${edge} ${ring} ${
+          className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface px-3 transition-[background-color,box-shadow,opacity] duration-150 ${edge} ${ring} ${
             disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:not-focus-within:bg-subtle"
           }`}
           onMouseDown={(e) => {
@@ -294,11 +381,16 @@ export function Combobox({
             placeholder={selected ? selected.label : placeholder}
             value={query ?? selected?.label ?? ""}
             onChange={(e) => {
+              // Typing reshapes the list, so give it its full height back.
+              if (list.current) list.current.style.maxHeight = `${listMaxHeight}px`;
               setQuery(e.target.value);
               setActive(-1);
               setOpen(true);
             }}
+            onPointerDown={(e) => (arrives.current = document.activeElement !== e.currentTarget)}
             onFocus={(e) => e.target.select()}
+            // The press that brings the focus picks the whole text. Safari would drop that again when the press ends.
+            onMouseUp={(e) => arrives.current && e.preventDefault()}
             onClick={() => setOpen(true)}
             onBlur={() => {
               setOpen(false);
@@ -306,12 +398,21 @@ export function Combobox({
               setActive(-1);
             }}
             onKeyDown={onKeyDown}
-            className="h-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
+            className="h-full w-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
           />
           {selected?.meta && query === null && <span className="pointer-events-none shrink-0 text-[13px] leading-5 text-fg-subtle tabular-nums">{selected.meta}</span>}
           <AnimatePresence initial={false}>
             {invalid && (
-              <motion.span key="error" aria-hidden initial={pop} animate={{ opacity: 1, scale: 1 }} exit={pop} transition={spring} className="flex shrink-0 text-danger">
+              <motion.span
+                key="error"
+                aria-hidden
+                // It opens its own room, so the words beside it glide aside.
+                initial={{ ...pop, width: 0, marginLeft: -8 }}
+                animate={{ opacity: 1, scale: 1, width: 20, marginLeft: 0 }}
+                exit={{ ...pop, width: 0, marginLeft: -8 }}
+                transition={reduce ? { duration: 0 } : { ...spring, width: glide, marginLeft: glide }}
+                className="flex shrink-0 justify-center text-danger"
+              >
                 <CircleAlert size={20} strokeWidth={1.5} />
               </motion.span>
             )}
@@ -341,74 +442,76 @@ export function Combobox({
               initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
-              transition={spring}
+              transition={{ ...spring, ...(calm && { scale: { duration: 0 }, y: { duration: 0 } }) }}
               // keeps focus in the field while the pointer picks an option
               onMouseDown={(e) => e.preventDefault()}
               className="absolute left-0 top-[calc(100%+6px)] z-30 w-full min-w-[240px] max-w-[calc(100vw-32px)] origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] data-[up]:top-auto data-[up]:bottom-[calc(100%+6px)] data-[up]:origin-bottom dark:bg-raised"
             >
-              <div
-                ref={list}
-                role="listbox"
-                id={listId}
-                aria-labelledby={label ? labelId : undefined}
-                aria-label={label ? undefined : ariaLabel}
-                style={{ maxHeight: listMaxHeight }}
-                className="flex flex-col gap-0.5 overflow-y-auto"
-              >
-                {flat.length === 0 && <div className="px-2.5 py-6 text-center text-[13px] leading-5 text-fg-muted">{emptyText(query ?? "")}</div>}
-                {visibleGroups.map((g, gi) => {
-                  const rows = g.options.map((o) => {
-                    const i = indexOf.get(o) ?? -1;
-                    const on = o.value === current;
-                    const hot = i === highlighted;
-                    // Found only through a keyword (an abbreviation, another city): show that keyword, so the match reads.
-                    const keyword = q && ![o.label, o.description, o.meta].some((t) => t?.toLowerCase().includes(q)) ? o.keywords?.find((k) => k.toLowerCase().includes(q)) : undefined;
-                    const detail = keyword ? (o.description ? `${o.description} · ${keyword}` : keyword) : o.description;
-                    return (
-                      <div
-                        key={o.value}
-                        id={optionId(i)}
-                        role="option"
-                        aria-selected={on}
-                        aria-disabled={o.disabled || undefined}
-                        onPointerMove={() => !o.disabled && i !== active && setActive(i)}
-                        onClick={() => choose(i)}
-                        className={`flex min-h-9 items-center gap-2.5 rounded-[12px] px-2.5 py-2 transition-colors ${o.disabled ? "opacity-50" : "cursor-pointer"} ${
-                          on ? (hot ? "bg-fg/[0.07]" : "bg-fg/[0.045]") : hot && !o.disabled ? "bg-fg/[0.035]" : ""
-                        }`}
-                      >
-                        <span className="flex size-4 shrink-0 text-fg">{on && <Check reduce={reduce} />}</span>
-                        {o.icon && <span className="flex shrink-0 text-fg-muted [&_svg]:size-4">{o.icon}</span>}
-                        <span className="min-w-0 flex-1">
-                          <span className={`block truncate text-sm leading-5 text-fg ${on ? "font-medium" : ""}`}>
-                            <Highlight text={o.label} query={q} />
+              <Rows turn={`${q}\n${flat.map((o) => o.value).join("\n")}`} reduce={reduce}>
+                <div
+                  ref={list}
+                  role="listbox"
+                  id={listId}
+                  aria-labelledby={label ? labelId : undefined}
+                  aria-label={label ? undefined : ariaLabel}
+                  style={{ maxHeight: listMaxHeight }}
+                  className="flex flex-col gap-0.5 overflow-y-auto"
+                >
+                  {flat.length === 0 && <div className="px-2.5 py-6 text-center text-[13px] leading-5 text-fg-muted [overflow-wrap:anywhere]">{emptyText(query ?? "")}</div>}
+                  {visibleGroups.map((g, gi) => {
+                    const rows = g.options.map((o) => {
+                      const i = indexOf.get(o) ?? -1;
+                      const on = o.value === current;
+                      const hot = i === highlighted;
+                      // Found only through a keyword (an abbreviation, another city): show that keyword, so the match reads.
+                      const keyword = q && ![o.label, o.description, o.meta].some((t) => t?.toLowerCase().includes(q)) ? o.keywords?.find((k) => k.toLowerCase().includes(q)) : undefined;
+                      const detail = keyword ? (o.description ? `${o.description} · ${keyword}` : keyword) : o.description;
+                      return (
+                        <div
+                          key={o.value}
+                          id={optionId(i)}
+                          role="option"
+                          aria-selected={on}
+                          aria-disabled={o.disabled || undefined}
+                          onPointerMove={() => !o.disabled && i !== active && setActive(i)}
+                          onClick={() => choose(i)}
+                          className={`flex min-h-9 items-center gap-2.5 rounded-[12px] px-2.5 py-2 transition-colors ${o.disabled ? "opacity-50" : "cursor-pointer"} ${
+                            on ? (hot ? "bg-fg/[0.07]" : "bg-fg/[0.045]") : hot && !o.disabled ? "bg-fg/[0.035]" : ""
+                          }`}
+                        >
+                          <span className="flex size-4 shrink-0 text-fg">{on && <Check reduce={reduce} />}</span>
+                          {o.icon && <span className="flex shrink-0 text-fg-muted [&_svg]:size-4">{o.icon}</span>}
+                          <span className="min-w-0 flex-1">
+                            <span className={`block truncate text-sm leading-5 text-fg ${on ? "font-medium" : ""}`}>
+                              <Highlight text={o.label} query={q} />
+                            </span>
+                            {detail && (
+                              <span className="block truncate text-[13px] leading-[18px] text-fg-muted">
+                                <Highlight text={detail} query={q} />
+                              </span>
+                            )}
                           </span>
-                          {detail && (
-                            <span className="block truncate text-[13px] leading-[18px] text-fg-muted">
-                              <Highlight text={detail} query={q} />
+                          {o.meta && (
+                            <span className="shrink-0 text-[13px] leading-5 text-fg-muted tabular-nums">
+                              <Highlight text={o.meta} query={q} />
                             </span>
                           )}
-                        </span>
-                        {o.meta && (
-                          <span className="shrink-0 text-[13px] leading-5 text-fg-muted tabular-nums">
-                            <Highlight text={o.meta} query={q} />
-                          </span>
-                        )}
+                        </div>
+                      );
+                    });
+                    return g.label ? (
+                      <div key={keyAt(visibleGroups.map((x) => x.label), gi)} role="group" aria-labelledby={`${uid}-group-${gi}`} className={`flex flex-col gap-0.5 ${gi > 0 ? "mt-1 border-t border-border pt-1" : ""}`}>
+                        <div role="presentation" id={`${uid}-group-${gi}`} className="px-2.5 pb-1 pt-1.5 text-xs font-medium leading-4 text-fg-subtle">
+                          {g.label}
+                        </div>
+                        {rows}
                       </div>
+                    ) : (
+                      rows
                     );
-                  });
-                  return g.label ? (
-                    <div key={keyAt(visibleGroups.map((x) => x.label), gi)} role="group" aria-labelledby={`${uid}-group-${gi}`} className={`flex flex-col gap-0.5 ${gi > 0 ? "mt-1 border-t border-border pt-1" : ""}`}>
-                      <div role="presentation" id={`${uid}-group-${gi}`} className="px-2.5 pb-1 pt-1.5 text-xs font-medium leading-4 text-fg-subtle">
-                        {g.label}
-                      </div>
-                      {rows}
-                    </div>
-                  ) : (
-                    rows
-                  );
-                })}
-              </div>
+                  })}
+                </div>
+              </Rows>
             </motion.div>
           )}
         </AnimatePresence>
@@ -424,16 +527,16 @@ export function Combobox({
         {message && (
           <motion.div
             key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            {/* Keyed so an error mounts fresh as an alert and is read out when it appears. */}
-            <p key={invalid ? "error" : "hint"} id={msgId} role={invalid ? "alert" : undefined} className={`pt-1.5 text-[13px] leading-5 ${invalid ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={invalid} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

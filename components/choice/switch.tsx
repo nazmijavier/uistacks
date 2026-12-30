@@ -90,7 +90,7 @@ export function Switch({
     </span>
   );
 
-  if (!label && !description) return <span className={`inline-flex ${disabled ? "opacity-50" : ""} ${className}`}>{control}</span>;
+  if (!label && !description) return <span className={`inline-flex transition-opacity duration-150 ${disabled ? "opacity-50" : ""} ${className}`}>{control}</span>;
 
   const text = (
     <span className={`flex min-w-0 flex-col gap-0.5 ${side === "left" ? (md ? "pr-2.5" : "pr-2") : md ? "pl-2.5" : "pl-2"}`}>
@@ -108,7 +108,7 @@ export function Switch({
   );
 
   return (
-    <div className={`items-start ${side === "left" ? "flex w-full justify-between" : "inline-flex"} ${disabled ? "opacity-50" : ""} ${className}`}>
+    <div className={`items-start ${side === "left" ? "flex w-full justify-between" : "inline-flex"} transition-opacity duration-150 ${disabled ? "opacity-50" : ""} ${className}`}>
       {side === "left" ? text : control}
       {side === "left" ? control : text}
     </div>

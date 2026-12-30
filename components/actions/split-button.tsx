@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown } from "lucide-react";
@@ -18,10 +19,57 @@ import { ChevronDown } from "lucide-react";
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const reducedByConfig = useReducedMotionConfig();
-  const prefers = Boolean(useReducedMotion() || reducedByConfig);
+  const prefers = useCalm();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/** The same setting from the first browser render on, for what neither the server nor the first render draws: how long an entrance takes. */
+function useCalm() {
+  const reducedByConfig = useReducedMotionConfig();
+  return Boolean(useReducedMotion() || reducedByConfig);
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 /** One row in the menu behind the chevron. */
@@ -30,7 +78,7 @@ export interface SplitButtonAction {
   label: string;
   /** A second, muted line under the label, e.g. "Tomorrow at 8:00 AM". */
   description?: string;
-  /** A 20 px icon before the label. */
+  /** Before the label. Sized for you: 20 px. */
   icon?: ReactNode;
   /** Keys shown on the right, e.g. "⌘⇧↵". */
   shortcut?: string;
@@ -54,7 +102,7 @@ export type SplitButtonSize = "sm" | "md" | "lg";
 export interface SplitButtonProps {
   /** The main action's label. */
   children: ReactNode;
-  /** An icon before the label: 16 px at sm, 20 px from md. */
+  /** Before the label. Sized for you: 16 px at sm, 20 px from md. */
   icon?: ReactNode;
   /** The main action. */
   onClick?: () => void;
@@ -147,6 +195,7 @@ export function SplitButton({
   const menuId = `${uid}-menu`;
   const itemId = (i: number) => `${uid}-item-${i}`;
   const reduce = useReduce();
+  const calm = useCalm();
   const s = SIZES[size];
   const v = VARIANTS[variant];
 
@@ -158,6 +207,7 @@ export function SplitButton({
   const [placed, setPlaced] = useState(side);
 
   const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const chevron = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   // Whether opening should move focus into the menu (a click or a key), or leave it where it is (code).
@@ -320,12 +370,12 @@ export function SplitButton({
       <motion.div
         // whileTap would add tabindex="0" here; -1 keeps Tab on the two buttons only.
         tabIndex={-1}
-        whileTap={reduce || disabled ? undefined : { scale: 0.98 }}
+        whileTap={{ scale: reduce || disabled ? 1 : 0.98 }}
         transition={spring}
         className={`inline-flex items-stretch rounded-full ${s.h} ${v.pill} ${disabled ? "opacity-[0.45]" : ""}`}
       >
         <button type="button" disabled={disabled} onClick={onClick} onKeyDown={onMainKey} className={`${half} ${v.half} rounded-l-full ${s.main}`}>
-          {icon && <span className="flex shrink-0">{icon}</span>}
+          {icon && <span className={`flex shrink-0 ${size === "sm" ? "[&_svg]:size-4" : "[&_svg]:size-5"}`}>{icon}</span>}
           <span>{children}</span>
         </button>
         <span aria-hidden className={`w-px shrink-0 ${s.divider} ${v.divider}`} />
@@ -364,9 +414,9 @@ export function SplitButton({
               if (to && !root.current?.contains(to)) setOpen(false);
             }}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: up ? 4 : -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: up ? 4 : -4, transition: { duration: 0.12 } }}
-            transition={{ ...snappy, opacity: { duration: 0.12 } }}
+            animate={{ opacity: 1, scale: 1, y: 0, pointerEvents: "auto" }}
+            exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: up ? 4 : -4, pointerEvents: "none", transition: { duration: 0.12 } }}
+            transition={{ ...snappy, opacity: { duration: 0.12 }, ...(calm && { scale: { duration: 0 }, y: { duration: 0 } }) }}
             style={{ width: menuWidth, transformOrigin: origin }}
             className={`absolute z-50 flex max-h-[320px] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-[16px] bg-surface p-1.5 text-left shadow-[var(--shadow-overlay)] outline-none dark:bg-raised ${
               up ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
@@ -392,7 +442,7 @@ export function SplitButton({
                       a.disabled ? "cursor-not-allowed opacity-50" : ""
                     } ${hot ? (a.destructive ? "bg-danger-soft" : "bg-fg/[0.06]") : ""}`}
                   >
-                    {a.icon && <span className={`flex shrink-0 ${a.destructive ? "text-danger-text" : "text-fg-muted"}`}>{a.icon}</span>}
+                    {a.icon && <span className={`flex shrink-0 [&_svg]:size-5 ${a.destructive ? "text-danger-text" : "text-fg-muted"}`}>{a.icon}</span>}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className={`truncate text-[14px] leading-5 ${a.destructive ? "text-danger-text" : "text-fg"}`}>{a.label}</span>
                       {a.description && <span className="truncate text-[13px] leading-[18px] text-fg-muted">{a.description}</span>}

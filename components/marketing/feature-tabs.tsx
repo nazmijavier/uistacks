@@ -34,8 +34,8 @@ export interface FeatureTabsProps {
 }
 
 const noSubscribe = () => () => {};
-// The indicator springs past the new tab a touch and settles (the kit's fluid feel).
-const glide = { type: "spring", stiffness: 600, damping: 30 } as const;
+// The indicator glides to the new tab and stops there. A looser spring would swing it out of the list.
+const glide = { type: "spring", stiffness: 520, damping: 38 } as const;
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 
@@ -66,7 +66,9 @@ export function FeatureTabs({
   const current = value ?? inner;
   const index = Math.max(0, items.findIndex((t) => t.id === current));
   const active = items[index];
-  const running = autoPlay && !paused && !reduce && !picked && mounted && items.length > 1;
+  // The line under the open tab stands there from the first picture on, so the list keeps its height when the progress starts.
+  const line = autoPlay && !picked && items.length > 1;
+  const running = line && !paused && !reduce && mounted;
 
   const hold = useRef(false);
   const bar = useRef<HTMLSpanElement>(null);
@@ -132,7 +134,7 @@ export function FeatureTabs({
       className={`@container w-full rounded-[20px] bg-surface p-3 shadow-[var(--shadow-card)] ${className}`}
     >
       <div className="flex flex-col gap-3 @3xl:flex-row">
-        <div role="tablist" aria-label={label} aria-orientation="vertical" onKeyDown={onKey} className="flex shrink-0 flex-col gap-1 @3xl:w-[300px] @3xl:justify-center">
+        <div role="tablist" aria-label={label} aria-orientation="vertical" onKeyDown={onKey} className="isolate flex shrink-0 flex-col gap-1 @3xl:w-[300px] @3xl:justify-center">
           {items.map((t, i) => {
             const on = i === index;
             return (
@@ -148,7 +150,7 @@ export function FeatureTabs({
                 aria-controls={`${id}-panel`}
                 tabIndex={on ? 0 : -1}
                 onClick={() => choose(i)}
-                className={`relative isolate flex w-full flex-col rounded-[14px] px-4 py-3 text-left transition-colors ${on ? "text-fg" : "text-fg-muted hover:text-fg"} ${focusRing}`}
+                className={`relative flex w-full flex-col rounded-[14px] px-4 py-3 text-left transition-colors ${on ? "text-fg" : "text-fg-muted hover:text-fg"} ${focusRing}`}
               >
                 {on && (
                   <motion.span
@@ -165,21 +167,44 @@ export function FeatureTabs({
                 <AnimatePresence initial={false}>
                   {on && t.description && (
                     <motion.span
-                      initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-                      exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      initial={reduce ? { opacity: 0 } : { gridTemplateRows: "0fr", opacity: 0 }}
+                      animate={reduce ? { opacity: 1 } : { gridTemplateRows: "1fr", opacity: 1 }}
+                      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { gridTemplateRows: "0fr", opacity: 0 }}
                       transition={spring}
-                      className="block overflow-hidden"
+                      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
                     >
-                      <span className={`block pt-1 text-pretty text-[14px] leading-5 text-fg-muted ${t.icon ? "pl-8" : ""}`}>{t.description}</span>
+                      <span className="min-h-0 self-start block">
+                        <span className={`block pt-1 text-pretty text-[14px] leading-5 text-fg-muted ${t.icon ? "pl-8" : ""}`}>{t.description}</span>
+                      </span>
                     </motion.span>
                   )}
                 </AnimatePresence>
-                {on && running && (
-                  <span aria-hidden className={`mt-3 block h-[3px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] ${t.icon ? "ml-8" : ""}`}>
-                    <span ref={bar} className="block h-full origin-left scale-x-0 rounded-full bg-[var(--series-1,var(--select))]" />
-                  </span>
-                )}
+                <AnimatePresence initial={false}>
+                  {on && line && (
+                    <motion.span
+                      aria-hidden
+                      initial={reduce ? false : { gridTemplateRows: "0fr", opacity: 0 }}
+                      animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+                      exit={{ gridTemplateRows: "0fr", opacity: 0, transition: reduce ? { duration: 0 } : spring }}
+                      transition={spring}
+                      className="grid overflow-hidden motion-reduce:hidden"
+                    >
+                      <span className="block min-h-0 self-start">
+                        <span className={`mt-3 block h-[3px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] ${t.icon ? "ml-8" : ""}`}>
+                          {running && (
+                            <span
+                              // The line of the tab before is still folding away. When it goes it must not take the ref along.
+                              ref={(el) => {
+                                if (el) bar.current = el;
+                              }}
+                              className="block h-full origin-left scale-x-0 rounded-full bg-[var(--series-1,var(--select))]"
+                            />
+                          )}
+                        </span>
+                      </span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             );
           })}
@@ -197,9 +222,10 @@ export function FeatureTabs({
                 key={active.id}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.99 }}
-                transition={reduce ? { duration: 0.15 } : { type: "spring", stiffness: 380, damping: 28 }}
-                className="absolute inset-0 grid place-items-center p-4 @lg:p-6"
+                // The old preview is gone before the new one can be read.
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                transition={{ type: "spring", stiffness: 380, damping: 28, delay: 0.08, opacity: { duration: 0.16, delay: 0.08 } }}
+                className="absolute inset-0 grid grid-cols-[minmax(0,1fr)] place-items-center p-4 @lg:p-6"
               >
                 {active.preview}
               </motion.div>

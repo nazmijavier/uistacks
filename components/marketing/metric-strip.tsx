@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { animate, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
@@ -78,7 +78,14 @@ export function MetricStrip({ metrics, duration = 1400, paused = false, locale =
   const root = useRef<HTMLDListElement>(null);
   const inView = useInView(root, { once: true, amount: 0.4 });
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const still = paused || reduce || !mounted;
+  // A served strip that is on screen when the page wakes keeps its numbers: what can be read never falls to 0. It counts
+  // when it scrolls into view later, or is mounted later.
+  const [stays, setStays] = useState(!mounted);
+  useEffect(() => {
+    const r = root.current?.getBoundingClientRect();
+    if (r && (r.bottom <= 0 || r.top >= window.innerHeight)) setStays(false);
+  }, []);
+  const still = paused || reduce || !mounted || stays;
   const n = metrics.length;
   const cols = n >= 4 ? "grid-cols-1 @[18rem]:grid-cols-2 @3xl:grid-cols-4" : n === 3 ? "grid-cols-1 @xl:grid-cols-3" : n === 2 ? "grid-cols-1 @[18rem]:grid-cols-2" : "grid-cols-1";
   // Hairlines per layout: stacked rows get a top line, side-by-side cells a left line (1 × 4, 2 × 2 or stacked).

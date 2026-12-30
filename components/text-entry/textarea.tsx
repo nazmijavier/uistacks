@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -43,12 +43,67 @@ export interface TextareaProps extends Omit<ComponentProps<"textarea">, "size"> 
   className?: string;
 }
 
-const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 
 const SIZES: Record<TextareaSize, { box: string; text: string; count: string; rows: number }> = {
   md: { box: "p-1", text: "text-sm leading-5", count: "text-xs leading-4", rows: 3 },
   lg: { box: "p-1.5", text: "text-[15px] leading-[22px]", count: "text-[13px] leading-5", rows: 4 },
 };
+
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, className, children }: { reduce: boolean; className: string; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      initial={{ opacity: 0 }}
+      animate={comes(reduce)}
+      exit={goes(reduce)}
+      className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${className}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce, className }: { id: string; words: ReactNode; danger: boolean; reduce: boolean; className: string }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    let to = 0;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part.offsetHeight;
+    easing.current?.cancel();
+    if (from && to && from !== to && !reduce)
+      easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    el.style.height = "";
+  }, [turn, reduce]);
+  return (
+    <p ref={box} id={id} className={`relative mt-1.5 grid grid-cols-[minmax(0,1fr)] ${className}`}>
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} className={danger ? "text-danger-text" : "text-fg-muted"}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
 
 export function Textarea({
   label,
@@ -91,6 +146,7 @@ export function Textarea({
   const message = error || hint;
   const showCount = counter && maxLength !== undefined;
   const footer = Boolean(toolbar) || showCount || state !== "none";
+  const lines = (n: number) => `calc(${n}lh + ${footer ? 12 : 16}px)`;
 
   // grow with the text, then scroll past maxRows
   useLayoutEffect(() => {
@@ -114,7 +170,14 @@ export function Textarea({
   const ring = `has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-offset-2 has-[textarea:focus-visible]:ring-offset-[var(--bg)] ${
     state === "error" ? "has-[textarea:focus-visible]:ring-[var(--danger)]" : "has-[textarea:focus-visible]:ring-[var(--select)]"
   }`;
-  const pop = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 };
+  // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+  // The overflow is only clipped while it moves, so a focus ring in the footer stays whole.
+  const fold = {
+    initial: { gridTemplateRows: "0fr", opacity: 0, overflow: "hidden" },
+    animate: { gridTemplateRows: "1fr", opacity: 1, transitionEnd: { overflow: "visible" } },
+    exit: { gridTemplateRows: "0fr", opacity: 0, overflow: "hidden" },
+    transition: reduce ? { duration: 0 } : glide,
+  };
 
   return (
     <div className={`flex w-full flex-col ${className}`}>
@@ -125,14 +188,14 @@ export function Textarea({
       )}
 
       <div
-        className={`flex flex-col rounded-[14px] transition-[background-color,box-shadow] duration-150 ${s.box} ${fill} ${edge} ${ring} ${
+        className={`flex flex-col rounded-[14px] transition-[background-color,box-shadow,opacity] duration-150 ${s.box} ${fill} ${edge} ${ring} ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-text"
         }`}
         onMouseDown={(e) => {
           // a click on the padding or the footer focuses the text
           if (e.target === e.currentTarget && !disabled) {
             e.preventDefault();
-            inner.current?.focus();
+            inner.current?.focus({ preventScroll: true });
           }
         }}
       >
@@ -153,54 +216,49 @@ export function Textarea({
           }}
           className={`block w-full resize-none bg-transparent px-2 pt-2 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${
             footer ? "pb-1" : "pb-2"
-          } ${s.text}`}
+          } ${autoGrow ? "max-h-(--most) min-h-(--least) [field-sizing:content]" : ""} ${s.text}`}
           {...rest}
+          // As tall as its text from the first picture on, before the script has measured it.
+          style={autoGrow ? ({ "--least": lines(Math.min(rows, maxRows)), "--most": lines(maxRows), ...rest.style } as CSSProperties) : rest.style}
         />
 
-        {footer && (
-          <div className="pointer-events-none flex h-8 shrink-0 items-center gap-2">
-            {toolbar && <div className="pointer-events-auto flex items-center gap-0.5">{toolbar}</div>}
-            <div className={`ml-auto flex items-center gap-1 pr-2 tabular-nums ${s.count} ${state === "error" ? "text-danger" : "text-fg-subtle"}`}>
-              <AnimatePresence initial={false} mode="popLayout">
-                {state !== "none" && (
-                  <motion.span
-                    key={state}
-                    aria-hidden
-                    initial={pop}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={pop}
-                    transition={spring}
-                    className={`flex ${state === "error" ? "text-danger" : "text-success"}`}
-                  >
-                    {state === "error" ? <CircleAlert size={16} strokeWidth={1.5} /> : <CircleCheck size={16} strokeWidth={1.5} />}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-              {showCount && (
-                // Amber in the last 10% before the limit, red at it.
-                <span id={countId} className={current.length >= maxLength ? "text-danger-text" : current.length >= maxLength * 0.9 ? "text-warning-text" : undefined}>
-                  {current.length}/{maxLength}
-                  <span className="sr-only"> characters used</span>
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {footer && (
+            <motion.div key="footer" {...fold} className="pointer-events-none grid shrink-0 grid-cols-[minmax(0,1fr)]">
+              <div className="min-h-0 self-start">
+                <div className="flex h-8 items-center gap-2">
+                  {toolbar && <div className="pointer-events-auto flex items-center gap-0.5">{toolbar}</div>}
+                  <div className={`ml-auto flex items-center gap-1 pr-2 tabular-nums ${s.count} ${state === "error" ? "text-danger-text" : "text-fg-subtle"}`}>
+                    <span aria-hidden className="grid [&>*]:col-start-1 [&>*]:row-start-1">
+                      <AnimatePresence initial={false}>
+                        {state !== "none" && (
+                          <motion.span key={state} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className={`flex ${state === "error" ? "text-danger" : "text-success"}`}>
+                            {state === "error" ? <CircleAlert size={16} strokeWidth={1.5} /> : <CircleCheck size={16} strokeWidth={1.5} />}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </span>
+                    {showCount && (
+                      // Amber in the last 10% before the limit, red at it.
+                      <span id={countId} className={current.length >= maxLength ? "text-danger-text" : current.length >= maxLength * 0.9 ? "text-warning-text" : undefined}>
+                        {current.length}/{maxLength}
+                        <span className="sr-only"> characters used</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <AnimatePresence initial={false}>
         {message && (
-          <motion.div
-            key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
-          >
-            <p id={msgId} className={`pt-1.5 text-[13px] leading-5 ${state === "error" ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+          <motion.div key="message" {...fold} className="grid grid-cols-[minmax(0,1fr)]">
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={state === "error"} reduce={reduce} className="text-[13px] leading-5" />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

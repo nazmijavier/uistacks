@@ -1,15 +1,20 @@
 "use client";
 
-import { useId, useSyncExternalStore, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useId, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const reducedByConfig = useReducedMotionConfig();
-  const prefers = Boolean(useReducedMotion() || reducedByConfig);
+  const prefers = useCalm();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/** The same setting from the first browser render on, for what neither the server nor the first render draws: how long an entrance takes. */
+function useCalm() {
+  const reducedByConfig = useReducedMotionConfig();
+  return Boolean(useReducedMotion() || reducedByConfig);
 }
 
 export type EmptyStateVariant = "first-use" | "no-results" | "error";
@@ -65,26 +70,44 @@ const AI_KEYFRAMES =
 function AiLoader({ reduce, size = 16 }: { reduce: boolean; size?: number }) {
   const gid = `${useId().replace(/[^\w-]/g, "")}-ai`;
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 20 20" className="shrink-0">
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="20" y2="20" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#8C59FF" />
-          <stop offset="1" stopColor="#5DB7E1" />
-        </linearGradient>
-      </defs>
-      {!reduce && <style>{AI_KEYFRAMES}</style>}
-      <g fill="currentColor" className="opacity-[0.12] dark:opacity-10">
-        {AI_DOTS.flatMap((y) => AI_DOTS.map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.5} />))}
-      </g>
-      {AI_GROUPS.map((g, i) => (
-        <g key={i} fill={`url(#${gid})`} opacity={i ? 0 : 1} style={reduce ? undefined : { animation: `ai-loader-${i} 0.8s linear infinite` }}>
-          {g.map(([r, c]) => (
-            <circle key={`${r}-${c}`} cx={AI_DOTS[c]} cy={AI_DOTS[r]} r={1.5} />
-          ))}
+    <>
+      {!reduce && <style href="ai-loader" precedence="default">{AI_KEYFRAMES}</style>}
+      <svg aria-hidden width={size} height={size} viewBox="0 0 20 20" className="shrink-0">
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#8C59FF" />
+            <stop offset="1" stopColor="#5DB7E1" />
+          </linearGradient>
+        </defs>
+        <g fill="currentColor" className="opacity-[0.12] dark:opacity-10">
+          {AI_DOTS.flatMap((y) => AI_DOTS.map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.5} />))}
         </g>
-      ))}
-      <circle cx={10} cy={10} r={1.5} fill={`url(#${gid})`} />
-    </svg>
+        {AI_GROUPS.map((g, i) => (
+          <g key={i} fill={`url(#${gid})`} opacity={i ? 0 : 1} style={reduce ? undefined : { animation: `ai-loader-${i} 0.8s linear infinite` }}>
+            {g.map(([r, c]) => (
+              <circle key={`${r}-${c}`} cx={AI_DOTS[c]} cy={AI_DOTS[r]} r={1.5} />
+            ))}
+          </g>
+        ))}
+        <circle cx={10} cy={10} r={1.5} fill={`url(#${gid})`} />
+      </svg>
+    </>
+  );
+}
+
+/** What a button says. On its way out it stands in the middle and no longer counts for the width. */
+function Face({ reduce, children }: { reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } }}
+      exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+      className="inline-flex items-center gap-1.5 [&[inert]]:absolute"
+    >
+      {children}
+    </motion.span>
   );
 }
 
@@ -96,21 +119,53 @@ function ActionButton({ action, kind, size, reduce }: { action: EmptyStateAction
   const box = `relative isolate inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity aria-busy:cursor-progress [&_svg]:size-4 ${
     size === "sm" ? "h-8 px-3 text-[13px] leading-[18px]" : "h-9 px-3.5 text-[14px] leading-5"
   } ${look} ${focusRing}`;
+  // Other words take turns with the old ones, and the button eases until they fit.
+  const turn = `${action.label.replace(/\d+/g, "#")}${!!action.loading}`;
+  const button = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
+  const easing = useRef<Animation[]>([]);
+  const wide = useRef(0);
+  useLayoutEffect(() => {
+    const el = button.current!;
+    // With its fractions: half a pixel decides whether both buttons fit in one line.
+    const width = () => parseFloat(getComputedStyle(el).width);
+    const from = easing.current.some((a) => a.playState === "running") ? width() : wide.current;
+    for (const a of easing.current) a.cancel();
+    const to = (wide.current = width());
+    if (!from || !to || from === to || reduce) return;
+    const row = el.parentElement!;
+    const both = [...row.children] as HTMLElement[];
+    const places = () => ({ tall: row.offsetHeight, at: both.map((b) => [row.offsetLeft + b.offsetLeft, b.offsetTop]) });
+    const run = (on: HTMLElement, frames: PropertyIndexedKeyframes) => on.animate(frames, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    const next = places();
+    const widths = [`${from}px`, `${to}px`];
+    easing.current = [run(el, { width: widths })];
+    const was = places();
+    if (was.tall === next.tall) return;
+    // The new words need a line more or less. The buttons take their new lines at once, the height eases there, what keeps
+    // its line glides, and the other one fades in.
+    easing.current[0].cancel();
+    easing.current = both.map((b, i) =>
+      run(b, was.at[i][1] === next.at[i][1] ? { translate: [`${was.at[i][0] - next.at[i][0]}px`, "0px"] } : { opacity: [0, 0, 1] }),
+    );
+    easing.current.push(run(el, { width: widths, marginRight: [`${to - from}px`, "0px"] }), run(row, { height: [`${was.tall}px`, `${next.tall}px`] }));
+  }, [turn, reduce]);
   const body = (
-    <>
-      {action.loading ? <AiLoader reduce={reduce} /> : action.icon}
-      {action.label}
-    </>
+    <AnimatePresence initial={false}>
+      <Face key={turn} reduce={reduce}>
+        {action.loading ? <AiLoader reduce={reduce} /> : action.icon}
+        {action.label}
+      </Face>
+    </AnimatePresence>
   );
-  const tap = reduce || action.loading ? undefined : { scale: 0.97 };
+  const tap = { scale: reduce || action.loading ? 1 : 0.97 };
   if (action.href)
     return (
-      <motion.a href={action.href} whileTap={tap} onClick={action.onClick} aria-busy={action.loading || undefined} className={box}>
+      <motion.a ref={button} href={action.href} whileTap={tap} onClick={action.loading ? (e) => e.preventDefault() : action.onClick} aria-busy={action.loading || undefined} className={box}>
         {body}
       </motion.a>
     );
   return (
-    <motion.button type="button" whileTap={tap} onClick={() => !action.loading && action.onClick?.()} aria-busy={action.loading || undefined} className={box}>
+    <motion.button ref={button} type="button" whileTap={tap} onClick={() => !action.loading && action.onClick?.()} aria-busy={action.loading || undefined} className={box}>
       {body}
     </motion.button>
   );
@@ -131,13 +186,14 @@ export function EmptyState({
   className = "",
 }: EmptyStateProps) {
   const reduce = useReduce();
+  const calm = useCalm();
   const center = align === "center";
   const error = variant === "error";
   const rise = (i: number) =>
     reduce
       ? // Same end values as the full motion: reduced motion is only known after hydration, so it can switch mid-entrance.
-        { initial: { opacity: 0 }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, transition: { duration: 0.15 } }
-      : { initial: { opacity: 0, y: 8, filter: "blur(4px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, transition: { duration: 0.42, ease, delay: i * 0.06 } };
+        { initial: { opacity: 0 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.15 } }
+      : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: calm ? { duration: 0.15, y: { duration: 0 } } : { duration: 0.42, ease, delay: i * 0.06 } };
 
   return (
     <div
@@ -148,8 +204,9 @@ export function EmptyState({
         {meta && (
           <motion.span
             key={`meta-${variant}`}
-            {...rise(0)}
-            exit={{ opacity: 0 }}
+            // The old one leaves first.
+            {...rise(1.5)}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
             className={`mb-1.5 inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium leading-4 tabular-nums ${
               error ? "bg-danger-soft text-danger-text" : "bg-muted text-fg-muted"
             }`}
@@ -167,7 +224,7 @@ export function EmptyState({
         </motion.p>
       )}
       {(primaryAction || secondaryAction) && (
-        <motion.div {...rise(3)} className={`flex flex-wrap items-center gap-2 ${size === "sm" ? "pt-2.5" : "pt-3.5"} ${center ? "justify-center" : ""}`}>
+        <motion.div {...rise(3)} className={`relative flex flex-wrap content-start items-center gap-2 ${size === "sm" ? "pt-2.5" : "pt-3.5"} ${center ? "justify-center" : ""}`}>
           {primaryAction && <ActionButton action={primaryAction} kind="primary" size={size} reduce={reduce} />}
           {secondaryAction && <ActionButton action={secondaryAction} kind="secondary" size={size} reduce={reduce} />}
         </motion.div>

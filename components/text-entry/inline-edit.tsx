@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore, type HTMLAttributes, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type HTMLAttributes, type KeyboardEvent, type Ref } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { CircleAlert, LoaderCircle, Pencil } from "lucide-react";
 
@@ -11,6 +11,22 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/** The value as it stands in the row. On a phone a mail address that has to break does so behind its @. */
+function Words({ text }: { text: string }) {
+  const at = text.indexOf("@") + 1;
+  if (!at) return text;
+  return (
+    <>
+      <span className="max-sm:hidden">{text}</span>
+      <span className="hidden max-sm:inline">
+        {text.slice(0, at)}
+        <wbr />
+        {text.slice(at)}
+      </span>
+    </>
+  );
 }
 
 export type InlineEditVariant = "title" | "field";
@@ -189,6 +205,27 @@ export function InlineEdit({
     }
   }, [editing]);
 
+  // On a phone the text can take two lines and the input takes one: what stands below follows from one to the other, also when the value changes from outside.
+  const row = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  useEffect(() => {
+    const el = row.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = row.current!;
+    const from = tall.current;
+    easing.current?.cancel();
+    const to = el.offsetHeight;
+    // Cut at the lower edge only, the field keeps its ring.
+    if (from && to && from !== to && !reduce)
+      easing.current = el.animate({ height: [`${from}px`, `${to}px`], clipPath: ["inset(-4px -12px 0)", "inset(-4px -12px 0)"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+  }, [editing, current, reduce]);
+
   // "Saved" shows for a moment, then the pencil hint comes back.
   useEffect(() => {
     if (status !== "saved") return;
@@ -201,7 +238,8 @@ export function InlineEdit({
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter") {
       e.preventDefault();
-      commit(draft, true);
+      // The Enter that opened the field may still be down.
+      if (!e.repeat) commit(draft, true);
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -222,23 +260,27 @@ export function InlineEdit({
   return (
     <div className={`${variant === "field" ? "flex items-start gap-3" : "flex flex-col"} min-w-0 ${className}`}>
       {variant === "field" && label && (
-        <span id={`${uid}-label`} className="w-[112px] shrink-0 truncate pt-1.5 text-[13px] leading-5 text-fg-muted">
+        <span id={`${uid}-label`} title={label} className="w-[112px] shrink-0 truncate max-sm:line-clamp-2 max-sm:whitespace-normal pt-1.5 text-[13px] leading-5 text-fg-muted max-[350px]:w-[92px]">
           {label}
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <div className="relative flex min-w-0">
-          {editing ? (
-            <>
+        <div ref={row} className="relative flex min-w-0">
+          <AnimatePresence initial={false}>
+            {editing && (
               <motion.span
                 aria-hidden
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.12 }}
                 className={`pointer-events-none absolute inset-y-0 -left-2 -right-2 bg-surface ${s.radius} ${
                   error ? "shadow-[0_0_0_1px_var(--danger)]" : "shadow-[var(--shadow-control)]"
                 }`}
               />
+            )}
+          </AnimatePresence>
+          {editing ? (
               <input
                 ref={input}
                 type={type}
@@ -255,34 +297,36 @@ export function InlineEdit({
                 }}
                 onKeyDown={onKeyDown}
                 onBlur={onBlur}
-                className={`relative min-w-0 flex-1 bg-transparent text-fg placeholder:text-fg-subtle ${s.box} ${s.radius} ${s.text} outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
+                className={`relative w-full min-w-0 flex-1 bg-transparent text-fg placeholder:text-fg-subtle ${s.box} ${s.radius} ${s.text} outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
                   error ? "focus-visible:ring-[var(--danger)]" : "focus-visible:ring-[var(--select)]"
                 }`}
               />
-            </>
           ) : (
             <button
               ref={button}
               type="button"
               disabled={disabled}
               onClick={() => begin()}
+              onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
               aria-label={`${name}: ${empty ? "empty" : current}. Edit`}
-              className={`group/ie flex min-w-0 flex-1 items-center gap-2 text-left transition-colors ${s.box} ${s.radius} ${s.text} ${
+              className={`group/ie relative flex min-w-0 flex-1 items-center gap-2 text-left transition-colors max-sm:h-auto max-sm:py-1.5 ${s.box} ${s.radius} ${s.text} ${
                 disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]"
               } ${focusRing}`}
             >
-              <span className={`min-w-0 flex-1 truncate ${empty ? "text-fg-subtle" : "text-fg"}`}>{empty ? placeholder : current}</span>
+              {/* On a phone a long value takes a second line. */}
+              <span title={current || undefined} className={`min-w-0 flex-1 truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:text-pretty max-sm:[overflow-wrap:anywhere] ${empty ? "text-fg-subtle" : "text-fg"}`}>{empty ? placeholder : <Words text={current} />}</span>
               <span aria-hidden className="flex shrink-0 items-center">
-                <AnimatePresence mode="popLayout" initial={false}>
+                {/* The text is back with "Saving" on it, which fades in. The pencil was there before. */}
+                <AnimatePresence mode="popLayout" initial={status !== "idle"}>
                   {status === "saving" ? (
                     <motion.span key="saving" initial={pop} animate={{ opacity: 1, scale: 1 }} exit={pop} transition={spring} className="flex items-center gap-1.5 text-[12px] font-normal leading-4 tracking-normal text-fg-muted">
                       <LoaderCircle size={16} strokeWidth={1.75} className="motion-safe:animate-spin" />
-                      Saving
+                      <span className="max-sm:hidden">Saving</span>
                     </motion.span>
                   ) : status === "saved" ? (
                     <motion.span key="saved" initial={pop} animate={{ opacity: 1, scale: 1 }} exit={pop} transition={spring} className="flex items-center gap-1 text-[12px] font-normal leading-4 tracking-normal text-success-text">
                       <SavedMark instant={reduce} />
-                      Saved
+                      <span className="max-sm:hidden">Saved</span>
                     </motion.span>
                   ) : disabled ? null : (
                     <motion.span
@@ -309,14 +353,16 @@ export function InlineEdit({
               key="error"
               id={msgId}
               role="alert"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              initial={reduce ? { gridTemplateRows: "1fr", opacity: 0 } : { opacity: 0, gridTemplateRows: "0fr" }}
+              animate={{ opacity: 1, gridTemplateRows: "1fr" }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, gridTemplateRows: "0fr" }}
               transition={spring}
-              className="flex items-start gap-1.5 overflow-hidden text-[12px] leading-4 text-danger-text"
+              className="grid grid-cols-[minmax(0,1fr)] overflow-hidden text-[12px] leading-4 text-danger-text"
             >
-              <CircleAlert aria-hidden size={16} strokeWidth={1.5} className="mt-2 shrink-0" />
-              <span className="pt-2">{error}</span>
+              <span className="min-h-0 self-start flex items-start gap-1.5">
+                <CircleAlert aria-hidden size={16} strokeWidth={1.5} className="mt-2 shrink-0 max-[350px]:hidden" />
+                <span className="min-w-0 pt-2 [overflow-wrap:anywhere]">{error}</span>
+              </span>
             </motion.p>
           )}
         </AnimatePresence>

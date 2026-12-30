@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { CircleAlert } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -48,7 +48,66 @@ export interface RadioGroupProps {
 }
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
+
+/** One wording of the error. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, children }: { reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } }}
+      exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+      className="flex min-w-0 items-center gap-1.5 self-start pt-2 [&[inert]]:absolute [&[inert]]:inset-x-0"
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The error under the options. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, reduce }: { id: string; words: ReactNode; reduce: boolean }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    let to = 0;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part.offsetHeight;
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [words, reduce]);
+  return (
+    <p ref={box} id={id} className="relative grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5 text-danger-text">
+      <AnimatePresence initial={false}>
+        {/* A number inside the words changes where it stands. */}
+        <Words key={typeof words === "string" ? words.replace(/\d+/g, "#") : ""} reduce={reduce}>
+          <CircleAlert size={16} strokeWidth={1.5} className="shrink-0" />
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
 
 export function RadioGroup({
   options,
@@ -158,9 +217,9 @@ export function RadioGroup({
               disabled={off}
               onClick={() => select(i)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`group flex text-left disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`group flex text-left transition-[background-color,box-shadow,opacity] duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
                 cards
-                  ? `items-center gap-3 rounded-[16px] transition-[background-color,box-shadow] duration-150 ${md ? "p-4" : "p-3"} ${orientation === "horizontal" ? "min-w-0 flex-1" : "w-full"} ${
+                  ? `items-center gap-3 rounded-[16px] ${md ? "p-4" : "p-3"} ${orientation === "horizontal" ? "min-w-0 flex-1" : "w-full"} ${
                       on ? "bg-select-soft shadow-[inset_0_0_0_1px_var(--select)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--border)] enabled:hover:bg-subtle"
                     } ${FOCUS}`
                   : "items-start gap-2 outline-none"
@@ -225,16 +284,15 @@ export function RadioGroup({
         {error && (
           <motion.div
             key="error"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="-mt-3 overflow-hidden"
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="-mt-3 grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            <p id={`${id}-error`} className="flex items-center gap-1.5 pt-2 text-[13px] leading-5 text-danger-text">
-              <CircleAlert size={16} strokeWidth={1.5} className="shrink-0" />
-              {error}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={`${id}-error`} words={error} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

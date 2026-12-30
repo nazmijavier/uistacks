@@ -56,6 +56,9 @@ const PAD = 6; // left padding of a top-level row
 const spring = { type: "spring", stiffness: 520, damping: 40 } as const;
 const ease = [0.22, 1, 0.36, 1] as const;
 
+/** The open and the closed folder stay in one cell: one leaves before the other comes. */
+const turns = (on: boolean, reduce: boolean) => `col-start-1 row-start-1 ${reduce ? "" : "transition-opacity"} ${on ? "delay-75 duration-150" : "opacity-0 duration-75"}`;
+
 const TONES: Record<TreeBadgeTone, string> = {
   neutral: "bg-muted text-fg-muted",
   select: "bg-select-soft text-select-text",
@@ -247,7 +250,7 @@ export function TreeView({
             style={{ paddingLeft: x }}
             className={`relative flex h-8 cursor-default select-none items-center gap-1.5 rounded-[10px] pr-1.5 text-[14px] leading-5 transition-colors ${
               on ? "text-fg" : "text-fg hover:bg-fg/[0.04]"
-            } ${node.disabled ? "opacity-50" : ""}`}
+            } ${node.disabled ? "z-[1] opacity-50" : ""}`}
           >
             {on && (
               <motion.span
@@ -266,7 +269,7 @@ export function TreeView({
                 e.stopPropagation();
                 toggle(node);
               }}
-              className={`relative flex size-5 shrink-0 items-center justify-center ${on ? "" : "text-fg-subtle"}`}
+              className={`relative z-[1] flex size-5 shrink-0 items-center justify-center ${on ? "" : "text-fg-subtle"}`}
             >
               {folder && (
                 <motion.span initial={false} animate={{ rotate: isOpen ? 90 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex">
@@ -275,14 +278,22 @@ export function TreeView({
               )}
             </span>
             {(node.icon || icons) && (
-              <span aria-hidden className={`relative flex size-5 shrink-0 items-center justify-center [&_svg]:size-5 ${on ? "" : "text-fg-muted"}`}>
-                {node.icon ?? (folder ? isOpen ? <FolderOpen strokeWidth={1.5} /> : <Folder strokeWidth={1.5} /> : <File strokeWidth={1.5} />)}
+              <span aria-hidden className={`relative z-[1] flex size-5 shrink-0 items-center justify-center [&_svg]:size-5 ${on ? "" : "text-fg-muted"}`}>
+                {node.icon ??
+                  (folder ? (
+                    <span className="grid">
+                      <FolderOpen strokeWidth={1.5} className={turns(isOpen, reduce)} />
+                      <Folder strokeWidth={1.5} className={turns(!isOpen, reduce)} />
+                    </span>
+                  ) : (
+                    <File strokeWidth={1.5} />
+                  ))}
               </span>
             )}
-            <span className={`relative min-w-0 flex-1 truncate pl-0.5 ${on ? "font-medium" : ""}`}>{node.label}</span>
+            <span className={`relative z-[1] min-w-0 flex-1 truncate pl-0.5 ${on ? "font-medium" : ""}`}>{node.label}</span>
             {node.badge && (
               <span
-                className={`relative inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[12px] font-medium leading-4 tabular-nums ${TONES[node.badgeTone ?? "neutral"]}`}
+                className={`relative z-[1] inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[12px] font-medium leading-4 tabular-nums ${TONES[node.badgeTone ?? "neutral"]}`}
               >
                 {node.badgeLabel ? (
                   <>
@@ -301,19 +312,23 @@ export function TreeView({
           {folder && (
             <AnimatePresence initial={false}>
               {isOpen && (
-                <motion.ul
+                <motion.div
                   key="group"
-                  role="group"
                   // Clips only while it opens or closes, so the pill and focus rings are never cut at rest.
-                  initial={{ height: reduce ? "auto" : 0, opacity: 0, overflow: "hidden" }}
-                  animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
-                  exit={{ height: reduce ? "auto" : 0, opacity: 0, overflow: "hidden" }}
-                  transition={reduce ? { duration: 0.12 } : { height: { duration: 0.26, ease }, opacity: { duration: 0.18 } }}
-                  className="relative flex flex-col gap-px pt-px"
+                  // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+                  initial={{ gridTemplateRows: reduce ? "1fr" : "0fr", opacity: 0, overflow: "hidden" }}
+                  animate={{ gridTemplateRows: "1fr", opacity: 1, transitionEnd: { overflow: "visible" } }}
+                  exit={{ gridTemplateRows: reduce ? "1fr" : "0fr", opacity: 0, overflow: "hidden" }}
+                  transition={reduce ? { duration: 0.12 } : { gridTemplateRows: { duration: 0.26, ease }, opacity: { duration: 0.18 } }}
+                  className="relative grid grid-cols-[minmax(0,1fr)]"
                 >
-                  {guides && <span aria-hidden className="pointer-events-none absolute bottom-1 top-0 w-px bg-border" style={{ left: x + 9.5 }} />}
-                  {level(node.children ?? [], depth + 1)}
-                </motion.ul>
+                  <div className="min-h-0 self-start">
+                    <ul role="group" className="flex flex-col gap-px pt-px">
+                      {guides && <span aria-hidden className="pointer-events-none absolute bottom-1 top-0 w-px bg-border" style={{ left: x + 9.5 }} />}
+                      {level(node.children ?? [], depth + 1)}
+                    </ul>
+                  </div>
+                </motion.div>
               )}
             </AnimatePresence>
           )}
@@ -322,7 +337,7 @@ export function TreeView({
     });
 
   return (
-    <ul role="tree" aria-label={ariaLabel} aria-labelledby={ariaLabelledby} onKeyDown={onKeyDown} className={`flex flex-col gap-px ${className}`}>
+    <ul role="tree" aria-label={ariaLabel} aria-labelledby={ariaLabelledby} onKeyDown={onKeyDown} className={`isolate flex flex-col gap-px ${className}`}>
       {level(items, 0)}
     </ul>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore, type KeyboardEvent, type Ref, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Clock, LoaderCircle, Search, X } from "lucide-react";
 
@@ -11,6 +11,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 /** Apple keyboards show ⌘; others show Ctrl. The server renders ⌘ and the client corrects it after hydration. */
 function useIsMac() {
@@ -42,8 +84,10 @@ export interface SearchInputProps {
   recent?: string[];
   defaultRecent?: string[];
   onRecentChange?: (recent: string[]) => void;
-  /** How many searches Recent keeps (5). */
+  /** How many searches Recent keeps (5). 0 turns Recent off: the field is then a plain search box for screen readers. */
   maxRecent?: number;
+  /** With Recent off: the id of the results this search filters. */
+  controls?: string;
   /** Swaps the search glyph for a spinner while results load. */
   loading?: boolean;
   /** The letter that focuses the field with ⌘ or Ctrl (k). False turns the shortcut and its keycap off. */
@@ -92,6 +136,7 @@ export function SearchInput({
   defaultRecent = [],
   onRecentChange,
   maxRecent = 5,
+  controls,
   loading = false,
   shortcut = "k",
   placeholder = "Search",
@@ -108,6 +153,8 @@ export function SearchInput({
   const inputId = id ?? `${uid}-input`;
   const listId = `${uid}-list`;
   const reduce = useReduce();
+  const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const mac = useIsMac();
   const s = SIZES[size];
   const input = useRef<HTMLInputElement>(null);
@@ -223,14 +270,14 @@ export function SearchInput({
   const keyName = shortcut ? shortcut.toUpperCase() : "";
 
   return (
-    <div role="search" className={`relative w-full ${className}`}>
+    <div ref={root} role="search" className={`relative w-full ${className}`}>
       <div
         onMouseDown={(e) => {
           if (disabled || e.target === input.current || (e.target as HTMLElement).closest("button")) return;
           e.preventDefault();
           input.current?.focus();
         }}
-        className={`flex items-center bg-surface shadow-[var(--shadow-control)] transition-[background-color,box-shadow] duration-150 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[var(--select)] has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-[var(--bg)] ${s.field} ${
+        className={`flex items-center bg-surface shadow-[var(--shadow-control)] transition-[background-color,box-shadow,opacity] duration-150 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[var(--select)] has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-[var(--bg)] ${s.field} ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:not-focus-within:bg-subtle"
         }`}
       >
@@ -252,14 +299,14 @@ export function SearchInput({
           id={inputId}
           name={name}
           type="text"
-          role="combobox"
+          role={maxRecent > 0 ? "combobox" : "searchbox"}
           enterKeyHint="search"
           autoComplete="off"
           spellCheck={false}
           aria-label={ariaLabel}
-          aria-autocomplete="list"
-          aria-expanded={showList}
-          aria-controls={listId}
+          aria-autocomplete={maxRecent > 0 ? "list" : undefined}
+          aria-expanded={maxRecent > 0 ? showList : undefined}
+          aria-controls={maxRecent > 0 ? listId : controls}
           aria-activedescendant={showList && hot >= 0 ? `${uid}-option-${hot}` : undefined}
           aria-keyshortcuts={shortcut ? `${mac ? "Meta" : "Control"}+${keyName}` : undefined}
           aria-busy={loading || undefined}
@@ -281,7 +328,7 @@ export function SearchInput({
           }}
           onClick={() => setOpenRaw(true)}
           onKeyDown={onKeyDown}
-          className={`h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${s.text}`}
+          className={`h-full w-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${s.text}`}
         />
         <AnimatePresence initial={false} mode="popLayout">
           {query && !disabled ? (
@@ -291,8 +338,8 @@ export function SearchInput({
               tabIndex={-1}
               aria-label="Clear search"
               initial={pop}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={pop}
+              animate={{ opacity: 1, scale: 1, pointerEvents: "auto" }}
+              exit={{ ...pop, pointerEvents: "none" }}
               transition={spring}
               onMouseDown={(e) => e.preventDefault()}
               onClick={clear}
@@ -321,12 +368,12 @@ export function SearchInput({
         {showList && (
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
+            animate={{ opacity: 1, scale: 1, y: 0, pointerEvents: "auto" }}
+            exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: -4, pointerEvents: "none", transition: { duration: 0.12 } }}
             transition={spring}
             // keeps focus in the field while the pointer picks a search
             onMouseDown={(e) => e.preventDefault()}
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-30 origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
+            className="absolute inset-x-0 top-[calc(100%+6px)] z-30 origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] dark:bg-raised"
           >
             <div id={`${uid}-heading`} className="px-2.5 pb-1 pt-1.5 text-xs font-medium leading-4 text-fg-subtle">
               {recentLabel}
@@ -341,8 +388,9 @@ export function SearchInput({
                     aria-selected={i === hot}
                     layout={reduce ? false : "position"}
                     initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={reduce ? { opacity: 0 } : { opacity: 0, x: -8, transition: { duration: 0.14 } }}
+                    // "inherit", not "auto": the rows of a closing list stay shut with it.
+                    animate={{ opacity: 1, pointerEvents: "inherit" }}
+                    exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, x: -8, pointerEvents: "none", transition: { duration: 0.14 } }}
                     transition={spring}
                     onPointerMove={() => i !== hot && setActive(i)}
                     onClick={() => submit(r)}

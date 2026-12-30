@@ -196,7 +196,7 @@ export function CodeBlock({
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setHeight(el.offsetHeight));
+    const ro = new ResizeObserver(() => el.offsetWidth && setHeight(el.offsetHeight));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);

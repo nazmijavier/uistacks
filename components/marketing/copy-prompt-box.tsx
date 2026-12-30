@@ -95,7 +95,7 @@ export function CopyPromptBox({
               <li
                 key={keyAt(assistants.map((x) => x.name), i)}
                 title={a.name}
-                className={`grid size-6 place-items-center rounded-full @sm:size-7 bg-surface shadow-[0_0_0_2px_var(--subtle),var(--shadow-hairline)] dark:bg-raised dark:shadow-[0_0_0_2px_var(--surface),var(--shadow-hairline)] ${i ? "-ml-1 @sm:-ml-1.5" : ""}`}
+                className="grid size-6 place-items-center"
               >
                 {a.icon}
                 <span className="sr-only">{a.name}</span>

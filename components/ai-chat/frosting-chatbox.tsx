@@ -4,7 +4,9 @@ import {
   type CSSProperties,
   type ComponentProps,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
+  type ReactNode,
   type RefObject,
   cloneElement,
   useEffect,
@@ -272,6 +274,31 @@ function VoiceMeter({ active, levelRef }: { active: boolean; levelRef: RefObject
   );
 }
 
+// Eases to the height of what is in it, so a row that comes or goes moves the rest along instead of pushing it away.
+function Grow({ children }: { children: ReactNode }) {
+  const inside = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const el = inside.current;
+    if (!el) return;
+    // A width of 0 only means that the chatbox is hidden, so the last height stays.
+    const look = new ResizeObserver(([e]) => e.contentRect.width && setHeight(e.contentRect.height));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  return (
+    // The 4px around it are for the focus rings.
+    <div
+      className="[clip-path:inset(-4px)] motion-safe:transition-[height] motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.4,0,0.1,1)]"
+      style={{ height }}
+    >
+      <div ref={inside} className="flow-root">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function FrostingChatbox({
   placeholder = "Ask Stacks anything…",
   models = ["Auto", "Fast", "Thinking"],
@@ -284,12 +311,28 @@ export function FrostingChatbox({
   const picker = useRef<HTMLInputElement>(null);
   const flakes = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  // A file that was taken away (or sent) stays until it has faded.
+  const [chips, setChips] = useState<{ id: number; file: File; gone?: boolean }[]>([]);
+  const files = chips.filter((chip) => !chip.gone).map((chip) => chip.file);
+  const nextId = useRef(0);
+  const removed = useRef(-Infinity);
+  const row = useRef<HTMLDivElement>(null);
+  const places = useRef<[Element, DOMRect][]>([]);
+  // A file has left: what stood after it moves up smoothly, also from the second line to the first.
+  useLayoutEffect(() => {
+    for (const [el, old] of places.current) {
+      const now = el.getBoundingClientRect();
+      if (now.width) el.animate({ transform: [`translate(${old.x - now.x}px, ${old.y - now.y}px)`, "none"] }, { duration: 240, easing: "cubic-bezier(0.4,0,0.1,1)" });
+    }
+    places.current = [];
+  }, [chips]);
   const [selected, setSelected] = useState("");
   const [listening, setListening] = useState(false);
   const voice = useRef<AbortController | null>(null);
   const level = useRef(0);
   const [error, setError] = useState("");
+  const [lastError, setLastError] = useState("");
+  if (error && error !== lastError) setLastError(error);
   const model = models.includes(selected) ? selected : (models[0] ?? "Auto");
   const melted = !!text || !!files.length || listening;
   const ready = !listening && (!!text.trim() || files.length > 0);
@@ -320,10 +363,16 @@ export function FrostingChatbox({
     }
   }
 
+  function drop(id: number) {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    places.current = calm ? [] : Array.from(row.current?.children ?? [], (el) => [el, el.getBoundingClientRect()]);
+    setChips((list) => list.filter((chip) => chip.id !== id));
+  }
+
   function send() {
     if (!ready) return;
     onSubmit(text.trim(), model, files);
-    setFiles([]);
+    setChips((list) => list.map((chip) => ({ ...chip, gone: true })));
     setText("");
     setError("");
     input.current?.focus();
@@ -355,43 +404,54 @@ export function FrostingChatbox({
           <Ice lower melted={melted} paused={paused} />
         </div>
       </div>
-      {files.length > 0 && (
-        <div className="relative mb-2 flex flex-wrap gap-1.5">
-          {files.map((file, i) => (
-            <button
-              type="button"
-              key={i}
-              aria-label={`Remove ${file.name}`}
-              className={`flex max-w-full items-center gap-1.5 rounded-xl bg-subtle px-2.5 py-2 text-[13px] ${ring}`}
-              onClick={() => {
-                setFiles(files.filter((_, index) => index !== i));
-                input.current?.focus();
-              }}
-            >
-              <File size={15} aria-hidden />
-              <span className="truncate">{file.name}</span>
-              <X size={14} aria-hidden />
-            </button>
-          ))}
-        </div>
-      )}
-      <textarea
-        ref={input}
-        aria-label="Message"
-        rows={2}
-        value={text}
-        placeholder={placeholder}
-        onChange={(event) => {
-          setText(event.target.value);
-          setError("");
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
-          event.preventDefault();
-          if (!event.repeat) send();
-        }}
-        className="relative block max-h-44 min-h-[74px] w-full resize-none rounded-xl bg-transparent px-1.5 py-1 text-[16px] leading-6 outline-none [field-sizing:content] placeholder:text-fg-subtle sm:text-[15px]"
-      />
+      <Grow>
+        {chips.length > 0 && (
+          <div ref={row} className={`mb-2 flex flex-wrap gap-1.5 ${files.length ? "" : "absolute inset-x-3"}`}>
+            {chips.map(({ id, file, gone }) => (
+              <button
+                type="button"
+                key={id}
+                inert={gone}
+                aria-label={`Remove ${file.name}`}
+                className={`flex max-w-full items-center gap-1.5 rounded-xl bg-subtle px-2.5 py-2 text-[13px] motion-reduce:[transition-delay:0s] motion-reduce:[transition-duration:1ms] ${
+                  gone ? "opacity-0 [transition:opacity_0.1s]" : "[transition:opacity_0.16s_0.08s] starting:opacity-0"
+                } ${ring}`}
+                onTransitionEnd={() => gone && drop(id)}
+                onClick={(e) => {
+                  // The second half of a double press is not for the file that has just moved here.
+                  if (e.detail && e.timeStamp - removed.current < 500) return;
+                  removed.current = e.timeStamp;
+                  setChips((list) => list.map((chip) => (chip.id === id ? { ...chip, gone: true } : chip)));
+                  input.current?.focus();
+                }}
+              >
+                <File size={15} aria-hidden />
+                <span className="truncate">{file.name}</span>
+                <X size={14} aria-hidden />
+              </button>
+            ))}
+          </div>
+        )}
+      </Grow>
+      <Grow>
+        <textarea
+          ref={input}
+          aria-label="Message"
+          rows={2}
+          value={text}
+          placeholder={placeholder}
+          onChange={(event) => {
+            setText(event.target.value);
+            setError("");
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            if (!event.repeat) send();
+          }}
+          className="relative block max-h-44 min-h-[74px] w-full resize-none rounded-xl bg-transparent px-1.5 py-1 text-[16px] leading-6 outline-none [field-sizing:content] placeholder:text-fg-subtle sm:text-[15px]"
+        />
+      </Grow>
       <div className="relative mt-2.5 flex items-center gap-1.5">
         <input
           ref={picker}
@@ -399,8 +459,8 @@ export function FrostingChatbox({
           multiple
           hidden
           onChange={(e) => {
-            const added = Array.from(e.currentTarget.files ?? []);
-            setFiles((prev) => [...prev, ...added]);
+            const added = Array.from(e.currentTarget.files ?? [], (file) => ({ id: nextId.current++, file }));
+            setChips((prev) => [...prev, ...added]);
             e.currentTarget.value = "";
             input.current?.focus();
           }}
@@ -423,7 +483,7 @@ export function FrostingChatbox({
                   aria-label="Model"
                   value={model}
                   onChange={(e) => setSelected(e.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 dark:[color-scheme:dark]"
                 >
                   {models.map((name) => (
                     <option key={name}>{name}</option>
@@ -483,11 +543,17 @@ export function FrostingChatbox({
           />
         ))}
       </div>
-      {error && (
-        <p role="alert" className="mt-2 text-[13px] text-danger">
-          {error}
-        </p>
-      )}
+      <Grow>
+        {error ? (
+          <p key="now" role="alert" className="mt-2 text-[13px] text-danger-text motion-safe:[transition:opacity_0.16s_0.08s] starting:opacity-0">
+            {error}
+          </p>
+        ) : (
+          <p key="last" aria-hidden className="absolute inset-x-3 mt-2 text-[13px] text-danger-text opacity-0 motion-safe:[transition:opacity_0.1s] starting:opacity-100">
+            {lastError}
+          </p>
+        )}
+      </Grow>
     </div>
   );
 }
@@ -623,7 +689,7 @@ export function FrostSelect({ className = "", children, ...props }: Omit<Compone
     <span className="relative block w-full rounded-[14px]">
       <select
         {...props}
-        className={`peer block h-11 w-full cursor-pointer appearance-none rounded-[inherit] bg-subtle ps-3.5 pe-10 text-base text-fg shadow-[inset_0_0_0_1px_var(--edge)] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${ring} ${className}`}
+        className={`peer block h-11 w-full cursor-pointer appearance-none dark:[color-scheme:dark] rounded-[inherit] bg-subtle ps-3.5 pe-10 text-base text-fg shadow-[inset_0_0_0_1px_var(--edge)] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm ${ring} ${className}`}
       >
         {children}
       </select>
@@ -728,6 +794,10 @@ export function FrostSlider({
   value,
   defaultValue,
   onChange,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
   style,
   ...props
 }: Omit<ComponentProps<"input">, "type" | "children" | "min" | "max"> & { min?: number; max?: number }) {
@@ -735,6 +805,20 @@ export function FrostSlider({
   const [inner, setInner] = useState(Number(defaultValue ?? min + (max - min) / 2));
   const current = value === undefined ? inner : Number(value);
   const fill = `${(Math.min(Math.max(current - min, 0), max - min) / (max - min || 1)) * 100}%`;
+  // A finger waits until it goes sideways or lifts, so one that only scrolls the page changes nothing.
+  const finger = useRef<{ x: number; y: number; waits: boolean; was: string; to: string } | null>(null);
+  const end = (event: ReactPointerEvent<HTMLInputElement>) => {
+    const held = finger.current;
+    finger.current = null;
+    if (!held) return;
+    // A tap counts when the finger lifts. When the system takes a drag away, the old value comes back.
+    const tapped = held.waits && event.type === "pointerup" && Math.abs(event.clientY - held.y) < 10;
+    const to = tapped ? held.to : !held.waits && event.type === "pointercancel" ? held.was : event.currentTarget.value;
+    if (to === event.currentTarget.value) return;
+    // Set past React and told as an event, so `onChange` gets a real one.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(event.currentTarget, to);
+    event.currentTarget.dispatchEvent(new Event("input", { bubbles: true }));
+  };
   return (
     <input
       {...props}
@@ -744,11 +828,35 @@ export function FrostSlider({
       value={value}
       defaultValue={value === undefined ? defaultValue : undefined}
       onChange={(event) => {
+        if (finger.current?.waits) {
+          finger.current.to = event.currentTarget.value;
+          event.currentTarget.value = finger.current.was;
+          return;
+        }
         if (value === undefined) setInner(Number(event.currentTarget.value));
         onChange?.(event);
       }}
+      onPointerDown={(event) => {
+        const { value: was } = event.currentTarget;
+        finger.current = event.pointerType === "touch" ? { x: event.clientX, y: event.clientY, waits: true, was, to: was } : null;
+        onPointerDown?.(event);
+      }}
+      onPointerMove={(event) => {
+        const held = finger.current;
+        const aside = held ? Math.abs(event.clientX - held.x) : 0;
+        if (held && aside > 6 && aside > Math.abs(event.clientY - held.y)) held.waits = false;
+        onPointerMove?.(event);
+      }}
+      onPointerUp={(event) => {
+        end(event);
+        onPointerUp?.(event);
+      }}
+      onPointerCancel={(event) => {
+        end(event);
+        onPointerCancel?.(event);
+      }}
       style={{ ...style, "--fill": fill } as CSSProperties}
-      className={`block h-11 w-full cursor-pointer appearance-none bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-45
+      className={`block h-11 w-full cursor-pointer touch-pan-y appearance-none bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-45
         [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,#47759c_var(--fill),var(--track-strong)_var(--fill))] rtl:[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_left,#47759c_var(--fill),var(--track-strong)_var(--fill))]
         [&::-webkit-slider-thumb]:-mt-[7px] [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_3px_#00000040,0_0_0_1px_#0000000f]
         focus-visible:[&::-webkit-slider-thumb]:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--select)]

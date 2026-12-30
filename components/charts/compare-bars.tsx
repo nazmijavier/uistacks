@@ -188,7 +188,7 @@ export function CompareBars({
               </AnimatePresence>
             </div>
           </div>
-          <div role="radiogroup" aria-label={`${title} period`} className="flex h-8 shrink-0 items-center rounded-full bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] p-0.5 dark:bg-black/25">
+          <div role="radiogroup" aria-label={`${title} period`} className="isolate flex h-8 shrink-0 items-center rounded-full bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] p-0.5 dark:bg-black/25">
             {periods.map((p) => {
               const on = p.id === period.id;
               return (
@@ -207,7 +207,7 @@ export function CompareBars({
                     <motion.span
                       layoutId={`${uid}-period-pill`}
                       transition={reduce ? { duration: 0 } : spring}
-                      className="absolute inset-0 rounded-full bg-surface shadow-[var(--shadow-btn-secondary)] dark:bg-raised"
+                      className="absolute inset-0 -z-10 rounded-full bg-surface shadow-[var(--shadow-btn-secondary)] dark:bg-raised"
                     />
                   )}
                   <span className="relative">{p.label}</span>

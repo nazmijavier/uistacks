@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Eye, EyeOff, Lock, Minus } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -42,6 +42,9 @@ export interface PasswordInputProps extends Omit<ComponentProps<"input">, "type"
 }
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 
 const COMMON = ["password", "123456", "12345678", "qwerty", "letmein", "welcome", "iloveyou", "admin", "monkey", "dragon", "abc123", "111111", "football", "baseball", "sunshine", "princess"];
 
@@ -83,6 +86,64 @@ function Check({ reduce }: { reduce: boolean }) {
 
 /** A key that stays unique when two entries share a name. */
 const keyAt = (ids: string[], i: number) => `${ids[i]}\u0000${ids.slice(0, i).filter((x) => x === ids[i]).length}`;
+
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, className, children }: { reduce: boolean; className: string; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      initial={{ opacity: 0 }}
+      animate={comes(reduce)}
+      exit={goes(reduce)}
+      className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${className}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    let to = 0;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part.offsetHeight;
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [words, reduce]);
+  return (
+    <p ref={box} id={id} className="relative mt-1.5 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} className={danger ? "text-danger-text" : "text-fg-muted"}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
 
 export function PasswordInput({
   label,
@@ -156,7 +217,7 @@ export function PasswordInput({
       )}
 
       <div
-        className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface px-3 transition-[background-color,box-shadow] duration-150 ${edge} ${ring} ${
+        className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface px-3 transition-[background-color,box-shadow,opacity] duration-150 ${edge} ${ring} ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:not-focus-within:bg-subtle"
         }`}
         onMouseDown={(e) => {
@@ -184,7 +245,7 @@ export function PasswordInput({
             onChange?.(e);
             onValueChange?.(e.target.value);
           }}
-          className={`h-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${
+          className={`h-full w-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${
             visible || !current ? "" : "tracking-[0.12em]"
           }`}
           {...rest}
@@ -196,7 +257,7 @@ export function PasswordInput({
           aria-pressed={visible}
           aria-controls={inputId}
           onClick={() => setVisible((v) => !v)}
-          className="-mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-fg-muted transition-colors hover:bg-muted hover:text-fg disabled:pointer-events-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
+          className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-fg-muted transition-colors hover:bg-muted hover:text-fg disabled:pointer-events-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
         >
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span key={visible ? "hide" : "show"} initial={swap} animate={{ opacity: 1, scale: 1 }} exit={swap} transition={spring} className="flex">
@@ -210,15 +271,16 @@ export function PasswordInput({
         {message && (
           <motion.div
             key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            <p id={msgId} className={`pt-1.5 text-[13px] leading-5 ${invalid ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={invalid} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -232,16 +294,20 @@ export function PasswordInput({
                   initial={false}
                   animate={{ scaleX: i < level.steps ? 1 : 0 }}
                   transition={reduce ? { duration: 0 } : { ...spring, delay: i < level.steps ? i * 0.04 : 0 }}
-                  className={`absolute inset-0 origin-left rounded-full ${level.bar}`}
+                  className={`absolute inset-0 origin-left rounded-full transition-[background-color] duration-200 motion-reduce:transition-none ${level.bar}`}
                 />
               </span>
             ))}
           </div>
           <div className="mt-2 flex items-center justify-between gap-3 text-xs leading-4">
             <span aria-hidden className="text-fg-muted">Password strength</span>
-            <span aria-live="polite" className={`font-medium ${level.text}`}>
-              <span className="sr-only">Password strength: </span>
-              {level.label || <Minus size={16} strokeWidth={1.5} aria-label="None yet" />}
+            <span aria-live="polite" className="grid justify-items-end font-medium [&>*]:col-start-1 [&>*]:row-start-1">
+              <span className="sr-only">Password strength: {level.label || "None yet"}</span>
+              <AnimatePresence initial={false}>
+                <motion.span key={strength} aria-hidden initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className={level.text}>
+                  {level.label || <Minus size={16} strokeWidth={1.5} />}
+                </motion.span>
+              </AnimatePresence>
             </span>
           </div>
           <ul className="mt-2 flex flex-col gap-1">

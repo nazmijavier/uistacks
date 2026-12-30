@@ -205,13 +205,18 @@ export function DateChip({
   const pill = variant === "pill";
   const box = SIZES[size][pill ? "pill" : "plain"];
   const enter = reduce ? { opacity: 0 } : { opacity: 0, y: 8 };
+  // The chip is measured again when its own words change, not each time the list around it renders.
+  const dep = children === undefined ? `${state} ${words} ${variant} ${size} ${icon}` : undefined;
+  // A pill eases to its new width, only sideways, while the words and the sign keep their shape. The glide sits on them, not
+  // on what holds them: a leaving word already stays where it stood. Words of your own change without a glide.
+  const glide = !reduce && children === undefined;
 
   return (
-    // The box eases to the new width (layout="size") while the label and glyph keep their shape (layout="position").
     <motion.span
       data-state={state}
       {...(rest as ComponentProps<typeof motion.span>)}
-      layout={reduce ? false : "size"}
+      layout={glide && pill && "x"}
+      layoutDependency={dep}
       transition={spring}
       style={pill ? { borderRadius: 999, ...style } : style}
       className={`relative inline-flex shrink-0 items-center whitespace-nowrap font-medium motion-safe:transition-colors motion-safe:duration-200 ${box} ${TEXT[state]} ${
@@ -219,20 +224,22 @@ export function DateChip({
       } ${className}`}
     >
       {icon && (
-        <motion.span layout={reduce ? false : "position"} transition={spring} className="relative grid [&>*]:col-start-1 [&>*]:row-start-1 size-4 shrink-0 place-items-center" aria-hidden>
+        <span className="relative grid [&>*]:col-start-1 [&>*]:row-start-1 size-4 shrink-0 place-items-center" aria-hidden>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={state}
+              layout={glide && "position"}
+              layoutDependency={dep}
               className="grid place-items-center"
               initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, transition: { duration: 0.12 } }}
               transition={reduce ? { duration: 0.12 } : spring}
             >
               <Glyph state={state} />
             </motion.span>
           </AnimatePresence>
-        </motion.span>
+        </span>
       )}
       {children !== undefined ? (
         <span>
@@ -243,10 +250,13 @@ export function DateChip({
         <>
           {/* A new phrase slides in, like a badge's label (clipped only top and bottom, so a longer outgoing word is
               never cut at the pill's new edge); screen readers get the full sentence. */}
-          <motion.span layout={reduce ? false : "position"} transition={spring} aria-hidden className="relative inline-flex overflow-x-visible overflow-y-clip">
+          <span aria-hidden className="relative inline-flex overflow-x-visible overflow-y-clip">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={words}
+                layout={glide && "position"}
+                layoutDependency={dep}
+                transition={spring}
                 initial={enter}
                 animate={{ opacity: 1, y: 0, transition: { ...spring, delay: reduce ? 0 : 0.04 } }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: 0.12 } }}
@@ -254,7 +264,7 @@ export function DateChip({
                 {words}
               </motion.span>
             </AnimatePresence>
-          </motion.span>
+          </span>
           <span className="sr-only">{spoken}</span>
         </>
       )}

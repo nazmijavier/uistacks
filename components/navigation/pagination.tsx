@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -11,6 +11,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 export type PaginationVariant = "default" | "compact";
@@ -151,11 +193,11 @@ function PageSizeSelect({ value, options, onChange, disabled, reduce, nf }: { va
         {open && (
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4, transition: { duration: 0.12 } }}
+            animate={{ opacity: 1, scale: 1, y: 0, pointerEvents: "auto" }}
+            exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: 4, pointerEvents: "none", transition: { duration: 0.12 } }}
             transition={spring}
             onMouseDown={(e) => e.preventDefault()}
-            className="absolute bottom-[calc(100%+6px)] left-0 z-30 w-[96px] origin-bottom-left rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
+            className="absolute bottom-[calc(100%+6px)] left-0 z-30 w-[96px] origin-bottom-left rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] dark:bg-raised"
           >
             <div role="listbox" id={`${uid}-list`} aria-label="Rows per page" className="flex flex-col gap-0.5">
               {options.map((o, i) => (
@@ -201,6 +243,8 @@ export function Pagination({
 }: PaginationProps) {
   const uid = useId();
   const reduce = useReduce();
+  const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const [ownSize, setOwnSize] = useState(defaultPageSize ?? pageSizes[0] ?? 10);
   const size = Math.max(1, sizeProp ?? ownSize);
@@ -249,7 +293,9 @@ export function Pagination({
   const from = total === 0 ? 0 : (page - 1) * size + 1;
   const to = Math.min(total, page * size);
   const range = `${nf.format(from)}–${nf.format(to)}`;
-  const roll = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -6 } };
+  const roll = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, position: "static" }, exit: { opacity: 0, position: "absolute" } }
+    : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0, position: "static" }, exit: { opacity: 0, y: -6, position: "absolute" } };
 
   const arrow = (dir: -1 | 1) => {
     const off = disabled || (dir < 0 ? page <= 1 : page >= count);
@@ -273,7 +319,8 @@ export function Pagination({
       <span aria-live="polite" className="sr-only">
         {announce && `${range} of ${nf.format(total)}${itemLabel ? ` ${itemLabel}` : ""}`}
       </span>
-      <span aria-hidden className="relative inline-grid overflow-hidden">
+      {/* Clips without `relative`: the leaving range is pinned to the whole bar, which keeps its size, not to this box. */}
+      <span aria-hidden className="inline-grid [clip-path:inset(0)]">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={range} {...roll} transition={reduce ? { duration: 0.12 } : spring} className="whitespace-nowrap text-fg">
             {range}
@@ -296,8 +343,8 @@ export function Pagination({
         </span>
         <span aria-hidden className="min-w-[96px] px-1 text-center text-[13px] leading-5 text-fg-muted tabular-nums">
           Page{" "}
-          <span className="relative inline-grid overflow-hidden align-bottom">
-            <AnimatePresence mode="popLayout" initial={false}>
+          <span className="relative inline-grid justify-items-center overflow-hidden align-bottom [&>*]:col-start-1 [&>*]:row-start-1">
+            <AnimatePresence initial={false}>
               <motion.span key={page} {...roll} transition={reduce ? { duration: 0.12 } : spring} className="font-medium text-fg">
                 {nf.format(page)}
               </motion.span>
@@ -316,7 +363,7 @@ export function Pagination({
 
   return (
     // Narrower than 560 px: two aligned rows (size + range, then the pager edge to edge). Wider: one row.
-    <div className={`@container flex w-full flex-wrap items-center gap-x-4 gap-y-3 ${className}`}>
+    <div ref={root} className={`@container relative flex w-full flex-wrap items-center gap-x-4 gap-y-3 ${className}`}>
       {(pageSizes.length > 0 || showRange) && (
         // The range drops to its own line rather than being cut when it does not fit beside the size select.
         <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 @[560px]:w-auto @[560px]:justify-start">
@@ -331,19 +378,19 @@ export function Pagination({
           {showRange && status}
         </div>
       )}
-      <nav ref={nav} aria-label={ariaLabel} onKeyDown={onKeyDown} className="flex w-full items-center justify-between gap-1 @[560px]:ml-auto @[560px]:w-auto @[560px]:justify-start">
+      <nav ref={nav} aria-label={ariaLabel} onKeyDown={onKeyDown} className="flex w-full items-center justify-between gap-1 @max-[300px]:gap-0 @[560px]:ml-auto @[560px]:w-auto @[560px]:justify-start">
         {arrow(-1)}
-        <ul className="flex items-center gap-0.5">
+        <ul className="flex items-center gap-0.5 @max-[300px]:gap-0">
           {slots.map((s) =>
             typeof s === "number" ? (
-              <li key={s} className={tight && s !== page && s !== 1 && s !== count ? "@max-[560px]:hidden" : undefined}>
+              <li key={s} className={s === page || s === 1 || s === count ? undefined : tight ? "@max-[560px]:hidden" : Math.abs(s - page) > 2 ? "@max-[300px]:hidden" : undefined}>
                 <button
                   type="button"
                   aria-label={`Page ${nf.format(s)}`}
                   aria-current={s === page ? "page" : undefined}
                   disabled={disabled}
                   onClick={() => go(s)}
-                  className={`relative h-8 min-w-8 rounded-full px-1.5 text-[13px] font-medium leading-5 tabular-nums transition-colors ${
+                  className={`relative h-8 min-w-8 rounded-full px-1.5 text-[13px] @max-[300px]:min-w-[26px] @max-[300px]:px-1 font-medium leading-5 tabular-nums transition-colors ${
                     s === page ? "text-fg" : "text-fg-muted enabled:hover:bg-fg/[0.04] enabled:hover:text-fg"
                   } ${focusRing}`}
                 >
@@ -361,7 +408,7 @@ export function Pagination({
                   title={`Page ${nf.format(s.to)}`}
                   disabled={disabled}
                   onClick={() => go(s.to)}
-                  className={`grid h-8 w-7 place-items-center rounded-full text-[13px] font-medium text-fg-subtle transition-colors enabled:hover:bg-fg/[0.04] enabled:hover:text-fg ${focusRing}`}
+                  className={`grid h-8 w-7 place-items-center @max-[300px]:w-5 rounded-full text-[13px] font-medium text-fg-subtle transition-colors enabled:hover:bg-fg/[0.04] enabled:hover:text-fg ${focusRing}`}
                 >
                   …
                 </button>

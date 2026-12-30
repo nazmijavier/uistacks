@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
@@ -85,6 +85,8 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
     const place = () => {
       const tab = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
       if (!tab) return setMark(null);
+      // A hidden list measures nothing: the mark keeps its place.
+      if (!tab.offsetWidth) return;
       const value = tab.dataset.value ?? "";
       const [x, y, w, h] = [tab.offsetLeft, tab.offsetTop, tab.offsetWidth, tab.offsetHeight];
       // Glide only to a newly chosen tab; the first placement and geometry changes (resize, fonts, a count) snap.
@@ -150,6 +152,40 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
           edges.end ? `#000 calc(100% - ${ramp(edges.end)}px), transparent calc(100% - ${edges.end}px)` : "#000 100%"
         })`
       : undefined;
+
+  // Two panels share one cell while they take turns, and the height eases from the old one to the new one. At rest no
+  // height is set, so what is in a panel can grow and fold by itself.
+  const cell = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const filled = active?.content !== undefined;
+  useEffect(() => {
+    const box = cell.current;
+    if (!box) return;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => box.offsetWidth && (tall.current = box.offsetHeight));
+    look.observe(box);
+    return () => look.disconnect();
+  }, [filled]);
+  useIso(() => {
+    const box = cell.current;
+    if (!box) return;
+    const from = tall.current;
+    let to = 0;
+    for (const panel of box.children as HTMLCollectionOf<HTMLElement>) {
+      const old = panel.id !== `${id}-panel-${current}`;
+      panel.toggleAttribute("inert", old);
+      if (!old) to = panel.offsetHeight;
+    }
+    easing.current?.cancel();
+    // The clip leaves room for a focus ring and a shadow.
+    const clipPath = "inset(-4px -8px -14px)";
+    if (from && to && from !== to && !reduce)
+      easing.current = box.animate({ height: [`${from}px`, `${to}px`], clipPath: [clipPath, clipPath] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    box.style.height = "";
+    // The old height holds from before the next panel is in, or the text below would hop.
+    return () => void (box.style.height = `${tall.current}px`);
+  }, [current, id, reduce]);
 
   const select = (v: string) => {
     setInner(v);
@@ -279,21 +315,25 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
         </div>
       )}
 
-      {active?.content !== undefined && (
-        <motion.div
-          key={active.value}
-          role="tabpanel"
-          id={`${id}-panel-${active.value}`}
-          aria-labelledby={`${id}-tab-${active.value}`}
-          tabIndex={0}
-          // Opacity only: a y offset would push the panel's bottom edge out for a frame.
-          initial={switched ? { opacity: 0 } : false}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className={`min-w-0 rounded-[12px] ${vertical ? "flex-1" : ""} ${focusRing}`}
-        >
-          {active.content}
-        </motion.div>
+      {filled && (
+        <div ref={cell} className={`relative grid min-w-0 grid-cols-[minmax(0,1fr)] ${vertical ? "flex-1" : ""}`}>
+          <AnimatePresence>
+            <motion.div
+              key={active.value}
+              role="tabpanel"
+              id={`${id}-panel-${active.value}`}
+              aria-labelledby={`${id}-tab-${active.value}`}
+              tabIndex={0}
+              // Opacity only: a y offset would push the panel's bottom edge out for a frame.
+              initial={switched ? { opacity: 0 } : false}
+              animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } }}
+              exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+              className={`min-w-0 self-start rounded-[12px] [&[inert]]:absolute [&[inert]]:inset-x-0 ${focusRing}`}
+            >
+              {active.content}
+            </motion.div>
+          </AnimatePresence>
+        </div>
       )}
     </div>
   );

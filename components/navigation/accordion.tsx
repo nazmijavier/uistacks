@@ -138,13 +138,16 @@ export function Accordion({ items, variant = "plain", size = "md", type = "singl
                   id={panelId}
                   role="region"
                   aria-labelledby={triggerId}
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={reduce ? { duration: 0 } : { height: spring, opacity: { duration: 0.2 } }}
-                  className="overflow-hidden"
+                  // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+                  initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+                  animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+                  exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+                  transition={reduce ? { duration: 0 } : { gridTemplateRows: spring, opacity: { duration: 0.2 } }}
+                  className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
                 >
-                  <div className={`${s.body[variant]} ${s.text} text-pretty text-fg-muted`}>{item.content}</div>
+                  <div className="min-h-0 self-start">
+                    <div className={`${s.body[variant]} ${s.text} text-pretty text-fg-muted`}>{item.content}</div>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>

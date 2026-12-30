@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Zap } from "lucide-react";
@@ -8,10 +8,15 @@ import { Zap } from "lucide-react";
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const reducedByConfig = useReducedMotionConfig();
-  const prefers = Boolean(useReducedMotion() || reducedByConfig);
+  const prefers = useCalm();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/** The same setting from the first browser render on, for what neither the server nor the first render draws: how long an entrance takes. */
+function useCalm() {
+  const reducedByConfig = useReducedMotionConfig();
+  return Boolean(useReducedMotion() || reducedByConfig);
 }
 
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "pro";
@@ -78,19 +83,44 @@ const SIZES: Record<BadgeSize, { box: string; dot: number; icon: string }> = {
   lg: { box: "h-6 gap-1.5 px-2.5 text-[13px] leading-5", dot: 8, icon: "[&_svg]:size-4" },
 };
 
-export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = false, icon, live = false, children, className = "", style, ...rest }: BadgeProps) {
+/** The pill eases to the width of a new label. It is a real width, so its neighbors move along and a pill at the end of a row stays there. */
+function useGlide(reduce: boolean) {
+  const box = useRef<HTMLSpanElement>(null);
+  const was = useRef({ words: "", width: 0 });
+  const easing = useRef<Animation>(null);
+  useLayoutEffect(() => {
+    // Hidden, it has no width, and the last one stays.
+    const look = new ResizeObserver(([e]) => e.contentRect.width && (was.current.width = e.borderBoxSize[0].inlineSize));
+    look.observe(box.current!);
+    return () => look.disconnect();
+  }, []);
+  // After every render, because only the words in it tell whether the label is a new one.
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const { words, width: from } = was.current;
+    was.current.words = el.textContent;
+    if (words === el.textContent || !from || reduce) return;
+    easing.current?.cancel();
+    const to = parseFloat(getComputedStyle(el).width);
+    if (to && Math.abs(to - from) > 0.5) easing.current = el.animate({ width: [`${from}px`, `${to}px`] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+  });
+  return box;
+}
+
+export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = false, icon, live = false, children, className = "", style, ref, ...rest }: BadgeProps) {
   const reduce = useReduce();
+  const calm = useCalm();
+  const box = useGlide(reduce);
+  useImperativeHandle(ref, () => box.current!);
   const s = SIZES[size];
   const lead = icon ?? (tone === "pro" ? <Zap fill="currentColor" strokeWidth={1.5} /> : null);
   // A new label slides in; a changed number in it ("3 new" to "4 new"), or any other content, just updates in place.
   const labelKey = typeof children === "string" ? children.replace(/\d+/g, "#") : "label";
 
   return (
-    <motion.span
-      {...(rest as ComponentProps<typeof motion.span>)}
-      // The pill eases to a new label's width with the label's spring.
-      layout={reduce ? false : "size"}
-      transition={spring}
+    <span
+      {...rest}
+      ref={box}
       style={{ ...TONES[tone], borderRadius: 9999, ...style }}
       className={`relative inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow] duration-200 ${s.box} ${VARIANTS[variant]} ${className}`}
     >
@@ -101,14 +131,13 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
         <motion.svg
           key={tone}
           aria-hidden
-          layout={reduce ? false : "position"}
           width={s.dot}
           height={s.dot}
           viewBox="0 0 8 8"
           className={`shrink-0 ${variant === "soft" ? "text-[var(--tone)]" : ""}`}
           initial={reduce ? false : { scale: 0.3 }}
           animate={{ scale: 1 }}
-          transition={{ type: "spring", stiffness: 520, damping: 20 }}
+          transition={calm ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 20 }}
         >
           <circle cx={4} cy={4} r={4} fill="currentColor" />
         </motion.svg>
@@ -116,13 +145,12 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={labelKey}
-          layout={reduce ? false : "position"}
           // With `live`, the sr-only copy below is what assistive tech reads (the exiting label would be read twice).
           aria-hidden={live || undefined}
+          // The old label is gone before the new one can be read.
           initial={{ opacity: 0, y: reduce ? 0 : 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: reduce ? 0 : -8 }}
-          transition={spring}
+          animate={{ opacity: 1, y: 0, transition: reduce ? { duration: 0 } : { ...spring, opacity: { duration: 0.16, delay: 0.08 } } }}
+          exit={{ opacity: 0, y: reduce ? 0 : -8, transition: reduce ? { duration: 0 } : { ...spring, opacity: { duration: 0.1 } } }}
         >
           {children}
         </motion.span>
@@ -132,6 +160,6 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
           {children}
         </span>
       )}
-    </motion.span>
+    </span>
   );
 }

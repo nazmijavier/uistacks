@@ -46,6 +46,9 @@ const btn =
 const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14] ${focusRing}`;
 const secondary = `${btn} bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:bg-fg active:before:opacity-[0.08] dark:bg-raised ${focusRing}`;
 
+// Words that take turns in one cell: the old ones are gone before the new ones can be read.
+const turn = (on: boolean) => `transition-opacity motion-reduce:transition-none ${on ? "delay-75 duration-150" : "opacity-0 duration-100"}`;
+
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** A short, stable referral code from the address (same address, same link). */
@@ -69,7 +72,7 @@ function AutoHeight({ children, reduce }: { children: ReactNode; reduce: boolean
   useLayoutEffect(() => {
     const el = inner.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setH(el.offsetHeight + 12));
+    const ro = new ResizeObserver(() => el.offsetWidth && setH(el.offsetHeight + 12));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -77,6 +80,25 @@ function AutoHeight({ children, reduce }: { children: ReactNode; reduce: boolean
     <motion.div initial={false} animate={{ height: h }} transition={reduce ? { duration: 0 } : spring} className="-m-1.5 overflow-hidden p-1.5">
       <div ref={inner}>{children}</div>
     </motion.div>
+  );
+}
+
+/** The words of a button and the ones that take their place for a while. Longer ones ease their room open, shorter ones leave the button as wide as it is. */
+function Words({ on, now, children }: { on: boolean; now: ReactNode; children: ReactNode }) {
+  return (
+    <span className="grid justify-items-center">
+      <span aria-hidden={on} className={`col-start-1 row-start-1 ${turn(!on)}`}>
+        {children}
+      </span>
+      <span
+        aria-hidden={!on}
+        className={`col-start-1 row-start-1 grid justify-items-center transition-[grid-template-columns] duration-150 ease-out motion-reduce:transition-none ${
+          on ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(0,0fr)]"
+        }`}
+      >
+        <span className={`flex min-w-0 items-center gap-1.5 ${turn(on)}`}>{now}</span>
+      </span>
+    </span>
   );
 }
 
@@ -124,6 +146,7 @@ export function WaitlistForm({
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const arrives = useRef(false);
   const shake = useAnimationControls();
   const [email, setEmail] = useState(defaultEmail);
   const [status, setStatus] = useState<Status>(defaultStatus === "joined" && defaultEmail ? "joined" : "idle");
@@ -182,9 +205,13 @@ export function WaitlistForm({
     setCopied((n) => n + 1);
   };
 
-  const swap = reduce
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 } };
+  // The form is gone before the place in line can be read.
+  const swap = {
+    initial: { opacity: 0, y: reduce ? 0 : 10 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: reduce ? 0 : -10, pointerEvents: "none", transition: { duration: reduce ? 0 : 0.1 } },
+    transition: reduce ? { duration: 0.15 } : { ...spring, delay: 0.08, opacity: { duration: 0.16, delay: 0.08 } },
+  } as const;
   const sending = status === "sending";
 
   return (
@@ -196,7 +223,7 @@ export function WaitlistForm({
       <AutoHeight reduce={reduce}>
         <AnimatePresence mode="popLayout" initial={false}>
           {status === "joined" ? (
-            <motion.div key="joined" {...swap} transition={reduce ? { duration: 0.15 } : spring}>
+            <motion.div key="joined" {...swap}>
               <motion.span
                 aria-hidden
                 initial={reduce ? false : { scale: 0.4, opacity: 0 }}
@@ -221,10 +248,13 @@ export function WaitlistForm({
                   id={`${id}-link`}
                   readOnly
                   value={result.link.replace(/^https?:\/\//, "")}
+                  onPointerDown={(e) => (arrives.current = document.activeElement !== e.currentTarget)}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-full min-w-0 flex-1 truncate bg-transparent text-[14px] text-fg outline-none"
+                  // The press that brings the focus picks the whole link. Safari would drop that again when the press ends.
+                  onMouseUp={(e) => arrives.current && e.preventDefault()}
+                  className="h-full w-full min-w-0 flex-1 truncate bg-transparent text-[14px] text-fg outline-none"
                 />
-                <motion.button type="button" onClick={copy} whileTap={reduce ? undefined : { scale: 0.94 }} transition={press} className={secondary}>
+                <motion.button type="button" onClick={copy} whileTap={{ scale: reduce ? 1 : 0.94 }} transition={press} className={secondary}>
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.span
                       key={copied ? "done" : "copy"}
@@ -237,12 +267,14 @@ export function WaitlistForm({
                       {copied ? <Check size={16} strokeWidth={1.5} aria-hidden /> : <Copy size={16} strokeWidth={1.5} aria-hidden />}
                     </motion.span>
                   </AnimatePresence>
-                  {copied ? "Copied" : "Copy"}
+                  <Words on={copied > 0} now="Copied">
+                    Copy
+                  </Words>
                 </motion.button>
               </div>
             </motion.div>
           ) : (
-            <motion.div key="form" {...swap} transition={reduce ? { duration: 0.15 } : spring}>
+            <motion.div key="form" {...swap}>
               <h3 id={`${id}-title`} className="text-[18px] font-medium leading-7 tracking-[-0.015em] text-fg">
                 {title}
               </h3>
@@ -275,11 +307,20 @@ export function WaitlistForm({
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+                    className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
                   />
-                  <motion.button type="submit" aria-busy={sending || undefined} whileTap={reduce ? undefined : { scale: 0.94 }} transition={press} className={primary}>
-                    {sending && <Loader2 size={16} strokeWidth={1.5} aria-hidden className="animate-spin" />}
-                    {sending ? "Joining" : buttonLabel}
+                  <motion.button type="submit" aria-busy={sending || undefined} whileTap={{ scale: reduce ? 1 : 0.94 }} transition={press} className={primary}>
+                    <Words
+                      on={sending}
+                      now={
+                        <>
+                          <Loader2 size={16} strokeWidth={1.5} aria-hidden className={sending ? "animate-spin" : ""} />
+                          Joining
+                        </>
+                      }
+                    >
+                      {buttonLabel}
+                    </Words>
                   </motion.button>
                 </motion.div>
                 <AnimatePresence initial={false}>
@@ -287,13 +328,15 @@ export function WaitlistForm({
                     <motion.p
                       id={`${id}-error`}
                       role="alert"
-                      initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                      animate={reduce ? { opacity: 1 } : { opacity: 1, height: "auto" }}
-                      exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, gridTemplateRows: "0fr" }}
+                      animate={reduce ? { opacity: 1 } : { opacity: 1, gridTemplateRows: "1fr" }}
+                      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, gridTemplateRows: "0fr" }}
                       transition={spring}
-                      className="overflow-hidden"
+                      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
                     >
-                      <span className="block pt-2 pl-4 text-[13px] leading-5 text-danger">{error}</span>
+                      <span className="block min-h-0 self-start">
+                        <span className="block pt-2 pl-4 text-[13px] leading-5 text-danger-text">{error}</span>
+                      </span>
                     </motion.p>
                   )}
                 </AnimatePresence>

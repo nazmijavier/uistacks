@@ -46,7 +46,7 @@ export interface ChangelogEntryProps {
   className?: string;
 }
 
-const spring = { type: "spring", stiffness: 380, damping: 38 } as const;
+const ease = [0.4, 0, 0.1, 1] as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 const outline = "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_14%,transparent)]";
 const LABELS: Record<ChangeKind, string> = { new: "New", improved: "Improved", fixed: "Fixed" };
@@ -92,6 +92,7 @@ export function ChangelogEntry({
     onOpenChange?.(v);
   };
   const H = `h${headingLevel}` as "h2" | "h3" | "h4";
+  const toggle = open ? readLessLabel : readMoreLabel;
   const labels = { ...LABELS, ...kindLabels };
 
   return (
@@ -128,26 +129,38 @@ export function ChangelogEntry({
                 id={`${id}-details`}
                 role="region"
                 aria-labelledby={`${id}-toggle`}
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={reduce ? { duration: 0 } : { height: spring, opacity: { duration: 0.2 } }}
-                className="overflow-hidden"
+                initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+                animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+                exit={{ gridTemplateRows: "0fr", opacity: 0, transition: { duration: reduce ? 0 : 0.15, ease, opacity: { duration: reduce ? 0 : 0.1 } } }}
+                transition={reduce ? { duration: 0 } : { duration: 0.28, ease, opacity: { duration: 0.16, delay: 0.04 } }}
+                className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
               >
-                <div className="pt-4 text-pretty text-[14px] leading-[22px] text-fg-muted [&_p+p]:mt-3">{details}</div>
+                <div className="min-h-0 self-start">
+                  <div className="pt-4 text-pretty text-[14px] leading-[22px] text-fg-muted [&_p+p]:mt-3">{details}</div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
           <button
             id={`${id}-toggle`}
             type="button"
+            aria-label={toggle}
             aria-expanded={open}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.repeat) e.preventDefault();
+            }}
             aria-controls={open ? `${id}-details` : undefined}
             onClick={() => setOpen(!open)}
             className={`mt-3 -ml-1 inline-flex h-8 items-center gap-1 rounded-full px-1 text-[14px] font-medium text-fg ${focusRing}`}
           >
-            {open ? readLessLabel : readMoreLabel}
-            <motion.span initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="grid size-4 place-items-center text-fg-muted">
+            <span aria-hidden className="grid [&>*]:col-start-1 [&>*]:row-start-1">
+              <AnimatePresence initial={false}>
+                <motion.span key={toggle} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }} transition={reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08, ease }}>
+                  {toggle}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <motion.span initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : { duration: open ? 0.2 : 0.15, ease }} className="grid size-4 place-items-center text-fg-muted">
               <ChevronDown size={16} strokeWidth={1.5} aria-hidden />
             </motion.span>
           </button>
@@ -164,7 +177,7 @@ export function ChangelogEntry({
               {author.name.charAt(0).toUpperCase()}
             </span>
           )}
-          <p className="min-w-0 truncate text-[13px] leading-5">
+          <p className="min-w-0 text-[13px] leading-5 [overflow-wrap:anywhere]">
             <span className="font-medium text-fg">{author.name}</span>
             {author.role && <span className="text-fg-muted"> · {author.role}</span>}
           </p>

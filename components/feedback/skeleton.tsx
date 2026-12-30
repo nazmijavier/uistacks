@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
@@ -50,12 +50,15 @@ export function Skeleton({ shape = "line", width, height, shimmer = true, delay 
       className={`relative block shrink-0 overflow-hidden bg-muted dark:bg-[color-mix(in_srgb,var(--fg)_10%,var(--surface))] ${d.round} ${className}`}
     >
       {sweep && (
-        <motion.span
-          className="absolute inset-y-0 left-0 w-full bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--surface)_65%,transparent),transparent)] dark:bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--fg)_7%,transparent),transparent)]"
-          initial={{ x: "-100%" }}
-          animate={{ x: "100%" }}
-          transition={{ duration: 1.5, ease: "easeInOut", repeat: Infinity, repeatDelay: 0.3, delay }}
-        />
+        // A plain CSS loop: under an AnimatePresence with initial={false} a Motion loop stays on its first frame.
+        <span
+          className="absolute inset-y-0 left-0 w-full motion-reduce:hidden bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--surface)_65%,transparent),transparent)] dark:bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--fg)_7%,transparent),transparent)]"
+          style={{ transform: "translateX(-100%)", animation: `uis-skeleton 1.8s ease-in-out ${delay}s infinite` }}
+        >
+          <style href="uis-skeleton" precedence="default">
+            {"@keyframes uis-skeleton{83.3%,to{transform:translateX(100%)}}"}
+          </style>
+        </span>
       )}
     </span>
   );

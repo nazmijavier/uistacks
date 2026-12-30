@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { animate, motion, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { AnimatePresence, animate, motion, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 export interface DonutSlice {
   /** Legend and centre name, e.g. "Online store". */
@@ -39,6 +39,8 @@ const MONO = [44, 32, 23, 16, 11, 7].map((p) => `color-mix(in srgb, var(--fg) ${
 const GAP = 3;
 /** How much a picked slice thickens. */
 const GROW = 4;
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 const r2 = (v: number) => Math.round(v * 1000) / 1000;
 const pct = (v: number) => `${v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)}%`;
 
@@ -51,12 +53,26 @@ function useReduce() {
   return hydrated && prefers;
 }
 
-/** Counts from the last shown number to the new one once `run` is true. */
+/**
+ * Counts from the last shown number to the new one once `run` is true. The served number is the true one: on screen it
+ * stays, further down it counts when it scrolls in.
+ */
 function Rolling({ value, run, format, reduce }: { value: number; run: boolean; format: (v: number) => string; reduce: boolean }) {
-  const [shown, setShown] = useState(0);
-  const from = useRef(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [shown, setShown] = useState(mounted ? 0 : value);
+  const from = useRef(shown);
+  const waits = useRef(mounted);
   useEffect(() => {
-    if (!run) return;
+    const r = ref.current?.getBoundingClientRect();
+    if (!r || (r.bottom > 0 && r.top < window.innerHeight)) return;
+    waits.current = true;
+    from.current = 0;
+    setShown(0);
+  }, []);
+  useEffect(() => {
+    if (waits.current && !run) return;
+    waits.current = false;
     const controls = animate(from.current, value, {
       duration: reduce ? 0 : 0.6,
       ease,
@@ -67,7 +83,34 @@ function Rolling({ value, run, format, reduce }: { value: number; run: boolean; 
     });
     return () => controls.stop();
   }, [value, run, reduce]);
-  return <>{format(shown)}</>;
+  return <span ref={ref}>{format(shown)}</span>;
+}
+
+/** Eases from the numbers on screen to the new ones, so the marks glide instead of jumping. */
+function useTween(target: number[], reduce: boolean) {
+  const [shown, setShown] = useState(target);
+  const current = useRef(shown);
+  const key = target.join(",");
+  const first = useRef(true);
+  useEffect(() => {
+    const to = key ? key.split(",").map(Number) : [];
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const from = current.current;
+    const controls = animate(0, 1, {
+      duration: reduce ? 0 : 0.6,
+      ease,
+      onUpdate: (t) => {
+        const next = to.map((v, i) => (from[i] ?? v) + (v - (from[i] ?? v)) * t);
+        current.current = next;
+        setShown(next);
+      },
+    });
+    return () => controls.stop();
+  }, [key, reduce]);
+  return target.map((v, i) => shown[i] ?? v);
 }
 
 /** A key that stays unique when two entries share a name. */
@@ -99,6 +142,8 @@ export function DonutChart({
     onActiveChange?.(i);
   };
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  // Tab enters the legend once, on the row last used; the arrow keys move inside it.
+  const [stop, setStop] = useState(0);
   // A click pins a slice: it stays picked after the pointer or focus leaves, until it is clicked again or Esc.
   const [ownPin, setPin] = useState<number | null>(null);
   const pinned = ownPin !== null && ownPin < n ? ownPin : null;
@@ -121,10 +166,15 @@ export function DonutChart({
   const c = size / 2;
   const r = c - thickness / 2 - GROW / 2;
   const gap = n > 1 ? GAP / (2 * Math.PI * r) : 0;
+  // How much of the ring each slice takes right now, on its way to new numbers. The text always says the real ones.
+  const now = useTween(
+    slices.map((s) => (total > 0 ? Math.max(0, s.value) / total : 0)),
+    reduce
+  );
   const starts: number[] = [];
-  slices.reduce((a, s, i) => {
+  now.reduce((a, f, i) => {
     starts[i] = a;
-    return a + (total > 0 ? Math.max(0, s.value) / total : 0);
+    return a + f;
   }, 0);
   const accent = active ?? 0;
   const color = (i: number) => (i === accent ? ink : MONO[Math.min(i, MONO.length - 1)]);
@@ -157,7 +207,7 @@ export function DonutChart({
             <svg role="img" aria-label={summary} width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block">
               <circle cx={c} cy={c} r={r} fill="none" stroke="color-mix(in srgb, var(--fg) 5%, transparent)" strokeWidth={thickness} />
               {slices.map((s, i) => {
-                const f = total > 0 ? Math.max(0, s.value) / total : 0;
+                const f = now[i];
                 const length = Math.min(f, Math.max(0, sweep - starts[i])) - (f > gap * 2 ? gap : 0);
                 const on = active === i;
                 return (
@@ -186,8 +236,31 @@ export function DonutChart({
               <span className="whitespace-nowrap text-[18px] font-medium leading-6 tracking-[-0.02em] text-fg tabular-nums">
                 <Rolling value={picked ? picked.value : total} run={run} format={format} reduce={reduce} />
               </span>
-              <span className="mt-0.5 max-w-full truncate text-[12px] leading-4 text-fg-muted">{picked ? picked.label : totalLabel}</span>
-              {picked && <span className="text-[12px] leading-4 text-fg-subtle tabular-nums">{pct(share(picked.value))}</span>}
+              {/* Name and share take turns: the old ones leave before the new ones come. */}
+              <span className="mt-0.5 grid w-full grid-cols-[minmax(0,1fr)] text-[12px] leading-4 text-fg-muted [&>*]:col-start-1 [&>*]:row-start-1">
+                <AnimatePresence initial={false}>
+                  <motion.span key={active ?? "total"} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className="truncate">
+                    {picked ? picked.label : totalLabel}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              {/* The line of the share opens and closes, so the number above glides instead of hopping. */}
+              <motion.span
+                initial={false}
+                animate={{ gridTemplateRows: picked ? "1fr" : "0fr" }}
+                transition={{ duration: reduce ? 0 : 0.24, ease: [0.4, 0, 0.1, 1] }}
+                className="grid text-[12px] leading-4 text-fg-subtle tabular-nums"
+              >
+                <span className="grid min-h-0 justify-items-center self-start [&>*]:col-start-1 [&>*]:row-start-1">
+                  <AnimatePresence initial={false}>
+                    {picked && (
+                      <motion.span key={active} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)}>
+                        {pct(share(picked.value))}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </span>
+              </motion.span>
             </div>
           </div>
 
@@ -196,21 +269,22 @@ export function DonutChart({
               const on = active === i;
               return (
                 <li key={keyAt(slices.map((x) => x.label), i)} className="min-w-0">
-                  <motion.button
-                    ref={(el: HTMLButtonElement | null) => {
+                  <button
+                    ref={(el) => {
                       buttons.current[i] = el;
                     }}
                     type="button"
                     aria-pressed={pinned === i}
                     aria-label={`${s.label}: ${format(s.value)}, ${pct(share(s.value))}`}
                     onPointerEnter={() => setActive(i)}
-                    onFocus={() => setActive(i)}
+                    tabIndex={i === Math.min(stop, n - 1) ? 0 : -1}
+                    onFocus={() => {
+                      setStop(i);
+                      setActive(i);
+                    }}
                     onBlur={() => setActive(pinned)}
                     onClick={() => pin(i)}
                     onKeyDown={(e) => onKeyDown(e, i)}
-                    initial={false}
-                    animate={{ opacity: run ? 1 : 0, x: run || reduce ? 0 : -4 }}
-                    transition={reduce ? { duration: 0 } : { duration: 0.35, ease, delay: inView ? 0.25 + i * 0.06 : 0 }}
                     data-focus-ring
                     className={`flex h-9 w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] leading-5 transition-colors duration-150 ${
                       pinned === i ? "bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]" : ""
@@ -224,7 +298,7 @@ export function DonutChart({
                     <span aria-hidden className="w-11 shrink-0 text-right text-fg-subtle tabular-nums">
                       {pct(share(s.value))}
                     </span>
-                  </motion.button>
+                  </button>
                 </li>
               );
             })}

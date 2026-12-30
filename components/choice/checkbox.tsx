@@ -81,7 +81,7 @@ export function Checkbox({
     : `bg-surface ${error ? "shadow-[inset_0_0_0_1px_var(--danger)]" : "shadow-[inset_0_0_0_1px_var(--fg-subtle)]"} ${disabled ? "" : "group-hover:bg-subtle"}`;
 
   return (
-    <label className={`group inline-flex items-start gap-2 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${className}`}>
+    <label className={`group inline-flex items-start gap-2 transition-opacity duration-150 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${className}`}>
       <span className="relative flex h-5 shrink-0 items-center">
         <input
           ref={inner}

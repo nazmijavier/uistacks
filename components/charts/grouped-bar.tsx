@@ -73,7 +73,7 @@ function useWidth(fallback: number) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) => entry.contentRect.width && setWidth(Math.round(entry.contentRect.width)));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -132,7 +132,8 @@ export function GroupedBar({
   className = "",
 }: GroupedBarProps) {
   const reduce = !!useReduce();
-  const [boxRef, width] = useWidth(560);
+  const [boxRef, measured] = useWidth(0);
+  const width = measured || 560;
   const inView = useInView(boxRef, { once: true, amount: 0.3 });
   const [activeAt, setActive] = useState<number | null>(null);
   // An index left over from more categories reads as nothing hovered.
@@ -155,7 +156,10 @@ export function GroupedBar({
   const plotH = height ?? (horizontal ? 67 * n : 200);
   const x0 = horizontal ? 40 : 44;
   const y0 = horizontal ? 0 : 12;
-  const plotW = Math.max(width - x0 - (horizontal ? 16 : 12), 1);
+  const x1 = horizontal ? 16 : 12;
+  const plotW = Math.max(width - x0 - x1, 1);
+  /** Until the box is measured, a share of the plot (the svg is then as wide as the plot alone), so the first picture already fits. */
+  const place = (x: number) => (measured ? x : `${((x - x0) / plotW) * 100}%`);
   const total = horizontal ? plotH + 32 : y0 + plotH + 36;
   const band = (horizontal ? plotH : plotW) / Math.max(n, 1);
   const thick = Math.max(4, Math.min(horizontal ? 14 : BAR, (band * 0.72 - (k - 1) * GAP) / Math.max(k, 1)));
@@ -200,6 +204,23 @@ export function GroupedBar({
     }
   }
 
+  // Names that don't fit side by side: only every second one shows, or every third, so none touch.
+  const [widest, setWidest] = useState(0);
+  useLayoutEffect(() => {
+    const names = boxRef.current?.querySelectorAll<SVGTextElement>("[data-name]") ?? [];
+    setWidest(Math.max(0, ...Array.from(names, (el) => el.getComputedTextLength())));
+  }, [boxRef, categories, orientation, measured]);
+  const every = !measured || horizontal || band >= Math.max(30, widest + 6) ? 1 : Math.max(2, Math.ceil((widest + 6) / band));
+
+  // Turned the other way, the chart takes its new height with an ease.
+  const drawn = useRef({ orientation, total });
+  useLayoutEffect(() => {
+    const last = drawn.current;
+    drawn.current = { orientation, total };
+    if (last.orientation !== orientation && last.total !== total && !reduce)
+      boxRef.current?.animate({ height: [`${last.total}px`, `${total}px`] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+  }, [boxRef, orientation, total, reduce]);
+
   const ring = keyboard && active !== null;
   const spring = reduce ? { duration: 0 } : { duration: 0.7, ease };
 
@@ -215,102 +236,115 @@ export function GroupedBar({
           ))}
         </div>
       )}
-      <div ref={boxRef} className="relative [contain:inline-size]" style={{ height: total }} onPointerLeave={() => !keyboard && setActive(null)}>
-        <svg width={width} height={total} className="block overflow-visible" role="list" aria-label={label}>
-          {/* Gridlines and value labels */}
-          {tickValues.map((t, i) => {
-            if (horizontal) {
-              const x = x0 + scale(t);
-              const anchor = i === 0 ? "start" : i === tickValues.length - 1 ? "end" : "middle";
+      <div ref={boxRef} className={`relative [contain:inline-size] ${measured ? "" : "@container"}`} style={{ height: total }} onPointerLeave={() => !keyboard && setActive(null)}>
+        <AnimatePresence initial={false}>
+          <motion.svg
+            key={orientation}
+            width={measured || undefined}
+            height={total}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+            style={measured ? undefined : { width: `calc(100% - ${x0 + x1}px)`, marginLeft: x0 }}
+            className="absolute left-0 top-0 overflow-visible"
+            role="list"
+            aria-label={label}
+          >
+            {/* Gridlines and value labels */}
+            {tickValues.map((t, i) => {
+              if (horizontal) {
+                const x = x0 + scale(t);
+                const anchor = i === 0 ? "start" : i === tickValues.length - 1 ? "end" : "middle";
+                return (
+                  <g key={t} aria-hidden>
+                    <line x1={place(x)} x2={place(x)} y1={0} y2={plotH} stroke="var(--border-soft)" />
+                    <text x={place(x)} y={plotH + 20} textAnchor={anchor} className="fill-fg-muted text-[12px] tabular-nums">
+                      {formatAxis(t)}
+                    </text>
+                  </g>
+                );
+              }
+              const y = y0 + plotH - scale(t);
               return (
                 <g key={t} aria-hidden>
-                  <line x1={x} x2={x} y1={0} y2={plotH} stroke="var(--border-soft)" />
-                  <text x={x} y={plotH + 20} textAnchor={anchor} className="fill-fg-muted text-[12px] tabular-nums">
+                  <line x1={place(x0)} x2={place(x0 + plotW)} y1={y} y2={y} stroke="var(--border-soft)" />
+                  <text x={place(x0)} dx={-8} y={y} dy="0.35em" textAnchor="end" className="fill-fg-muted text-[12px] tabular-nums">
                     {formatAxis(t)}
                   </text>
                 </g>
               );
-            }
-            const y = y0 + plotH - scale(t);
-            return (
-              <g key={t} aria-hidden>
-                <line x1={x0} x2={x0 + plotW} y1={y} y2={y} stroke="var(--border-soft)" />
-                <text x={x0 - 8} y={y} dy="0.35em" textAnchor="end" className="fill-fg-muted text-[12px] tabular-nums">
-                  {formatAxis(t)}
-                </text>
-              </g>
-            );
-          })}
+            })}
 
-          {categories.map((c, i) => {
-            const dim = active !== null && active !== i;
-            const start = (horizontal ? 0 : x0) + i * band;
-            return (
-              <g
-                key={keyAt(categories, i)}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                role="listitem"
-                tabIndex={i === Math.min(focusIndex, n - 1) ? 0 : -1}
-                aria-label={groupText(i)}
-                className="outline-none"
-                onPointerEnter={() => {
-                  setKeyboard(false);
-                  setActive(i);
-                }}
-                onFocus={(e) => {
-                  setFocusIndex(i);
-                  setActive(i);
-                  setKeyboard((e.currentTarget as Element).matches(":focus-visible"));
-                }}
-                onBlur={() => {
-                  setKeyboard(false);
-                  setActive(null);
-                }}
-                onKeyDown={(e) => onKeyDown(e, i)}
-              >
-                {/* Hit area and the hover band */}
-                {horizontal ? (
-                  <rect x={x0} y={start + 4} width={plotW} height={Math.max(band - 8, 0)} rx={10} fill="var(--hover-layer, color-mix(in srgb, var(--fg) 5%, transparent))" opacity={active === i ? 1 : 0} stroke={ring && active === i ? "var(--select)" : "none"} strokeWidth={2} style={{ transition: "opacity 150ms" }} />
-                ) : (
-                  <rect x={start + 4} y={y0} width={Math.max(band - 8, 0)} height={plotH} rx={10} fill="var(--hover-layer, color-mix(in srgb, var(--fg) 5%, transparent))" opacity={active === i ? 1 : 0} stroke={ring && active === i ? "var(--select)" : "none"} strokeWidth={2} style={{ transition: "opacity 150ms" }} />
-                )}
-                <rect x={horizontal ? 0 : start} y={horizontal ? start : 0} width={horizontal ? width : band} height={horizontal ? band : y0 + plotH} fill="transparent" />
-                <motion.g initial={false} animate={{ opacity: dim ? 0.32 : 1 }} transition={{ duration: 0.15 }}>
-                  {series.map((s, j) => {
-                    const len = scale(s.values[i] ?? 0);
-                    const off = (band - groupSpan) / 2 + j * (thick + GAP);
-                    const full = horizontal ? barPath(x0, start + off, len, thick) : barPath(start + off, y0 + plotH - len, thick, len);
-                    const zero = horizontal ? barPath(x0, start + off, 0, thick) : barPath(start + off, y0 + plotH, thick, 0);
-                    return (
-                      <motion.path
-                        key={keyAt(series.map((x) => x.name), j)}
-                        fill={colors[j]}
-                        initial={{ d: reduce ? full : zero }}
-                        animate={{ d: inView || reduce ? full : zero }}
-                        transition={{ ...spring, delay: reduce ? 0 : i * 0.05 + j * 0.03 }}
-                      />
-                    );
-                  })}
-                </motion.g>
-                <text
-                  aria-hidden
-                  x={horizontal ? 28 : start + band / 2}
-                  y={horizontal ? start + band / 2 : y0 + plotH + 22}
-                  dy={horizontal ? "0.35em" : undefined}
-                  textAnchor={horizontal ? "end" : "middle"}
-                  className={`text-[12px] transition-colors ${active === i ? "fill-fg" : "fill-fg-muted"}`}
+            {categories.map((c, i) => {
+              const dim = active !== null && active !== i;
+              const start = (horizontal ? 0 : x0) + i * band;
+              return (
+                <g
+                  key={keyAt(categories, i)}
+                  ref={(el) => {
+                    if (el) refs.current[i] = el;
+                  }}
+                  role="listitem"
+                  tabIndex={i === Math.min(focusIndex, n - 1) ? 0 : -1}
+                  aria-label={groupText(i)}
+                  className="outline-none"
+                  onPointerEnter={() => {
+                    setKeyboard(false);
+                    setActive(i);
+                  }}
+                  onFocus={(e) => {
+                    setFocusIndex(i);
+                    setActive(i);
+                    setKeyboard((e.currentTarget as Element).matches(":focus-visible"));
+                  }}
+                  onBlur={() => {
+                    setKeyboard(false);
+                    setActive(null);
+                  }}
+                  onKeyDown={(e) => onKeyDown(e, i)}
                 >
-                  {/* Too tight for every name (12 months on a phone): every second one, so none touch. */}
-                  {!horizontal && band < 30 && i % 2 ? null : c}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+                  {/* Hit area and the hover band */}
+                  {horizontal ? (
+                    <rect x={x0} y={start + 4} width={plotW} height={Math.max(band - 8, 0)} rx={10} fill="var(--hover-layer, color-mix(in srgb, var(--fg) 5%, transparent))" opacity={active === i ? 1 : 0} stroke={ring && active === i ? "var(--select)" : "none"} strokeWidth={2} style={{ transition: "opacity 150ms" }} />
+                  ) : (
+                    <rect x={start + 4} y={y0} width={Math.max(band - 8, 0)} height={plotH} rx={10} fill="var(--hover-layer, color-mix(in srgb, var(--fg) 5%, transparent))" opacity={active === i ? 1 : 0} stroke={ring && active === i ? "var(--select)" : "none"} strokeWidth={2} style={{ transition: "opacity 150ms" }} />
+                  )}
+                  <rect x={horizontal ? 0 : start} y={horizontal ? start : 0} width={horizontal ? width : band} height={horizontal ? band : y0 + plotH} fill="transparent" />
+                  <motion.g initial={false} animate={{ opacity: dim ? 0.32 : 1 }} transition={{ duration: 0.15 }}>
+                    {series.map((s, j) => {
+                      const len = scale(s.values[i] ?? 0);
+                      const off = (band - groupSpan) / 2 + j * (thick + GAP);
+                      const full = horizontal ? barPath(x0, start + off, len, thick) : barPath(start + off, y0 + plotH - len, thick, len);
+                      const zero = horizontal ? barPath(x0, start + off, 0, thick) : barPath(start + off, y0 + plotH, thick, 0);
+                      return (
+                        <motion.path
+                          key={keyAt(series.map((x) => x.name), j)}
+                          fill={colors[j]}
+                          initial={{ d: reduce ? full : zero }}
+                          animate={{ d: inView || reduce ? full : zero }}
+                          transition={{ ...spring, delay: reduce ? 0 : i * 0.05 + j * 0.03 }}
+                        />
+                      );
+                    })}
+                  </motion.g>
+                  <text
+                    aria-hidden
+                    data-name=""
+                    x={place(horizontal ? x0 : start + band / 2)}
+                    dx={horizontal ? -12 : undefined}
+                    y={horizontal ? start + band / 2 : y0 + plotH + 22}
+                    dy={horizontal ? "0.35em" : undefined}
+                    textAnchor={horizontal ? "end" : "middle"}
+                    className={`text-[12px] transition-colors ${active === i ? "fill-fg" : "fill-fg-muted"}`}
+                    style={!measured && !horizontal && i % 2 ? { opacity: `clamp(0, tan(atan2(100cqw - ${x0 + x1 + 30 * n}px, 1px)), 1)` } : i % every ? { visibility: "hidden" } : undefined}
+                  >
+                    {c}
+                  </text>
+                </g>
+              );
+            })}
+          </motion.svg>
 
-        <AnimatePresence>
           {active !== null && (
             <Tip
               key="tip"

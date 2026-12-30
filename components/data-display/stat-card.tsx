@@ -60,7 +60,7 @@ function useWidth(fallback: number) {
   const [width, setWidth] = useState(fallback);
   useEffect(() => {
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) => entry.contentRect.width && setWidth(Math.round(entry.contentRect.width)));
     observer.observe(el);
     return () => observer.disconnect();
   }, [el]);
@@ -82,9 +82,12 @@ export function StatCard({
 }: StatCardProps) {
   const uid = useId();
   const reduce = !!useReduce();
-  const [plotRef, width] = useWidth(240);
+  const [plotRef, measured] = useWidth(0);
+  const width = measured || 240;
   const rootRef = useRef<HTMLDivElement>(null);
   const inView = useInView(rootRef, { once: true, amount: 0.4 });
+  // The lines draw in once their width is known.
+  const run = measured > 0 && (inView || reduce);
 
   // Count up from the last shown number (0 on mount) whenever the card is in view.
   const [shown, setShown] = useState(0);
@@ -108,7 +111,7 @@ export function StatCard({
   const last = Math.max(data.length - 1, 0);
 
   // New values ease the line, area and end dot to their new shape on the count's clock, from wherever they are now
-  // (owner, Dec 14). A different number of points redraws at once.
+  //. A different number of points redraws at once.
   const dataKey = data.join(",");
   const [drawn, setDrawn] = useState(data);
   const drawnRef = useRef(data);
@@ -257,7 +260,7 @@ export function StatCard({
 
       {n > 0 && (
         <div ref={plotRef} className="relative mt-4 [contain:inline-size]" style={{ height: HEIGHT }}>
-          <svg role="img" aria-label={summary} width={width} height={HEIGHT} className="block overflow-visible">
+          <svg role="img" aria-label={summary} width={measured || "100%"} height={HEIGHT} className="block overflow-visible">
             <defs>
               <linearGradient id={`${uid}-area`} x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0%" stopColor={ink} stopOpacity={0.18} />
@@ -269,7 +272,7 @@ export function StatCard({
                 d={area}
                 fill={`url(#${uid}-area)`}
                 initial={reduce ? false : { opacity: 0 }}
-                animate={{ opacity: inView || reduce ? 1 : 0 }}
+                animate={{ opacity: run ? 1 : 0 }}
                 transition={{ duration: 0.6, delay: reduce ? 0 : 0.5 }}
               />
             )}
@@ -284,7 +287,7 @@ export function StatCard({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 initial={{ opacity: 0 }}
-                animate={{ opacity: previous && (inView || reduce) ? 1 : 0 }}
+                animate={{ opacity: previous && run ? 1 : 0 }}
                 transition={reduce ? { duration: 0 } : previous ? { duration: 0.4, delay: 0.25 } : { duration: 0.18 }}
                 onAnimationComplete={() => {
                   if (!previous) setPrevShown(undefined);
@@ -300,8 +303,8 @@ export function StatCard({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 initial={reduce ? false : { pathLength: 0 }}
-                animate={inView || reduce ? { pathLength: 1 } : { pathLength: 0 }}
-                transition={{ duration: 1, ease }}
+                animate={run ? { pathLength: 1 } : { pathLength: 0 }}
+                transition={reduce ? { duration: 0 } : { duration: 1, ease }}
               />
             )}
             {data.length > 0 && (
@@ -314,8 +317,8 @@ export function StatCard({
                 stroke={ink}
                 strokeWidth={1.5}
                 initial={reduce ? false : { scale: 0 }}
-                animate={inView || reduce ? { scale: 1 } : { scale: 0 }}
-                transition={{ ...spring, delay: reduce ? 0 : 0.85 }}
+                animate={run ? { scale: 1 } : { scale: 0 }}
+                transition={reduce ? { duration: 0 } : { ...spring, delay: 0.85 }}
               />
             )}
             {active !== null && (
@@ -341,7 +344,10 @@ export function StatCard({
             aria-describedby={`${uid}-hint`}
             onPointerMove={(e) => setActive(indexAt(e))}
             onPointerDown={(e) => setActive(indexAt(e))}
-            onPointerLeave={() => setActive(null)}
+            // A finger that lifts leaves its point standing; the focus it brings puts it away again.
+            onPointerUp={(e) => e.pointerType === "touch" && e.currentTarget.focus({ preventScroll: true, focusVisible: false } as FocusOptions)}
+            onPointerLeave={(e) => e.pointerType !== "touch" && setActive(null)}
+            onPointerCancel={() => setActive(null)}
             onKeyDown={onKeyDown}
             onFocus={(e) => {
               if (e.currentTarget.matches(":focus-visible")) setActive((a) => a ?? last);

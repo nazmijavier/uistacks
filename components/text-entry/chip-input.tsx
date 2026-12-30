@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { CircleAlert, X } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -11,6 +11,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 export interface ChipInputSuggestion {
@@ -45,9 +87,94 @@ export interface ChipInputProps {
 }
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i;
 const EMAILS = /[^\s<>,;"'()]+@[^\s<>,;"'()]+/g;
 const icon16 = { size: 16, strokeWidth: 1.5 } as const;
+
+/** Eases the height of a box from what it was to what it needs now, each time `turn` changes. */
+function useEased<T extends HTMLElement>(turn: ReactNode, reduce: boolean, need: (el: HTMLElement) => number) {
+  const box = useRef<T>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    const to = need(el);
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [turn, reduce, need]);
+  return box;
+}
+
+/** What stays decides the height, not what is on its way out. */
+const present = (el: HTMLElement) => {
+  for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) return part.offsetHeight;
+  return 0;
+};
+/** The text comes last, on the last line, and 6 px of padding stand under it. */
+const upToText = (el: HTMLElement) => {
+  const last = el.lastElementChild as HTMLElement;
+  return last.offsetTop + last.offsetHeight + 6;
+};
+
+/** Where everything in the field stands. */
+const standing = (field: HTMLElement) => new Map(Array.from(field.children as HTMLCollectionOf<HTMLElement>, (el) => [el, { left: el.offsetLeft, top: el.offsetTop }]));
+
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, className, children }: { reduce: boolean; className: string; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span inert={!here} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${className}`}>
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  const box = useEased<HTMLParagraphElement>(words, reduce, present);
+  return (
+    <p ref={box} id={id} className="relative mt-1.5 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} className={danger ? "text-danger-text" : "text-fg-muted"}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
+
+/** The menu keeps up with what is typed at once, and its height follows. On its way out it takes no more presses. */
+function Rows({ turn, reduce, children }: { turn: string; reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  const box = useEased<HTMLDivElement>(turn, reduce, present);
+  return (
+    <div ref={box} inert={!here}>
+      {children}
+    </div>
+  );
+}
 
 export function ChipInput({
   value,
@@ -64,6 +191,8 @@ export function ChipInput({
   "aria-label": ariaLabel,
   className = "",
 }: ChipInputProps) {
+  const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const uid = useId();
   const inputId = `${uid}-input`;
   const listId = `${uid}-list`;
@@ -96,6 +225,44 @@ export function ChipInput({
   const hot = Math.min(active, Math.max(matches.length - 1, 0));
   const invalidCount = chips.filter((c) => !valid(c)).length;
   const message = error || hint;
+
+  const row = chips.map(key).join("\n");
+  const field = useEased<HTMLDivElement>(row, reduce, upToText);
+  // Chips and text glide along their line. What changes its line leaves there and comes on the other one, so no name is read through another.
+  const places = useRef<ReturnType<typeof standing>>(null);
+  const moves = useRef(new WeakMap<Element, Animation>());
+  const count = useRef(chips.length);
+  useLayoutEffect(() => {
+    // Another width breaks the lines at other places.
+    const look = new ResizeObserver(() => (places.current = standing(field.current!)));
+    look.observe(field.current!);
+    return () => look.disconnect();
+  }, [field]);
+  useLayoutEffect(() => {
+    const before = places.current;
+    const grew = chips.length > count.current;
+    places.current = standing(field.current!);
+    count.current = chips.length;
+    if (!before || reduce) return;
+    for (const [el, now] of places.current) {
+      const was = before.get(el);
+      if (!was || (was.left === now.left && was.top === now.top)) continue;
+      const { transform, opacity } = getComputedStyle(el);
+      const at = new DOMMatrixReadOnly(transform);
+      const from = `translate(${was.left + at.e - now.left}px, ${was.top + at.f - now.top}px)`;
+      const none = { transform: "none", opacity: 0 };
+      moves.current.get(el)?.cancel();
+      moves.current.set(
+        el,
+        // What was typed is a chip now, so the text only comes at its new place.
+        grew && el === inputRef.current
+          ? el.animate({ opacity: [0, 1] }, 160)
+          : was.top === now.top && opacity === "1"
+            ? el.animate({ transform: [from, "none"] }, { duration: 240, delay: 80, easing: "cubic-bezier(0.4, 0, 0.1, 1)", fill: "backwards" })
+            : el.animate([{ transform: from, opacity }, { transform: from, opacity: 0, offset: 0.25 }, { ...none, offset: 0.25 }, { ...none, offset: 0.6 }, { ...none, opacity: 1 }], 400)
+      );
+    }
+  }, [row, chips.length, field, reduce]);
 
   const commit = (next: string[]) => {
     if (value === undefined) setOwn(next);
@@ -137,7 +304,7 @@ export function ChipInput({
     commit(chips.filter((_, j) => j !== i));
     setSaid(`Removed ${nameOf(v)}`);
     setSelected(null);
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -196,7 +363,7 @@ export function ChipInput({
   const pop = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 };
 
   return (
-    <div className={`flex w-full flex-col ${disabled ? "opacity-50" : ""} ${className}`}>
+    <div ref={root} className={`flex w-full flex-col ${disabled ? "opacity-50" : ""} ${className}`}>
       {label && (
         <label htmlFor={inputId} className="mb-1.5 w-fit text-sm font-medium leading-5 text-fg">
           {label}
@@ -205,14 +372,15 @@ export function ChipInput({
 
       <div className="relative">
         <div
+          ref={field}
           onMouseDown={(e) => {
             // a press on the padding focuses the text
             if (e.target === e.currentTarget && !disabled) {
               e.preventDefault();
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }
           }}
-          className={`flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-[14px] bg-surface p-1.5 transition-[box-shadow] duration-150 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-[var(--bg)] ${
+          className={`flex min-h-10 w-full flex-wrap content-start items-center gap-1.5 rounded-[14px] bg-surface p-1.5 transition-[box-shadow] duration-150 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-[var(--bg)] ${
             red ? "shadow-[0_0_0_1px_var(--danger)] has-[input:focus-visible]:ring-[var(--danger)]" : "shadow-[var(--shadow-control)] has-[input:focus-visible]:ring-[var(--select)]"
           } ${disabled ? "cursor-not-allowed" : "cursor-text"}`}
         >
@@ -223,10 +391,9 @@ export function ChipInput({
               return (
                 <motion.span
                   key={key(c)}
-                  layout={!reduce}
                   initial={pop}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={pop}
+                  animate={{ opacity: 1, scale: 1, pointerEvents: "auto" }}
+                  exit={{ ...pop, pointerEvents: "none", transition: goes(reduce).transition }}
                   transition={spring}
                   className={`inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-full pr-1 text-[13px] leading-5 transition-shadow duration-150 ${avatars ? "pl-0.5" : "pl-2.5"} ${
                     bad ? "bg-danger-soft text-danger-text" : "bg-muted text-fg"
@@ -289,7 +456,7 @@ export function ChipInput({
               setSelected(null);
               if (text.trim()) add([text]);
             }}
-            className="h-7 min-w-[120px] flex-1 bg-transparent px-1.5 text-[14px] leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
+            className="h-7 w-full min-w-[120px] flex-1 bg-transparent px-1.5 text-[14px] leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
           />
         </div>
 
@@ -302,43 +469,57 @@ export function ChipInput({
               transition={spring}
               // keeps focus in the field while the pointer picks a teammate
               onMouseDown={(e) => e.preventDefault()}
-              className="absolute inset-x-0 top-[calc(100%+6px)] z-30 origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
+              className="absolute inset-x-0 top-[calc(100%+6px)] z-30 origin-top rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] dark:bg-raised dark:[--muted:color-mix(in_srgb,var(--fg)_10%,transparent)]"
             >
-              <div role="listbox" id={listId} aria-label="Suggestions" className="flex flex-col gap-0.5">
-                {matches.map((s, i) => (
-                  <div
-                    key={s.value}
-                    id={`${uid}-option-${i}`}
-                    role="option"
-                    aria-selected={i === hot}
-                    onPointerMove={() => i !== hot && setActive(i)}
-                    onClick={() => add([s.value])}
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-[12px] px-2 py-1.5 transition-colors ${i === hot ? "bg-fg/5" : ""}`}
-                  >
-                    {avatars && (
-                      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[12px] font-medium text-fg">
-                        {(s.label ?? s.value).trim().charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] leading-5 text-fg">{s.label ?? s.value}</span>
-                      {(s.description ?? (s.label ? s.value : undefined)) && (
-                        <span className="block truncate text-[13px] leading-[18px] text-fg-muted">{s.description ?? s.value}</span>
+              <Rows turn={matches.map((s) => s.value).join("\n")} reduce={reduce}>
+                <div role="listbox" id={listId} aria-label="Suggestions" className="flex flex-col gap-0.5">
+                  {matches.map((s, i) => (
+                    <div
+                      key={s.value}
+                      id={`${uid}-option-${i}`}
+                      role="option"
+                      aria-selected={i === hot}
+                      onPointerMove={() => i !== hot && setActive(i)}
+                      onClick={() => add([s.value])}
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-[12px] px-2 py-1.5 transition-colors ${i === hot ? "bg-fg/5" : ""}`}
+                    >
+                      {avatars && (
+                        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[12px] font-medium text-fg">
+                          {(s.label ?? s.value).trim().charAt(0).toUpperCase()}
+                        </span>
                       )}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] leading-5 text-fg">{s.label ?? s.value}</span>
+                        {(s.description ?? (s.label ? s.value : undefined)) && (
+                          <span className="block truncate text-[13px] leading-[18px] text-fg-muted">{s.description ?? s.value}</span>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Rows>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {message && (
-        <p id={msgId} className={`pt-1.5 text-[13px] leading-5 ${error ? "text-danger-text" : "text-fg-muted"}`}>
-          {message}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {message && (
+          <motion.div
+            key="message"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
+          >
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={Boolean(error)} reduce={reduce} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <span aria-live="polite" className="sr-only">
         {said}
       </span>

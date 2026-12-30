@@ -113,12 +113,12 @@ export function ThemeToggle({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-disabled={disabled || undefined}
-      className={`relative inline-grid h-9 shrink-0 grid-cols-[1fr_1fr] gap-0.5 rounded-full bg-muted p-1 transition-colors duration-200 ${disabled ? "opacity-50" : ""} ${className}`}
+      className={`relative inline-grid h-9 shrink-0 grid-cols-[1fr_1fr] gap-0.5 rounded-full bg-muted p-1 transition-colors duration-200 dark:bg-black/25 ${disabled ? "opacity-50" : ""} ${className}`}
     >
       <motion.span
         aria-hidden
         style={{ left, width: "calc(50% - 5px)" }}
-        className="absolute inset-y-1 rounded-full bg-surface shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-200 dark:shadow-none"
+        className="absolute inset-y-1 rounded-full bg-surface shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-200 dark:bg-[color-mix(in_srgb,var(--fg)_16%,var(--surface))] dark:shadow-none"
       />
       {segments.map((s, i) => {
         const on = s.mode === mode;

@@ -1,10 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
-import { CircleAlert, Landmark, ShieldCheck, Timer, TriangleAlert } from "lucide-react";
+import { CircleAlert, Landmark, LoaderCircle, ShieldCheck, Timer, TriangleAlert } from "lucide-react";
 
 export type ApprovalStatus = "pending" | "approved" | "always" | "denied";
+
+/** Every word the card says by itself. */
+export interface ApprovalLabels {
+  low: string;
+  medium: string;
+  high: string;
+  deny: string;
+  always: string;
+  once: string;
+  /** What stands there after the answer. */
+  denied: string;
+  allowedAlways: string;
+  allowed: string;
+  /** Read out while your app takes its time. */
+  sending: string;
+  /** Under the details when your app couldn't take the answer. */
+  failed: string;
+}
 
 export interface ApprovalRequestProps {
   /** The agent and the app, above the title. */
@@ -13,7 +31,7 @@ export interface ApprovalRequestProps {
   description?: string;
   /** A short red line about what can't be undone (high risk). */
   warning?: string;
-  risk?: "low" | "high";
+  risk?: "low" | "medium" | "high";
   /** Shown with a timer under the details while the request is pending, e.g. "Expires in 9 min". */
   expiry?: string;
   /** `mono` sets the value in the mono face, for a tool name such as `payments.create`. */
@@ -21,12 +39,31 @@ export interface ApprovalRequestProps {
   icon?: ReactNode;
   /** Show the "Always allow" button. */
   allowAlways?: boolean;
+  /** Your own words, e.g. { once: "Approve", deny: "Reject" }. The others stay as they are. */
+  labels?: Partial<ApprovalLabels>;
   status?: ApprovalStatus;
   defaultStatus?: ApprovalStatus;
-  onApprove?: (scope: "once" | "always") => void;
-  onDeny?: () => void;
+  /** Return a promise and the pressed button turns until it settles. If it fails, the card says so and asks again. */
+  onApprove?: (scope: "once" | "always") => void | Promise<unknown>;
+  onDeny?: () => void | Promise<unknown>;
   className?: string;
 }
+
+const LABELS: ApprovalLabels = {
+  low: "Low risk",
+  medium: "Medium risk",
+  high: "High risk",
+  deny: "Deny",
+  always: "Always allow",
+  once: "Allow once",
+  denied: "Denied",
+  allowedAlways: "Always allowed for this tool",
+  allowed: "Allowed once",
+  sending: "Sending your answer",
+  failed: "Your answer didn’t get through. Try again.",
+};
+
+const PILL = { low: "bg-muted text-fg-muted", medium: "bg-warning-soft text-warning-text", high: "bg-danger-soft text-danger-text" };
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
@@ -35,6 +72,8 @@ const keyAt = (ids: string[], i: number) => `${ids[i]}\u0000${ids.slice(0, i).fi
 
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 const noSubscribe = () => () => {};
+/** The card comes in when it turns up later, in a chat for example. In a page that opens with it, it is simply there. */
+const useArrived = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 function useReduce() {
   const reducedByConfig = useReducedMotionConfig();
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
@@ -58,6 +97,29 @@ function DrawnMark({ kind, reduce }: { kind: "check" | "cross"; reduce: boolean 
     </svg>
   );
 }
+
+/** Its height eases to whatever is inside: in a narrow card the buttons take two rows and the decision takes one. */
+function Grow({ reduce, children }: { reduce: boolean; children: ReactNode }) {
+  const inside = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const el = inside.current;
+    if (!el) return;
+    // A width of 0 only means that the card is hidden, so the last height stays.
+    const look = new ResizeObserver(([e]) => e.contentRect.width && setHeight(e.contentRect.height));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  return (
+    // The room around it is for the shadows and focus rings of the buttons.
+    <div className={`mt-4 [clip-path:inset(-6px_-8px_-14px)] ${reduce ? "" : "transition-[height] duration-[240ms] ease-[cubic-bezier(0.4,0,0.1,1)]"}`} style={{ height }}>
+      <div ref={inside} className="relative flex min-h-9 items-center gap-3">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // Release the action targets immediately, even while their last frame fades.
 function Actions({ reduce, children, ref }: { reduce: boolean; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   const present = useIsPresent();
@@ -67,7 +129,8 @@ function Actions({ reduce, children, ref }: { reduce: boolean; children: ReactNo
       inert={!present}
       className="flex w-full flex-wrap items-center gap-1.5"
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      // When a decision is taken back, the buttons wait until its line has gone.
+      animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } }}
       exit={{ opacity: 0 }}
       transition={{ duration: reduce ? 0 : 0.09 }}
     >
@@ -92,6 +155,7 @@ export function ApprovalRequest({
   details,
   icon,
   allowAlways = true,
+  labels,
   status: statusProp,
   defaultStatus = "pending",
   onApprove,
@@ -102,37 +166,76 @@ export function ApprovalRequest({
   const status = statusProp ?? inner;
   const high = risk === "high";
   const reduce = useReduce();
+  const arrived = useArrived();
   const move = reduce ? { duration: 0 } : spring;
-  const result = status === "approved" ? "Allowed once" : status === "always" ? "Always allowed for this tool" : status === "denied" ? "Denied" : "";
-  // The pressed button unmounts with the pending row: focus moves to the result line (only after a click here).
-  const decided = useRef(false);
+  const words = { ...LABELS, ...labels };
+  const result = status === "approved" ? words.allowed : status === "always" ? words.allowedAlways : status === "denied" ? words.denied : "";
+  // The pressed button unmounts with the pending row: a focus in that row moves to the result line.
   const resultRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!decided.current || status === "pending") return;
-    decided.current = false;
-    resultRef.current?.focus({ preventScroll: true });
+  useLayoutEffect(() => {
+    const line = resultRef.current;
+    if (status !== "pending" && line?.parentElement?.contains(document.activeElement)) line.focus({ preventScroll: true });
   }, [status]);
-
-  const approve = (scope: "once" | "always") => {
-    decided.current = true;
-    setInner(scope === "once" ? "approved" : "always");
-    onApprove?.(scope);
+  // The second half of a double press does nothing, also when the app answers late. Another button counts.
+  const pressed = useRef({ on: "", at: -Infinity });
+  const twice = (on: string, e: MouseEvent) => {
+    const again = Boolean(e.detail) && pressed.current.on === on && e.timeStamp - pressed.current.at < 500;
+    if (!again) pressed.current = { on, at: e.timeStamp };
+    return again;
   };
+
+  // Which button waits for the app, and whether the last answer got lost.
+  const [waiting, setWaiting] = useState("");
+  const [failed, setFailed] = useState(false);
+  const busy = useRef(false);
+  const answer = async (on: string, next: ApprovalStatus, tell: (() => void | Promise<unknown>) | undefined, e: MouseEvent) => {
+    if (twice(on, e) || busy.current) return;
+    setFailed(false);
+    const reply = tell?.();
+    if (reply instanceof Promise) {
+      busy.current = true;
+      setWaiting(on);
+      const lost = await reply.then(() => false, () => true);
+      busy.current = false;
+      setWaiting("");
+      if (lost) return setFailed(true);
+    }
+    setInner(next);
+  };
+  const approve = (scope: "once" | "always", e: MouseEvent) => answer(scope, scope === "once" ? "approved" : "always", onApprove && (() => onApprove(scope)), e);
+  const lost = failed && status === "pending";
+
+  /** The words of a button. While it waits they give way to a turning mark, and the button keeps its width. */
+  const label = (on: string, text: string) => (
+    <span className="grid place-items-center">
+      <span className={`col-start-1 row-start-1 transition-opacity motion-reduce:transition-none ${waiting === on ? "opacity-0 duration-75" : "duration-200"}`}>{text}</span>
+      <LoaderCircle
+        size={16}
+        strokeWidth={1.75}
+        aria-hidden
+        className={`col-start-1 row-start-1 transition-opacity duration-200 motion-reduce:transition-none ${waiting === on ? "animate-spin delay-100 motion-reduce:animate-none" : "opacity-0"}`}
+      />
+    </span>
+  );
+  // While one button waits, the others rest.
+  const rest = (on: string) => (waiting ? `pointer-events-none ${waiting === on ? "" : "opacity-60"}` : "");
 
   const riskPill = (place: string) => (
     <span
-      className={`h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm ${high ? "bg-danger-soft text-danger" : "bg-muted text-fg-muted"} ${place}`}
+      className={`h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm ${PILL[risk]} ${place}`}
     >
-      {high ? <TriangleAlert size={16} strokeWidth={1.5} /> : <ShieldCheck size={16} strokeWidth={1.5} />}
-      {high ? "High risk" : "Low risk"}
+      {risk === "low" ? <ShieldCheck size={16} strokeWidth={1.5} /> : <TriangleAlert size={16} strokeWidth={1.5} />}
+      {words[risk]}
     </span>
   );
 
   return (
     <motion.div
-      initial={reduce ? false : { opacity: 0, y: 5 }}
+      initial={arrived && !reduce && { opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={move}
+      // Enter doesn't repeat while it is held, so it decides once.
+      onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
       // transform-none: a server-rendered card carries the slide-in offset before the preference can be read.
       className={`@container motion-reduce:transform-none! w-full max-w-[480px] rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}
     >
@@ -153,7 +256,7 @@ export function ApprovalRequest({
       {description && <p className="mt-3 text-base leading-[26px] text-fg-muted">{description}</p>}
 
       {warning && (
-        <div className="mt-3 flex items-center gap-2.5 rounded-[14px] bg-danger-soft px-4 py-3 text-[15px] text-danger">
+        <div className="mt-3 flex items-center gap-2.5 rounded-[14px] bg-danger-soft px-4 py-3 text-[15px] text-danger-text">
           <CircleAlert size={16} strokeWidth={1.5} className="shrink-0" />
           {warning}
         </div>
@@ -164,7 +267,7 @@ export function ApprovalRequest({
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 rounded-[18px] bg-subtle p-4 text-[15px] @[400px]:grid-cols-[minmax(96px,auto)_1fr] @[400px]:gap-x-6">
           {/* Rows settle in one after another as the request arrives; a changed value swaps in place. */}
           {details.map((d, i) => {
-            const enter = { initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: reduce ? { duration: 0 } : { ...spring, delay: 0.04 + i * 0.035 } };
+            const enter = { initial: arrived && (reduce ? { opacity: 0 } : { opacity: 0, y: 6 }), animate: { opacity: 1, y: 0 }, transition: reduce ? { duration: 0 } : { ...spring, delay: 0.04 + i * 0.035 } };
             return (
               <div key={keyAt(details.map((x) => x.label), i)} className="contents">
                 <motion.dt {...enter} className="text-fg-muted">
@@ -186,49 +289,66 @@ export function ApprovalRequest({
         {expiry && status === "pending" && (
           <motion.div
             key="expiry"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={reduce ? { duration: 0 } : { height: { delay: status === "pending" ? 0 : 0.38, duration: 0.25, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.1 } }}
-            className="overflow-hidden"
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            // Its words come once there is room for them.
+            animate={{ gridTemplateRows: "1fr", opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.25, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.16, delay: 0.1 } } }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : { gridTemplateRows: { delay: status === "pending" ? 0 : 0.38, duration: 0.25, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.1 } }}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            <p className="flex items-center gap-1 pt-3 text-[13px] text-fg-muted">
-              <Timer size={16} strokeWidth={1.5} className="shrink-0" />
-              <span className="h-5 leading-5 tabular-nums">{expiry}</span>
-            </p>
+            <div className="min-h-0 self-start">
+              <p className="flex items-center gap-1 pt-3 text-[13px] text-fg-muted">
+                <Timer size={16} strokeWidth={1.5} className="shrink-0" />
+                <span className="h-5 leading-5 tabular-nums">{expiry}</span>
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {lost && (
+          <motion.div
+            key="lost"
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.22, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.16, delay: 0.1 } } }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0, transition: reduce ? { duration: 0 } : { duration: 0.22, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.08 } } }}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
+          >
+            <div className="min-h-0 self-start">
+              <p className="pt-3 text-[13px] leading-5 text-danger-text">{words.failed}</p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* relative: the leaving row (popLayout) is placed from this box, not from a moving card or the page. */}
-      <div className="relative mt-4 flex min-h-9 items-center gap-3">
+      <Grow reduce={reduce}>
         <AnimatePresence mode="popLayout" initial={false}>
           {status === "pending" ? (
             // Deny on the left, the approvals on the right.
             <Actions key="pending" reduce={reduce}>
               <button
                 type="button"
-                className={`${secondary} mr-auto`}
-                onClick={() => {
-                  decided.current = true;
-                  setInner("denied");
-                  onDeny?.();
-                }}
+                aria-disabled={Boolean(waiting)}
+                className={`${secondary} mr-auto ${rest("deny")}`}
+                onClick={(e) => answer("deny", "denied", onDeny, e)}
               >
-                Deny
+                {label("deny", words.deny)}
               </button>
               {allowAlways && !high && (
-                <button type="button" className={secondary} onClick={() => approve("always")}>
-                  Always allow
+                <button type="button" aria-disabled={Boolean(waiting)} className={`${secondary} ${rest("always")}`} onClick={(e) => approve("always", e)}>
+                  {label("always", words.always)}
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => approve("once")}
-                className={primary}
+                aria-disabled={Boolean(waiting)}
+                onClick={(e) => approve("once", e)}
+                className={`${primary} ${rest("once")}`}
                 style={{ backgroundImage: "var(--grad-primary)" }}
               >
-                Allow once
+                {label("once", words.once)}
               </button>
             </Actions>
           ) : (
@@ -258,9 +378,9 @@ export function ApprovalRequest({
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </Grow>
       <span className="sr-only" role="status" aria-live="polite">
-        {result}
+        {result || (waiting ? words.sending : lost ? words.failed : "")}
       </span>
     </motion.div>
   );

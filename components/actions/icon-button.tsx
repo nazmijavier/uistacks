@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { isValidElement, useState, useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
@@ -66,27 +66,41 @@ export function IconButton({
 }: IconButtonProps) {
   const reduce = useReduce();
   const s = SIZES[size];
+  // A new glyph takes the same cell. Changing only its fill or stroke keeps the existing glyph.
+  const glyph = isValidElement(children) ? children.type : null;
+  const [last, setLast] = useState({ glyph, id: 0 });
+  if (last.glyph !== glyph) setLast({ glyph, id: last.id + 1 });
 
   return (
     <motion.button
       {...rest}
       type={type}
       disabled={disabled}
-      whileTap={reduce ? undefined : { scale: disabled ? 1 : 0.92 }}
+      whileTap={{ scale: reduce || disabled ? 1 : 0.97 }}
       transition={spring}
       className={`relative isolate inline-grid shrink-0 select-none place-items-center outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] ${s.box} ${shape === "circle" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
     >
-      {children}
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={last.id}
+          className="grid place-items-center [grid-area:1/1]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { delay: 0.1, duration: 0.14 } }}
+          exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
       <AnimatePresence initial={false}>
         {indicator && (
           <motion.span
             key="indicator"
             aria-hidden
             className={`absolute rounded-full bg-danger ring-2 ring-[var(--surface)] ${s.dot}`}
-            initial={reduce ? { opacity: 0 } : { scale: 0 }}
-            animate={reduce ? { opacity: 1 } : { scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { scale: 0 }}
-            transition={{ type: "spring", stiffness: 520, damping: 22 }}
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.7, transition: { duration: reduce ? 0 : 0.12 } }}
+            transition={{ duration: reduce ? 0 : 0.18, ease: [0.4, 0, 0.1, 1] }}
           />
         )}
       </AnimatePresence>

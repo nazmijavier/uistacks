@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useAnimate, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, motion, useAnimate, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
@@ -41,7 +41,69 @@ export interface OtpInputProps {
   className?: string;
 }
 
-const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
+
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, danger, children }: { reduce: boolean; danger: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      // A new error mounts fresh as an alert, so a screen reader says it right away.
+      role={danger ? "alert" : undefined}
+      initial={{ opacity: 0 }}
+      animate={comes(reduce)}
+      exit={goes(reduce)}
+      className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${danger ? "text-danger-text" : "text-fg-muted"}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    let to = 0;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part.offsetHeight;
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [words, reduce]);
+  return (
+    <p ref={box} id={id} className="relative mt-2 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} danger={danger}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
 
 export function OtpInput({
   length = 6,
@@ -67,6 +129,7 @@ export function OtpInput({
   const reduce = !!useReduce();
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const cells = useRef<(HTMLInputElement | null)[]>([]);
+  const arrives = useRef(false);
   const [own, setOwn] = useState(defaultValue);
   const code = (value ?? own).slice(0, length);
   const [focused, setFocused] = useState(-1);
@@ -148,7 +211,8 @@ export function OtpInput({
     } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && clean(k) && clean(k) === code[i]) {
       // Typing the character a cell already holds changes nothing, so no change event would move focus on.
       e.preventDefault();
-      writeAt(i, k);
+      // Held down, it would send a full code again and again.
+      if (!e.repeat) writeAt(i, k);
     }
   };
 
@@ -166,7 +230,7 @@ export function OtpInput({
   const land = { opacity: { duration: 0.12, ease: "easeOut" } } as const;
 
   return (
-    <div className={`flex w-fit flex-col ${className}`}>
+    <div className={`flex w-fit max-w-full flex-col ${className}`}>
       {label && (
         <span id={labelId} className="mb-1.5 w-fit text-sm font-medium leading-5 text-fg">
           {label}
@@ -191,8 +255,9 @@ export function OtpInput({
           return (
             <div key={i} className="contents">
               {split && i === half && <span aria-hidden className="h-0.5 w-2.5 shrink-0 rounded-full bg-fg-subtle" />}
+              {/* On a short line the cells give up width together, so the last one is never cut off. */}
               <div
-                className={`relative h-12 w-10 shrink-0 rounded-[14px] bg-surface transition-[background-color,box-shadow] duration-150 sm:w-11 ${edge} ${ring} ${
+                className={`relative h-12 w-10 rounded-[14px] bg-surface transition-[background-color,box-shadow,opacity] duration-150 sm:w-11 ${edge} ${ring} ${
                   disabled ? "cursor-not-allowed opacity-50" : active ? "" : "hover:bg-subtle"
                 }`}
               >
@@ -211,19 +276,22 @@ export function OtpInput({
                   aria-invalid={invalid || undefined}
                   maxLength={length}
                   value={ch}
+                  onPointerDown={(e) => (arrives.current = document.activeElement !== e.currentTarget)}
                   onFocus={(e) => {
                     // jump to the first empty cell instead of leaving a hole
                     if (i > latest.current.length) return focusCell(latest.current.length);
                     setFocused(i);
                     e.target.select();
                   }}
+                  // The press that brings the focus picks the whole character. Safari would drop that again when the press ends.
+                  onMouseUp={(e) => arrives.current && e.preventDefault()}
                   onBlur={() => setFocused(-1)}
                   onKeyDown={(e) => onKeyDown(i, e)}
                   onPaste={(e) => onPaste(i, e)}
                   onChange={(e) => {
                     // the new character is whatever differs from the old one; autofill can bring the whole code
                     const raw = e.target.value;
-                    const typed = raw.length > 1 && raw.startsWith(ch) ? raw.slice(ch.length) : raw;
+                    const typed = raw.length > 1 && raw.length < length && raw.startsWith(ch) ? raw.slice(ch.length) : raw;
                     if (clean(typed).length >= length) return writeAt(0, typed);
                     writeAt(i, typed);
                   }}
@@ -265,15 +333,16 @@ export function OtpInput({
         {message && (
           <motion.div
             key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            <p id={msgId} role={invalid ? "alert" : undefined} className={`pt-2 text-[13px] leading-5 ${invalid ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={invalid} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

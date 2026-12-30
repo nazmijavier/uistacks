@@ -129,6 +129,7 @@ export function CopyField({
   const [copied, setCopied] = useState(false);
   const [said, setSaid] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const arrives = useRef(false);
   const nativeCopied = useRef(false);
 
   useEffect(() => {
@@ -219,9 +220,12 @@ export function CopyField({
           aria-label={hidden ? `${label}, hidden` : label}
           spellCheck={false}
           autoComplete="off"
+          onPointerDown={(e) => (arrives.current = document.activeElement !== e.currentTarget)}
           onFocus={(e) => {
             if (!split) e.currentTarget.select();
           }}
+          // The press that brings the focus picks the whole text. Safari would drop that again when the press ends.
+          onMouseUp={(e) => arrives.current && e.preventDefault()}
           onCopy={onNativeCopy}
           onKeyDown={(e) => {
             // ⌘C / Ctrl+C on a hidden secret copies the real value. There is no selection, so some browsers skip the

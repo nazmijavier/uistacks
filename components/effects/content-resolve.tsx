@@ -202,7 +202,7 @@ export function ContentResolve({ loading, children, order = "flow", speed = 1, s
       let alive = true;
       const fade = shown.current && !reduce;
       const remeasure = () => {
-        if (!alive) return;
+        if (!alive || !root.offsetWidth) return;
         setWidth(root.offsetWidth);
         setBars(measure(root, pieces.current));
       };

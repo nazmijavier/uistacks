@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FocusEvent, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
+import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
@@ -70,6 +70,34 @@ function Keys({ keys }: { keys: string[] }) {
   );
 }
 
+/** What a one-line bubble says. When `turn` changes, the old words leave, the new ones come, and the bubble eases to its new width. */
+function Line({ turn, reduce, children }: { turn: string; reduce: boolean; children: ReactNode }) {
+  const inside = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number>();
+  useLayoutEffect(() => {
+    const look = new ResizeObserver(([e]) => e.contentRect.width && setWidth(e.contentRect.width));
+    look.observe(inside.current!);
+    return () => look.disconnect();
+  }, []);
+  return (
+    <span className={`flex overflow-clip ${reduce ? "" : "transition-[width] duration-[240ms] ease-[cubic-bezier(0.4,0,0.1,1)]"}`} style={{ width }}>
+      <span ref={inside} className="grid w-max shrink-0 justify-items-start [&>*]:col-start-1 [&>*]:row-start-1">
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={turn}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.14 } }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+            className="flex items-center gap-2"
+          >
+            {children}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    </span>
+  );
+}
+
 export function Tooltip({
   content,
   title,
@@ -90,6 +118,7 @@ export function Tooltip({
   const [inner, setInner] = useState(defaultOpen);
   const open = !disabled && (openProp ?? inner);
   const [side, setSide] = useState<TooltipPlacement>(placement);
+  const [nudge, setNudge] = useState(0);
   const wrap = useRef<HTMLSpanElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -128,7 +157,8 @@ export function Tooltip({
     return () => clearTimeout(t.current);
   }, []);
 
-  // Viewport-aware flip: measure once the bubble mounts, then take the opposite side if the preferred one has no room.
+  // Viewport-aware: measure once the bubble mounts, then take the opposite side if the preferred one has no room. Above or
+  // below, a bubble that would leave the window sideways moves in, and its tip stays at the trigger.
   const place = useCallback(
     (node: HTMLSpanElement | null) => {
       const t = wrap.current?.getBoundingClientRect();
@@ -141,6 +171,8 @@ export function Tooltip({
         left: t.left - node.offsetWidth - OFFSET,
         right: window.innerWidth - t.right - node.offsetWidth - OFFSET,
       };
+      const left = t.left + t.width / 2 - node.offsetWidth / 2;
+      setNudge(Math.max(0, 4 - left) + Math.min(0, document.documentElement.clientWidth - 4 - left - node.offsetWidth));
       const flip = OPPOSITE[placement];
       setSide(room[placement] < 0 && room[flip] > room[placement] ? flip : placement);
     },
@@ -151,6 +183,7 @@ export function Tooltip({
   const tip = ARROW[side];
   const from = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, ...at.from };
   const keys = shortcut && shortcut.length > 0 ? <Keys keys={shortcut} /> : null;
+  const turn = `${typeof content === "string" ? content : ""} ${shortcut ?? ""}`;
 
   return (
     <span
@@ -163,7 +196,7 @@ export function Tooltip({
       className={`relative inline-flex ${className}`}
     >
       {cloneElement(children, { "aria-describedby": open ? id : children.props["aria-describedby"] })}
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {open && (
           <motion.span
             ref={place}
@@ -176,15 +209,16 @@ export function Tooltip({
             className={`absolute z-50 flex items-center ${at.pos} ${at.origin}`}
           >
             <span
+              style={nudge && (side === "top" || side === "bottom") ? { translate: nudge } : undefined}
               className={`flex bg-[var(--inverse)] text-[var(--inverse-fg)] shadow-[var(--shadow-card)] ${
                 size === "sm" ? "h-7 items-center gap-2 whitespace-nowrap rounded-[8px] px-2.5" : "w-[240px] flex-col gap-1 rounded-[16px] px-3 py-2.5"
               }`}
             >
               {size === "sm" ? (
-                <>
+                <Line turn={turn} reduce={reduce}>
                   <span className="text-xs font-medium leading-4">{content}</span>
                   {keys}
-                </>
+                </Line>
               ) : (
                 <>
                   {(title || keys) && (

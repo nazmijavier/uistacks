@@ -10,6 +10,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type Ref,
+  type RefObject,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { LoaderCircle, Search, X } from "lucide-react";
@@ -71,6 +72,48 @@ function useReduce() {
   return hydrated && prefers;
 }
 
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
+}
+
 const spring = { type: "spring", stiffness: 420, damping: 36 } as const;
 const pop = { type: "spring", stiffness: 520, damping: 34 } as const;
 
@@ -127,9 +170,13 @@ export function ExpandingSearch({
   const look = LOOKS[variant];
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const open = openProp ?? ownOpen;
+  // Open from the start: its close button is simply there. Later ones pop in.
+  const [first, setFirst] = useState(open);
+  if (first && !open) setFirst(false);
   const [ownText, setOwnText] = useState(defaultValue);
   const text = value ?? ownText;
   const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Set when focus should land on the button once the field has folded (close button, Escape).
@@ -245,7 +292,7 @@ export function ExpandingSearch({
         transition={reduce ? { duration: 0 } : spring}
         style={{ width: open ? width : s.h }}
         // The pill clips the field while it is narrow; its own focus ring (a box shadow) is not clipped.
-        className={`relative h-full max-w-full shrink-0 overflow-hidden rounded-full transition-[background-color,box-shadow,scale] duration-200 ${
+        className={`@container relative h-full max-w-full shrink-0 overflow-hidden rounded-full transition-[background-color,box-shadow,scale] duration-200 ${
           reduce ? "" : "has-[>button:active]:scale-[0.94]"
         } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--select)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[var(--bg)] ${
           open ? look.open : look.folded
@@ -299,7 +346,7 @@ export function ExpandingSearch({
             onFocus={() => {
               if (!open) setOpen(true);
             }}
-            className={`h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${s.text}`}
+            className={`h-full w-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${s.text}`}
           />
           <AnimatePresence initial={false} mode="popLayout">
             {showKey && (
@@ -310,7 +357,7 @@ export function ExpandingSearch({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
                 transition={pop}
-                className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-[8px] bg-surface shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_10%,transparent)] px-1 font-sans text-[12px] font-medium leading-4 text-fg-muted"
+                className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-[8px] @max-[170px]:hidden bg-surface shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_10%,transparent)] px-1 font-sans text-[12px] font-medium leading-4 text-fg-muted"
               >
                 {shortcut}
               </motion.kbd>
@@ -323,7 +370,7 @@ export function ExpandingSearch({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.12 }}
-                className="shrink-0 whitespace-nowrap text-[12px] leading-4 text-fg-subtle tabular-nums"
+                className="shrink-0 whitespace-nowrap text-[12px] leading-4 text-fg-subtle tabular-nums @max-[170px]:hidden"
               >
                 {resultsLabel(results ?? 0)}
               </motion.span>
@@ -333,7 +380,7 @@ export function ExpandingSearch({
             <motion.button
               type="button"
               aria-label="Close search"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+              initial={first ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={pop}
               onMouseDown={(e) => e.preventDefault()}

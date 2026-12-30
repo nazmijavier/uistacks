@@ -144,7 +144,9 @@ export function Rating({
     if (!el) return 0;
     const box = el.getBoundingClientRect();
     const pitch = s.px + s.gap;
-    const x = Math.min(max * pitch - s.gap - 0.01, Math.max(0, e.clientX - box.left - PAD));
+    // Screen px to CSS px: the stars may sit in a zoomed preview.
+    const k = box.width / el.offsetWidth || 1;
+    const x = Math.min(max * pitch - s.gap - 0.01, Math.max(0, (e.clientX - box.left) / k - PAD));
     const i = Math.min(max - 1, Math.floor(x / pitch));
     const inStar = (x - i * pitch) / s.px;
     return step === 0.5 && inStar <= 0.5 ? i + 0.5 : i + 1;
@@ -219,7 +221,7 @@ export function Rating({
 
   if (readOnly) {
     return (
-      <div className={`inline-flex items-center gap-1.5 ${className}`}>
+      <div className={`inline-flex flex-wrap items-center gap-x-1.5 ${className}`}>
         <div role="img" aria-label={`${ariaLabel ? `${ariaLabel}: ` : ""}${one.format(value)} of ${max} stars`} className="flex items-center" style={{ gap: s.gap }}>
           {stars}
         </div>

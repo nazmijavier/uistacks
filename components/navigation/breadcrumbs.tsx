@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronRight, Ellipsis } from "lucide-react";
 
@@ -13,11 +13,53 @@ function useReduce() {
   return hydrated && prefers;
 }
 
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
+}
+
 export interface BreadcrumbItem {
   /** Stable key; defaults to the label. */
   id?: string;
   label: string;
-  /** Renders the crumb as a link. */
+  /** Renders the crumb as a link. With neither this nor `onNavigate` it is plain text. */
   href?: string;
   /** A 16 px glyph before the label. Shown on the first crumb only. */
   icon?: ReactNode;
@@ -45,6 +87,8 @@ export interface BreadcrumbsProps {
 }
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+/** The crumbs that fold away fade first, then the others close up. */
+const closesUp = { ...spring, layout: { ...spring, delay: 0.06 } } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 function Separator({ kind }: { kind: "chevron" | "slash" }) {
@@ -126,7 +170,7 @@ function FoldMenu({
       initial={reduce ? { opacity: 0 } : { opacity: 0, x: -6 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, transition: { duration: 0.1 } }}
-      transition={spring}
+      transition={{ ...closesUp, opacity: { duration: 0.16, delay: 0.08 } }}
       className="relative flex shrink-0 items-center gap-0.5"
     >
       <Separator kind={separator} />
@@ -138,7 +182,7 @@ function FoldMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? `${uid}-menu` : undefined}
-        whileTap={reduce ? undefined : { scale: 0.94 }}
+        whileTap={{ scale: reduce ? 1 : 0.94 }}
         onClick={() => {
           setActive(0);
           setOpen((o) => !o);
@@ -157,10 +201,10 @@ function FoldMenu({
         {open && (
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
+            animate={{ opacity: 1, scale: 1, y: 0, pointerEvents: "auto" }}
+            exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: -4, pointerEvents: "none", transition: { duration: 0.12 } }}
             transition={spring}
-            className="absolute left-0 top-[calc(100%+6px)] z-40 w-max min-w-[180px] max-w-[260px] origin-top-left rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
+            className="absolute left-0 top-[calc(100%+6px)] z-40 w-max min-w-[180px] max-w-[260px] origin-top-left rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] dark:bg-raised"
           >
             <div
               ref={list}
@@ -216,9 +260,10 @@ export function Breadcrumbs({
 }: BreadcrumbsProps) {
   const reduce = useReduce();
   const list = useRef<HTMLOListElement>(null);
+  useOnePress(list);
   // How many crumbs fit: starts at maxItems and steps down while the row overflows. The key resets it
   // when the path changes; a width change resets it too.
-  const sig = `${maxItems}:${items.map((it) => it.id ?? it.label).join("/")}`;
+  const sig = `${maxItems}:${items.map((it) => `${it.id ?? ""} ${it.label}`).join("/")}`;
   const [fit, setFit] = useState({ key: "", limit: maxItems });
   const limit = Math.max(2, fit.key === sig ? fit.limit : maxItems);
   const fold = items.length > limit;
@@ -242,6 +287,18 @@ export function Breadcrumbs({
     return () => ro.disconnect();
   }, [maxItems]);
 
+  // Pressed by key, a crumb becomes the current page, and text can't hold the focus of a link: the page's name takes it over.
+  const byKey = useRef(false);
+  const go = (item: BreadcrumbItem, index: number, e: MouseEvent<HTMLElement>) => {
+    byKey.current = !e.detail;
+    onNavigate?.(item, index, e);
+  };
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (byKey.current && (focused === document.body || list.current!.contains(focused))) list.current!.querySelector<HTMLElement>("[aria-current]")?.focus();
+    byKey.current = false;
+  }, [sig]);
+
   const hidden = fold ? items.slice(1, items.length - tail) : [];
   const shown = fold ? [items[0], ...items.slice(items.length - tail)] : items;
   // Did this render fold or unfold crumbs? Only then does an entering crumb wait for its neighbours to slide clear
@@ -263,14 +320,14 @@ export function Breadcrumbs({
       </>
     );
     const box = `inline-flex h-7 min-w-0 max-w-[200px] items-center gap-1.5 rounded-[8px] px-1.5 leading-5 ${text}`;
-    if (current) {
+    if (current || !(item.href || onNavigate)) {
       return (
-        <span aria-current="page" title={item.label} className={`${box} font-medium text-fg`}>
+        <span aria-current={current ? "page" : undefined} tabIndex={current ? -1 : undefined} title={item.label} className={`${box} ${current ? `font-medium text-fg ${focusRing}` : "text-fg-muted"}`}>
           {body}
         </span>
       );
     }
-    const onClick = (e: MouseEvent<HTMLElement>) => onNavigate?.(item, at, e);
+    const onClick = (e: MouseEvent<HTMLElement>) => go(item, at, e);
     const look = `${box} text-fg-muted transition-colors hover:bg-fg/[0.05] hover:text-fg ${focusRing}`;
     return item.href ? (
       <a href={item.href} title={item.label} onClick={onClick} className={look}>
@@ -291,14 +348,14 @@ export function Breadcrumbs({
           {shown.flatMap((item, i) => {
             const li = (
               <motion.li
-                key={item.id ?? `${item.label}-${indexOf(i)}`}
+                key={`crumb ${item.id ?? `${item.label}-${indexOf(i)}`}`}
                 layout={reduce ? false : "position"}
                 initial={enter}
                 // On a fold or unfold the entering crumb fades in a beat late, once its neighbours have slid clear of its separator.
-                animate={{ opacity: 1, x: 0, transition: reduce ? undefined : { x: spring, opacity: { duration: 0.16, delay: seen.late ? 0.2 : 0 } } }}
+                animate={{ opacity: 1, x: 0, transition: reduce ? undefined : { x: spring, opacity: { duration: 0.16, delay: seen.late ? 0.24 : 0 } } }}
                 // A quick fade with a small drift, so an incoming separator never sits on a leaving crumb.
                 exit={reduce ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, x: -6, transition: { duration: 0.08 } }}
-                transition={spring}
+                transition={closesUp}
                 // One line: crumbs keep their width while folding can make room, then truncate (the current page last).
                 className={`flex min-w-0 items-center gap-0.5 ${!squeeze ? "shrink-0" : i === shown.length - 1 ? "shrink-[0.4]" : ""}`}
               >
@@ -307,7 +364,7 @@ export function Breadcrumbs({
               </motion.li>
             );
             if (!(fold && i === 0)) return [li];
-            return [li, <FoldMenu key="fold" items={hidden} offset={1} onPick={(it, at, e) => onNavigate?.(it, at, e)} text={`Show ${hidden.length} more`} separator={separator} reduce={reduce} />];
+            return [li, <FoldMenu key="fold" items={hidden} offset={1} onPick={go} text={`Show ${hidden.length} more`} separator={separator} reduce={reduce} />];
           })}
         </AnimatePresence>
       </ol>

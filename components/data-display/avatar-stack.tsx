@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
@@ -10,6 +10,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 export type AvatarStackSize = 24 | 32 | 40;
@@ -55,7 +97,7 @@ function hueStyle(name: string): CSSProperties {
 // The same tile as Avatar: Dark takes a larger share of the hue and the light -text token, so a person looks the same
 // in both components and the initial stays readable.
 const HUE_TILE =
-  "bg-[color-mix(in_srgb,var(--avatar-hue)_16%,var(--surface))] text-[var(--avatar-hue-text)] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))]";
+  "bg-[color-mix(in_srgb,var(--avatar-hue)_13%,var(--surface))] text-[var(--avatar-hue-text)] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))]";
 
 /** Photo with a one-letter fallback; the photo fades in once it has loaded. */
 function Face({ person, px }: { person: AvatarStackPerson; px: number }) {
@@ -110,6 +152,8 @@ function listNames(people: AvatarStackPerson[]) {
 
 export function AvatarStack({ people, max = 4, size = 32, spread = true, onPersonClick, onMoreClick, "aria-label": ariaLabel, className = "" }: AvatarStackProps) {
   const reduce = useReduce();
+  const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const [hot, setHot] = useState(false);
   const [tip, setTip] = useState<number | null>(null);
   const [focus, setFocus] = useState(0);
@@ -154,8 +198,8 @@ export function AvatarStack({ people, max = 4, size = 32, spread = true, onPerso
         {...(onClick ? { type: "button" as const, onClick } : { role: "img" })}
         // Entering and leaving faces grow from and fold into zero width (margin -size), so the others slide over.
         initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, marginLeft: -size }}
-        animate={{ opacity: 1, scale: 1, marginLeft: i === 0 ? 0 : step, y: open && fanned ? -2 : 0 }}
-        exit={reduce ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, scale: 0.6, marginLeft: -size, transition: { duration: 0.2 } }}
+        animate={{ opacity: 1, scale: 1, marginLeft: i === 0 ? 0 : step, y: open && fanned ? -2 : 0, pointerEvents: "auto" }}
+        exit={{ opacity: 0, pointerEvents: "none", ...(reduce ? { transition: { duration: 0.1 } } : { scale: 0.6, marginLeft: -size, transition: { duration: 0.2 } }) }}
         transition={spring}
         tabIndex={i === active ? 0 : -1}
         aria-label={label}
@@ -181,7 +225,7 @@ export function AvatarStack({ people, max = 4, size = 32, spread = true, onPerso
   };
 
   return (
-    <div
+    <div ref={root}
       role="group"
       aria-label={ariaLabel ?? `${people.length} ${people.length === 1 ? "person" : "people"}`}
       onKeyDown={onKeyDown}

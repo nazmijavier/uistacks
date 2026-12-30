@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
@@ -38,12 +38,13 @@ export interface ButtonProps extends NativeButton {
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
-const SIZES: Record<ButtonSize, { box: string; round: string; icon: string; key: string }> = {
-  xs: { box: "h-7 gap-1 px-2.5 text-[12px] leading-4", round: "rounded-[10px]", icon: "[&_svg]:size-4", key: "h-[18px] min-w-[18px] rounded-[6px]" },
-  sm: { box: "h-8 gap-1.5 px-3 text-[13px] leading-[18px]", round: "rounded-[12px]", icon: "[&_svg]:size-4", key: "h-[18px] min-w-[18px] rounded-[6px]" },
-  md: { box: "h-9 gap-2 px-3.5 text-[14px] leading-5", round: "rounded-[14px]", icon: "[&_svg]:size-5", key: "h-5 min-w-5 rounded-[8px]" },
-  lg: { box: "h-10 gap-2 px-4 text-[15px] leading-5", round: "rounded-[14px]", icon: "[&_svg]:size-5", key: "h-5 min-w-5 rounded-[8px]" },
-  xl: { box: "h-12 gap-2 px-5 text-[16px] leading-6", round: "rounded-[16px]", icon: "[&_svg]:size-5", key: "h-[22px] min-w-[22px] rounded-[8px]" },
+// `end` brings the key tile as close to the end of the button as it is to its top and bottom.
+const SIZES: Record<ButtonSize, { box: string; round: string; icon: string; key: string; end: string }> = {
+  xs: { box: "h-7 gap-1 px-2.5 text-[12px] leading-4", round: "rounded-[10px]", icon: "[&_svg]:size-4", key: "h-[18px] min-w-[18px] rounded-[6px]", end: "-mr-[5px]" },
+  sm: { box: "h-8 gap-1.5 px-3 text-[13px] leading-[18px]", round: "rounded-[12px]", icon: "[&_svg]:size-4", key: "h-[18px] min-w-[18px] rounded-[6px]", end: "-mr-[5px]" },
+  md: { box: "h-9 gap-2 px-3.5 text-[14px] leading-5", round: "rounded-[14px]", icon: "[&_svg]:size-5", key: "h-5 min-w-5 rounded-[8px]", end: "-mr-1.5" },
+  lg: { box: "h-10 gap-2 px-4 text-[15px] leading-5", round: "rounded-[14px]", icon: "[&_svg]:size-5", key: "h-5 min-w-5 rounded-[8px]", end: "-mr-1.5" },
+  xl: { box: "h-12 gap-2 px-5 text-[16px] leading-6", round: "rounded-[16px]", icon: "[&_svg]:size-5", key: "h-[22px] min-w-[22px] rounded-[8px]", end: "-mr-[7px]" },
 };
 
 // Press tints a ::before layer that sits under the label, so every fill keeps its own colour.
@@ -63,18 +64,61 @@ const VARIANTS: Record<ButtonVariant, string> = {
 function Spinner() {
   const reduce = useReduce();
   return (
-    <motion.svg
+    // A plain CSS loop: under an AnimatePresence with initial={false} a Motion loop stays on its first frame.
+    <svg
       viewBox="0 0 20 20"
       fill="none"
       aria-hidden
       className="size-5"
-      animate={reduce ? { opacity: [1, 0.4, 1] } : { rotate: 360 }}
-      transition={reduce ? { duration: 1.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.75, repeat: Infinity, ease: "linear" }}
+      style={{ animation: reduce ? "button-pulse 1.4s ease-in infinite" : "button-turn 0.75s linear infinite" }}
     >
+      <style>{"@keyframes button-turn{to{transform:rotate(360deg)}}@keyframes button-pulse{50%{opacity:0.4;animation-timing-function:ease-out}}"}</style>
       <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
       <path d="M17.25 10A7.25 7.25 0 0 0 10 2.75" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </motion.svg>
+    </svg>
   );
+}
+
+/** A new label fades in while the button eases to its width, so what stands beside it glides along. Where the width is set from outside only the words change. */
+function useGlide(reduce: boolean, icon: boolean, covered: boolean) {
+  const box = useRef<HTMLButtonElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const was = useRef({ words: "", width: 0 });
+  const easing = useRef<Animation>(null);
+  const holding = useRef<Animation>(null);
+  useLayoutEffect(() => {
+    // Hidden, it has no width, and the last one stays.
+    const look = new ResizeObserver(([e]) => e.contentRect.width && (was.current.width = e.borderBoxSize[0].inlineSize));
+    look.observe(box.current!);
+    // A label that swaps its own words drops the old ones without a render of the button.
+    const read = new MutationObserver(() => (was.current.words = label.current?.textContent ?? ""));
+    read.observe(box.current!, { childList: true, characterData: true, subtree: true });
+    return () => {
+      look.disconnect();
+      read.disconnect();
+    };
+  }, []);
+  // After every render, because only the words in it tell whether the label is a new one.
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const { words, width: from } = was.current;
+    const now = label.current?.textContent ?? "";
+    was.current.words = now;
+    if (words === now || !from || reduce) return;
+    // A number that counts changes in place.
+    if (!covered && words.replace(/\d+/g, "") !== now.replace(/\d+/g, "")) label.current?.animate({ opacity: [0, 1] }, { duration: 160, delay: 80, fill: "backwards" });
+    easing.current?.cancel();
+    holding.current?.cancel();
+    const to = parseFloat(getComputedStyle(el).width);
+    if (!to || Math.abs(to - from) < 0.5) return;
+    // On the way the icon keeps its place and no word stands past the edge.
+    const held = { overflow: ["clip", "clip"], ...(icon && { justifyContent: ["flex-start", "flex-start"] }) };
+    // Words that may take a second line keep the lines they end with.
+    const room = label.current && getComputedStyle(label.current).width;
+    if (room) holding.current = label.current!.animate({ minWidth: [room, room] }, 240);
+    easing.current = el.animate({ width: [`${from}px`, `${to}px`], ...held }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+  });
+  return { box, label };
 }
 
 export function Button({
@@ -87,59 +131,82 @@ export function Button({
   shortcut,
   type = "button",
   disabled,
+  "aria-disabled": ariaDisabled,
   onClick,
+  onKeyDown,
   children,
   className = "",
+  ref,
   ...rest
 }: ButtonProps) {
   const reduce = useReduce();
+  const { box, label } = useGlide(reduce, Boolean(leadingIcon), loading && !leadingIcon);
+  useImperativeHandle(ref, () => box.current!);
   const s = SIZES[size];
   const hasLabel = children !== undefined && children !== null && children !== false && children !== "";
-  const pop = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5 };
-  const shown = { opacity: 1, scale: 1 };
+  // Spinner, icon and words take turns: one is gone before the next can be seen.
+  const away = { opacity: 0, scale: reduce ? 1 : 0.7, transition: { duration: 0.1 } };
+  const shown = { opacity: 1, scale: 1, transition: { duration: 0.16, delay: 0.08 } };
+  // Enter held down until the loading ends doesn't press a second time.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (loading) pressed.current = true;
+  }, [loading]);
 
   return (
     <motion.button
       {...rest}
+      ref={box}
       type={type}
-      disabled={disabled}
+      // The browser takes the focus from a disabled button, so one that loads is aria-disabled instead.
+      disabled={disabled && !loading}
+      aria-disabled={(disabled && loading) || ariaDisabled}
       aria-busy={loading || undefined}
       data-loading={loading || undefined}
       onClick={(e) => {
         if (loading) return e.preventDefault();
         onClick?.(e);
       }}
+      onKeyDown={(e) => {
+        if (!e.repeat) pressed.current = false;
+        else if (pressed.current && e.key === "Enter") e.preventDefault();
+        onKeyDown?.(e);
+      }}
       // Keep whileTap mounted: removing it mid-press (Enter starts loading) would leave the button scaled down.
       whileTap={reduce ? undefined : { scale: disabled || loading ? 1 : 0.97 }}
       transition={spring}
-      className={`relative isolate inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium tracking-[-0.006em] outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] data-[loading]:pointer-events-none ${s.box} ${shape === "pill" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
+      className={`relative isolate inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium tracking-[-0.006em] outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] data-[loading]:pointer-events-none ${disabled ? "data-[loading]:opacity-[0.45] data-[loading]:active:before:opacity-0" : ""} ${s.box} ${shape === "pill" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
     >
-      {leadingIcon && (
-        <span className={`grid shrink-0 place-items-center [&>*]:[grid-area:1/1] ${s.icon}`}>
-          <motion.span className="grid place-items-center" initial={false} animate={loading ? pop : shown} transition={spring}>
-            {leadingIcon}
+      <AnimatePresence initial={false}>
+        {leadingIcon && (
+          // An icon that joins later, like the check beside "Saved", comes in with the words.
+          <motion.span key="lead" className={`grid shrink-0 place-items-center [&>*]:[grid-area:1/1] ${s.icon}`} initial={away} animate={shown} exit={{ opacity: 0, transition: { duration: 0 } }}>
+            <motion.span className="grid place-items-center" initial={false} animate={loading ? away : shown}>
+              {leadingIcon}
+            </motion.span>
+            <AnimatePresence initial={false}>
+              {loading && (
+                <motion.span key="spinner" className="grid place-items-center" initial={away} animate={shown} exit={away}>
+                  <Spinner />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </motion.span>
-          <AnimatePresence initial={false}>
-            {loading && (
-              <motion.span key="spinner" className="grid place-items-center" initial={pop} animate={shown} exit={pop} transition={spring}>
-                <Spinner />
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </span>
-      )}
+        )}
+      </AnimatePresence>
       {/* An icon-only button has no label box: an empty one would still take the gap and push the icon off centre. */}
       {(hasLabel || trailingIcon || (shortcut && shortcut.length > 0)) && (
         <motion.span
+          ref={label}
           className="inline-flex items-center gap-[inherit]"
           initial={false}
           animate={{ opacity: loading && !leadingIcon ? 0 : 1 }}
-          transition={{ duration: 0.15 }}
+          transition={loading ? away.transition : shown.transition}
         >
           {children}
           {trailingIcon && <span className={`grid shrink-0 place-items-center ${s.icon}`}>{trailingIcon}</span>}
           {shortcut && shortcut.length > 0 && (
-            <kbd className="inline-flex items-center gap-1 font-sans">
+            <kbd className={`inline-flex items-center gap-1 font-sans ${s.end}`}>
               {/* The key glyph is a 75% tint of the label and the chip a light wash of it (the wash reads the tinted colour, so 18% lands near 14%): 5:1 or better on the neutral fills. */}
               {shortcut.map((k, i) => (
                 <kbd
@@ -155,7 +222,7 @@ export function Button({
       )}
       <AnimatePresence>
         {loading && !leadingIcon && (
-          <motion.span key="cover" className={`absolute inset-0 grid place-items-center ${s.icon}`} initial={pop} animate={shown} exit={pop} transition={spring}>
+          <motion.span key="cover" className={`absolute inset-0 grid place-items-center ${s.icon}`} initial={away} animate={shown} exit={away}>
             <Spinner />
           </motion.span>
         )}

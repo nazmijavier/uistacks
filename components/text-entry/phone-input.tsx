@@ -12,8 +12,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, ChevronDown, CircleCheck, Search } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -23,6 +24,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 export interface PhoneCountry {
@@ -108,6 +151,9 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const snappy = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const SIZES: Record<PhoneInputSize, { box: string; text: string; trigger: string }> = {
@@ -160,6 +206,90 @@ function resolve(international: string, list: PhoneCountry[], prefer: string[]) 
   return null;
 }
 
+/** Eases a box to the size of what is in it now, each time `turn` changes. What is on its way out no longer counts. */
+function useEased<T extends HTMLElement>(turn: ReactNode, side: "width" | "height", reduce: boolean) {
+  const box = useRef<T>(null);
+  const was = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  const size = side === "width" ? "offsetWidth" : "offsetHeight";
+  useLayoutEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (was.current = el[size]));
+    look.observe(el);
+    return () => look.disconnect();
+  }, [size]);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = was.current;
+    let to = 0;
+    // The old size holds while the new one is measured. Without it the page below would hop.
+    if (from) el.style[side] = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part[size];
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ [side]: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style[side] = "";
+  }, [turn, side, size, reduce]);
+  return box;
+}
+
+/** One wording. A leaving one no longer counts for the size of its box, for a click or for a screen reader. */
+function Words({ reduce, className = "", children }: { reduce: boolean; className?: string; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span inert={!here} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className={`[&[inert]]:absolute ${className}`}>
+      {children}
+    </motion.span>
+  );
+}
+
+/** The calling code. A new one takes the place of the old one, and the width eases, so the number beside it doesn't hop. */
+function Dial({ code, reduce }: { code: string; reduce: boolean }) {
+  const box = useEased<HTMLSpanElement>(code, "width", reduce);
+  return (
+    <span ref={box} className="relative grid justify-items-start font-medium tabular-nums text-fg">
+      <AnimatePresence initial={false}>
+        <Words key={code} reduce={reduce}>
+          +{code}
+        </Words>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  const box = useEased<HTMLParagraphElement>(words, "height", reduce);
+  return (
+    <p ref={box} id={id} aria-live="polite" className="relative mt-1.5 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} className={`min-w-0 self-start [&[inert]]:inset-x-0 ${danger ? "text-danger-text" : "text-fg-muted"}`}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
+
+/** The list keeps up with what is typed at once, and its height follows. On its way out it takes no more presses. */
+function Rows({ turn, reduce, children }: { turn: string; reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  const box = useEased<HTMLDivElement>(turn, "height", reduce);
+  return (
+    <div ref={box} inert={!here} className="-mx-1.5 -mb-1.5">
+      {children}
+    </div>
+  );
+}
+
 export function PhoneInput({
   value,
   defaultValue = "",
@@ -210,6 +340,7 @@ export function PhoneInput({
   const trigger = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const list = useRef<HTMLDivElement>(null);
   const caret = useRef<number | null>(null);
   // Where focus goes once the list has opened (the search) or closed after a pick (the number).
@@ -417,7 +548,7 @@ export function PhoneInput({
             e.preventDefault();
             input.current?.focus();
           }}
-          className={`flex items-center gap-2 bg-surface transition-[background-color,box-shadow] duration-150 ${s.box} ${edge} ${focus} ${
+          className={`flex items-center gap-2 bg-surface transition-[background-color,box-shadow,opacity] duration-150 ${s.box} ${edge} ${focus} ${
             disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:not-focus-within:bg-subtle"
           }`}
         >
@@ -448,7 +579,7 @@ export function PhoneInput({
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="font-medium tabular-nums text-fg">+{country.dial}</span>
+            <Dial code={country.dial} reduce={reduce} />
             <motion.span aria-hidden initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="-ml-0.5 flex text-fg-subtle">
               <ChevronDown size={16} strokeWidth={1.5} />
             </motion.span>
@@ -500,7 +631,7 @@ export function PhoneInput({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
               transition={spring}
-              className="absolute left-0 top-[calc(100%+6px)] z-30 flex w-full min-w-[260px] origin-top-left flex-col gap-1.5 rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
+              className="absolute left-0 top-[calc(100%+6px)] z-30 flex w-full min-w-[260px] origin-top-left flex-col gap-1.5 rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] dark:bg-raised"
             >
               <label className="flex h-9 shrink-0 items-center gap-2 rounded-[12px] bg-subtle px-2.5">
                 <Search aria-hidden size={16} strokeWidth={1.5} className="shrink-0 text-fg-subtle" />
@@ -522,39 +653,41 @@ export function PhoneInput({
                     setActive(0);
                   }}
                   onKeyDown={onSearchKey}
-                  className="h-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle"
+                  className="h-full w-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle"
                 />
               </label>
               {/* Scrolls inside its own padding, so the highlight is never cut. */}
-              <div ref={list} role="listbox" id={listId} aria-label="Countries" className="-mx-1.5 -mb-1.5 flex max-h-[232px] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 pb-1.5">
-                {shown.map((c) => {
-                  const on = c.code === country.code;
-                  const hot = c === activeCountry;
-                  return (
-                    <div
-                      key={c.code}
-                      id={optionId(c)}
-                      role="option"
-                      aria-selected={on}
-                      // keeps focus in the search while the pointer picks
-                      onMouseDown={(e) => e.preventDefault()}
-                      onPointerMove={() => !hot && setActive(shown.indexOf(c))}
-                      onClick={() => pick(c)}
-                      className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-2 transition-colors ${
-                        on ? (hot ? "bg-fg/15" : "bg-fg/10") : hot ? "bg-fg/5" : ""
-                      }`}
-                    >
-                      <span aria-hidden className="text-[16px] leading-5">
-                        {flagOf(c.code)}
-                      </span>
-                      <span className={`min-w-0 flex-1 truncate text-sm leading-5 text-fg ${on ? "font-medium" : ""}`}>{c.name}</span>
-                      <span className="shrink-0 text-[13px] leading-5 text-fg-muted tabular-nums">+{c.dial}</span>
-                      <span className="flex size-4 shrink-0 text-fg">{on && <Check size={16} strokeWidth={1.75} aria-hidden />}</span>
-                    </div>
-                  );
-                })}
-                {shown.length === 0 && <div className="px-2.5 py-6 text-center text-[13px] leading-5 text-fg-muted">No country matches “{query.trim()}”.</div>}
-              </div>
+              <Rows turn={`${q}\n${shown.map((c) => c.code).join("\n")}`} reduce={reduce}>
+                <div ref={list} role="listbox" id={listId} aria-label="Countries" className="flex max-h-[232px] flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 pb-1.5">
+                  {shown.map((c) => {
+                    const on = c.code === country.code;
+                    const hot = c === activeCountry;
+                    return (
+                      <div
+                        key={c.code}
+                        id={optionId(c)}
+                        role="option"
+                        aria-selected={on}
+                        // keeps focus in the search while the pointer picks
+                        onMouseDown={(e) => e.preventDefault()}
+                        onPointerMove={() => !hot && setActive(shown.indexOf(c))}
+                        onClick={() => pick(c)}
+                        className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-2 transition-colors ${
+                          on ? (hot ? "bg-fg/15" : "bg-fg/10") : hot ? "bg-fg/5" : ""
+                        }`}
+                      >
+                        <span aria-hidden className="text-[16px] leading-5">
+                          {flagOf(c.code)}
+                        </span>
+                        <span className={`min-w-0 flex-1 truncate text-sm leading-5 text-fg ${on ? "font-medium" : ""}`}>{c.name}</span>
+                        <span className="shrink-0 text-[13px] leading-5 text-fg-muted tabular-nums">+{c.dial}</span>
+                        <span className="flex size-4 shrink-0 text-fg">{on && <Check size={16} strokeWidth={1.75} aria-hidden />}</span>
+                      </div>
+                    );
+                  })}
+                  {shown.length === 0 && <div className="px-2.5 py-6 text-center text-[13px] leading-5 text-fg-muted [overflow-wrap:anywhere]">No country matches “{query.trim()}”.</div>}
+                </div>
+              </Rows>
               <span className="sr-only" aria-live="polite">
                 {q ? `${shown.length} ${shown.length === 1 ? "country" : "countries"}` : ""}
               </span>
@@ -567,15 +700,16 @@ export function PhoneInput({
         {message && (
           <motion.div
             key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            <p id={msgId} aria-live="polite" className={`pt-1.5 text-[13px] leading-5 ${invalid ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={invalid} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

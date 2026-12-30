@@ -48,12 +48,26 @@ function useReduce() {
   return hydrated && prefers;
 }
 
-/** Counts from the last shown number to the new one once `run` is true. */
+/**
+ * Counts from the last shown number to the new one once `run` is true. The served number is the true one: on screen it
+ * stays, further down it counts when it scrolls in.
+ */
 function Rolling({ value, run, format, reduce }: { value: number; run: boolean; format: (v: number) => string; reduce: boolean }) {
-  const [shown, setShown] = useState(0);
-  const from = useRef(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [shown, setShown] = useState(mounted ? 0 : value);
+  const from = useRef(shown);
+  const waits = useRef(mounted);
   useEffect(() => {
-    if (!run) return;
+    const r = ref.current?.getBoundingClientRect();
+    if (!r || (r.bottom > 0 && r.top < window.innerHeight)) return;
+    waits.current = true;
+    from.current = 0;
+    setShown(0);
+  }, []);
+  useEffect(() => {
+    if (waits.current && !run) return;
+    waits.current = false;
     const controls = animate(from.current, value, {
       duration: reduce ? 0 : 0.9,
       ease,
@@ -64,7 +78,7 @@ function Rolling({ value, run, format, reduce }: { value: number; run: boolean; 
     });
     return () => controls.stop();
   }, [value, run, reduce]);
-  return <>{format(shown)}</>;
+  return <span ref={ref}>{format(shown)}</span>;
 }
 
 /** A key that stays unique when two entries share a name. */

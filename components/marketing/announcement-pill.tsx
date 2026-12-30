@@ -24,6 +24,8 @@ const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const noSubscribe = () => () => {};
+/** The pill comes in when it turns up later. In a page that opens with it, it is simply there. */
+const useArrived = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -43,6 +45,7 @@ const keyOf = (node: ReactNode, fallback: string) => (typeof node === "string" |
  */
 function Roll({ children, rollKey, reduce, className, truncate = false }: { children: ReactNode; rollKey: string; reduce: boolean; className: string; truncate?: boolean }) {
   const sizer = useRef<HTMLSpanElement>(null);
+  const last = useRef(0);
   const [width, setWidth] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
 
@@ -51,7 +54,14 @@ function Roll({ children, rollKey, reduce, className, truncate = false }: { chil
     if (!el) return;
     // Rounded up, so a fractional text width never leaves the settled line a hair short (and ellipsized). The computed
     // width is the layout width, so a scale transform on an ancestor (a zoomed modal, a scaled card) doesn't shrink it.
-    const measure = () => setWidth(Math.ceil(parseFloat(getComputedStyle(el).width) || 0));
+    const measure = () => {
+      if (!el.offsetParent) return;
+      last.current = parseFloat(getComputedStyle(el).width) || 0;
+      setWidth(Math.ceil(last.current));
+    };
+    // Until its first change the box is simply as wide as its line: hold it at the old line's width, or it would start at the new one's.
+    const box = el.parentElement!;
+    if (last.current && !box.style.width) box.style.width = `${last.current}px`;
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -73,11 +83,12 @@ function Roll({ children, rollKey, reduce, className, truncate = false }: { chil
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={rollKey}
-          className={`block whitespace-nowrap ${truncate && !rolling ? "truncate" : ""} ${className}`}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          className={`block whitespace-nowrap ${truncate && !rolling ? "truncate max-sm:line-clamp-2 max-sm:whitespace-normal" : ""} ${className}`}
+          initial={{ opacity: 0, y: reduce ? 0 : 12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12 }}
-          transition={reduce ? { duration: 0.15 } : spring}
+          // The old line leaves before the new one can be read.
+          exit={{ opacity: 0, y: reduce ? 0 : -12, transition: { duration: 0.1 } }}
+          transition={{ ...spring, opacity: { duration: 0.16, delay: 0.08 } }}
         >
           {children}
         </motion.span>
@@ -88,9 +99,10 @@ function Roll({ children, rollKey, reduce, className, truncate = false }: { chil
 
 export function AnnouncementPill({ children, tag = "New", href, target, rel, onClick, arrow = true, className = "", ...aria }: AnnouncementPillProps) {
   const reduce = useReduce();
+  const arrived = useArrived();
 
   const interactive = Boolean(href || onClick);
-  const base = `group relative inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 text-fg ${tag === false ? "pl-3" : ""} ${
+  const base = `group relative inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 text-fg max-[350px]:gap-1.5 max-[350px]:pr-2.5 ${tag === false ? "pl-3" : ""} ${
     interactive ? `transition-colors hover:bg-subtle dark:hover:bg-raised motion-safe:active:scale-[0.98] ${focusRing}` : ""
   } ${className}`;
 
@@ -98,7 +110,7 @@ export function AnnouncementPill({ children, tag = "New", href, target, rel, onC
     <>
       {/* The tag rolls with the line, so the pill's left part eases to its new width instead of snapping. */}
       {tag !== false && (
-        <span className="shrink-0 rounded-full bg-[var(--inverse)] px-2 py-0.5 text-[var(--inverse-fg)]">
+        <span className="shrink-0 rounded-full bg-[var(--inverse)] px-2 py-0.5 text-[var(--inverse-fg)] max-[350px]:px-1.5">
           <Roll rollKey={keyOf(tag, "tag")} reduce={reduce} className="text-[12px] font-medium leading-4">
             {tag}
           </Roll>
@@ -112,14 +124,14 @@ export function AnnouncementPill({ children, tag = "New", href, target, rel, onC
           size={16}
           strokeWidth={1.5}
           aria-hidden
-          className="shrink-0 text-fg-muted transition-transform duration-200 group-hover:text-fg motion-safe:group-hover:translate-x-0.5"
+          className="shrink-0 text-fg-muted transition-transform duration-200 max-[350px]:hidden group-hover:text-fg motion-safe:group-hover:translate-x-0.5"
         />
       )}
     </>
   );
 
   const enter = {
-    initial: reduce ? { opacity: 0 } : { opacity: 0, y: -6 },
+    initial: arrived && (reduce ? { opacity: 0 } : { opacity: 0, y: -6 }),
     animate: { opacity: 1, y: 0 },
     transition: reduce ? { duration: 0.2 } : spring,
   };

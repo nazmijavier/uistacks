@@ -24,10 +24,57 @@ import { X } from "lucide-react";
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
-  const reducedByConfig = useReducedMotionConfig();
-  const prefers = Boolean(useReducedMotion() || reducedByConfig);
+  const prefers = useCalm();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/** The same setting from the first browser render on, for what neither the server nor the first render draws: how long an entrance takes. */
+function useCalm() {
+  const reducedByConfig = useReducedMotionConfig();
+  return Boolean(useReducedMotion() || reducedByConfig);
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 export type PopoverPlacement = "top" | "bottom";
@@ -124,6 +171,7 @@ export function Popover({
 }: PopoverProps) {
   const id = useId();
   const reduce = useReduce();
+  const calm = useCalm();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [inner, setInner] = useState(defaultOpen);
   const open = !disabled && (openProp ?? inner);
@@ -132,6 +180,8 @@ export function Popover({
   const [pos, setPos] = useState({ side: placement, left: 0, y: GAP, arrow: width / 2, dark: false, ready: false });
   const wrap = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement | null>(null);
+  useOnePress(wrap);
+  useOnePress(panel); // rendered in the body it isn't inside `wrap`
   const [engaged, setEngaged] = useState(false); // opened from the trigger: focus moves in and Escape belongs to it
   const [restoreOnExit, setRestoreOnExit] = useState(false);
 
@@ -207,7 +257,7 @@ export function Popover({
   // Escape closes it when someone opened it or focus is inside (a popover opened by `open` alone
   // leaves the key to the page); a press outside both the trigger and the panel closes it too.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || e.keyCode === 229) return; // 229: Escape drops a half-typed word first
     const focused = document.activeElement;
     const inside = holds(focused);
     // Focus on the trigger or in the panel of a popover nested in this one: the key is the inner one's.
@@ -268,7 +318,9 @@ export function Popover({
     if (!restoreOnExit) return;
     setRestoreOnExit(false);
     const t = triggerEl();
-    if (t?.isConnected) t.focus({ preventScroll: true });
+    const on = document.activeElement;
+    // Only from here: what the panel did may have moved the focus on already.
+    if (t?.isConnected && (!on || on === document.body || holds(on))) t.focus({ preventScroll: true });
   };
 
   // Tab past the last control (or Shift+Tab out of the trigger) closes it without pulling focus back.
@@ -344,9 +396,9 @@ export function Popover({
             aria-label={title ? undefined : ariaLabel}
             tabIndex={-1}
             initial={from}
-            animate={{ opacity: pos.ready ? 1 : 0, scale: 1, y: 0 }}
-            exit={{ ...from, transition: { duration: 0.12 } }}
-            transition={spring}
+            animate={{ opacity: pos.ready ? 1 : 0, scale: 1, y: 0, pointerEvents: "auto" }}
+            exit={{ ...from, pointerEvents: "none", transition: { duration: 0.12 } }}
+            transition={{ ...spring, ...(calm && { scale: { duration: 0 }, y: { duration: 0 } }) }}
             style={{ width, maxWidth: `calc(100vw - ${EDGE * 2}px)`, left: pos.left, [top ? "bottom" : "top"]: pos.y, transformOrigin: `${pos.arrow}px ${top ? "100%" : "0%"}` }}
             className={`${portal ? `fixed ${pos.dark ? "dark" : ""}` : "absolute"} z-50 rounded-[16px] bg-surface text-left text-[14px] leading-5 text-fg shadow-[var(--shadow-overlay)] outline-none dark:bg-raised ${className}`}
           >

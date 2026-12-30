@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface CurrencyOption {
@@ -51,6 +51,9 @@ export const CURRENCIES: CurrencyOption[] = [
 ];
 
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const noSubscribe = () => () => {};
@@ -60,6 +63,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 /** How a locale writes an amount: its decimal mark, its grouping, and the way back to a number. Digits stay 0-9. */
@@ -179,6 +224,66 @@ function Region({ code, flag }: { code: string; flag?: ReactNode }) {
   );
 }
 
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, danger, children }: { reduce: boolean; danger: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      // A new error mounts fresh as an alert, so a screen reader says it right away.
+      role={danger ? "alert" : undefined}
+      initial={{ opacity: 0 }}
+      animate={comes(reduce)}
+      exit={goes(reduce)}
+      className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${danger ? "text-danger-text" : "text-fg-muted"}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  useEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    let to = 0;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part.offsetHeight;
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [words, reduce]);
+  return (
+    <p ref={box} id={id} className="relative mt-1.5 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} danger={danger}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
+
 export function CurrencyInput({
   value,
   defaultValue = null,
@@ -202,6 +307,8 @@ export function CurrencyInput({
   ...rest
 }: CurrencyInputProps) {
   const reduce = useReduce();
+  const card = useRef<HTMLDivElement>(null);
+  useOnePress(card);
   const uid = useId();
   const inputId = id ?? `${uid}-input`;
   const msgId = `${uid}-message`;
@@ -280,6 +387,8 @@ export function CurrencyInput({
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const typed = useRef({ text: "", at: 0 });
+  // The picked currency, until it stands. An app that controls it can refuse it, and then the amount stays as it is.
+  const wanted = useRef("");
 
   const show = () => {
     setActive(Math.max(0, currencies.findIndex((c) => c.code === current.code)));
@@ -294,13 +403,19 @@ export function CurrencyInput({
     if (currencyProp === undefined) setOwnCurrency(c.code);
     if (c.code !== current.code) {
       cents.current = null;
+      wanted.current = c.code;
       onCurrencyChange?.(c.code);
-      // Re-shape the amount for the new number of decimals, rounded (1,250.75 → ¥1,251).
-      const n = parse(shown);
-      if (n !== null) commit(full(n, c.decimals ?? 2));
     }
     close();
   };
+  useLayoutEffect(() => {
+    if (wanted.current !== current.code) return;
+    wanted.current = "";
+    // Re-shape the amount for the new number of decimals, rounded (1,250.75 → ¥1,251).
+    const n = parse(shown);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the app answers with a new prop, and only then the amount may change
+    if (n !== null) commit(full(n, d));
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -349,7 +464,7 @@ export function CurrencyInput({
   }`;
 
   return (
-    <div className={`flex w-full max-w-[320px] flex-col ${className}`}>
+    <div ref={card} className={`flex w-full max-w-[320px] flex-col ${className}`}>
       {label && (
         <label htmlFor={inputId} className="mb-1.5 w-fit text-sm font-medium leading-5 text-fg">
           {label}
@@ -357,160 +472,159 @@ export function CurrencyInput({
       )}
 
       <div ref={root} className="relative">
-      <div
-        className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface pl-1 pr-3 transition-[background-color,box-shadow] duration-150 ${edge} ${ring} ${
-          disabled ? "cursor-not-allowed opacity-50" : "cursor-text"
-        }`}
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget && !disabled) {
-            e.preventDefault();
-            input.current?.focus();
-          }
-        }}
-      >
-        <button
-          ref={trigger}
-          type="button"
-          disabled={disabled || readOnly}
-          role="combobox"
-        aria-haspopup="listbox"
-        aria-activedescendant={open ? `${uid}-opt-${active}` : undefined}
-          aria-expanded={open}
-          aria-controls={`${uid}-list`}
-          aria-label={`Currency: ${current.code}, ${current.name}`}
-          onClick={(e) => {
-            // Safari never focuses a clicked button, so the keys below (Escape, arrows) would not reach it: focus it here.
-            e.currentTarget.focus();
-            if (open) close();
-            else show();
-          }}
-          onKeyDown={(e) => {
-          if (open) return onListKey(e);
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            show();
-          }
-        }}
-          className={`flex h-7 shrink-0 items-center gap-1.5 rounded-[10px] pl-1.5 pr-1 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg disabled:cursor-not-allowed ${focusRing}`}
-        >
-          <Region code={current.region} flag={current.flag} />
-          {/* Every three-letter code gets the same width, so a switch doesn't move the amount. */}
-          <span className="min-w-[2.4em] tabular-nums">{current.code}</span>
-          <motion.span aria-hidden animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-subtle">
-            <ChevronDown size={16} strokeWidth={1.5} />
-          </motion.span>
-        </button>
-
-        <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
-
-        <span className="relative flex min-w-0 flex-1 items-center gap-1">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={current.symbol}
-              aria-hidden
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={spring}
-              className="pointer-events-none min-w-[0.7em] shrink-0 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg-muted"
-            >
-              {current.symbol}
-            </motion.span>
-          </AnimatePresence>
-          <input
-            ref={input}
-            id={inputId}
-            inputMode={d > 0 ? "decimal" : "numeric"}
-            autoComplete="off"
-            value={shown}
-            disabled={disabled}
-            readOnly={readOnly}
-            placeholder={placeholder ?? (d > 0 ? `0.${"0".repeat(d)}` : "0")}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[describedBy, message ? msgId : undefined].filter(Boolean).join(" ") || undefined}
-            onChange={onChange}
-            onPaste={(e) => {
-              onPaste?.(e);
-              if (e.defaultPrevented || d > 0) return;
-              // A whole-unit currency drops a pasted fraction ("1,234.56" → 1,234) instead of joining its digits.
-              const text = e.clipboardData.getData("text");
-              if (!text.includes(dec)) return;
+        <div
+          className={`flex h-9 items-center gap-2 rounded-[14px] bg-surface pl-1 pr-3 transition-[background-color,box-shadow,opacity] duration-150 ${edge} ${ring} ${
+            disabled ? "cursor-not-allowed opacity-50" : "cursor-text"
+          }`}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !disabled) {
               e.preventDefault();
-              const el = e.currentTarget;
-              const start = el.selectionStart ?? el.value.length;
-              const end = el.selectionEnd ?? start;
-              const piece = text.slice(0, text.indexOf(dec));
-              write(el.value.slice(0, start) + piece + el.value.slice(end), start + piece.length);
+              input.current?.focus();
+            }
+          }}
+        >
+          <button
+            ref={trigger}
+            type="button"
+            disabled={disabled || readOnly}
+            role="combobox"
+          aria-haspopup="listbox"
+          aria-activedescendant={open ? `${uid}-opt-${active}` : undefined}
+            aria-expanded={open}
+            aria-controls={`${uid}-list`}
+            aria-label={`Currency: ${current.code}, ${current.name}`}
+            onClick={(e) => {
+              // Safari never focuses a clicked button, so the keys below (Escape, arrows) would not reach it: focus it here.
+              e.currentTarget.focus();
+              if (open) close();
+              else show();
             }}
-            onBlur={(e) => {
-              cents.current = null;
-              const n = parse(shown);
-              if (n !== null) setText(full(n, d));
-              onBlur?.(e);
-            }}
-            className="h-full min-w-0 flex-1 bg-transparent text-[14px] font-medium leading-5 text-fg tabular-nums outline-none placeholder:font-medium placeholder:text-fg-subtle disabled:cursor-not-allowed"
-            {...rest}
-          />
-        </span>
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
-            transition={spring}
-            // keeps focus on the trigger while the pointer picks an option
-            onMouseDown={(e) => e.preventDefault()}
-            className="absolute left-0 top-[calc(100%+6px)] z-30 w-full min-w-[260px] origin-top-left rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)]"
+            onKeyDown={(e) => {
+            if (open) return onListKey(e);
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              show();
+            }
+          }}
+            className={`flex h-7 shrink-0 items-center gap-1.5 rounded-[10px] px-1 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg disabled:cursor-not-allowed ${focusRing}`}
           >
-            <div
-              id={`${uid}-list`}
-              role="listbox"
-              aria-label="Currency"
-              className="flex max-h-[280px] flex-col gap-0.5 overflow-y-auto outline-none"
+            <Region code={current.region} flag={current.flag} />
+            {/* Every three-letter code gets the same width, so a switch doesn't move the amount. */}
+            <span className="min-w-[2.4em] tabular-nums">{current.code}</span>
+            <motion.span aria-hidden animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-subtle">
+              <ChevronDown size={16} strokeWidth={1.5} />
+            </motion.span>
+          </button>
+
+          <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
+
+          <span className="relative flex min-w-0 flex-1 items-center gap-1">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={current.symbol}
+                aria-hidden
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0, transition: reduce ? { duration: 0 } : { ...spring, delay: 0.08 } }}
+                exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: reduce ? 0 : 0.1 } }}
+                className="pointer-events-none min-w-[0.7em] shrink-0 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg-muted"
+              >
+                {current.symbol}
+              </motion.span>
+            </AnimatePresence>
+            <input
+              ref={input}
+              id={inputId}
+              inputMode={d > 0 ? "decimal" : "numeric"}
+              autoComplete="off"
+              value={shown}
+              disabled={disabled}
+              readOnly={readOnly}
+              placeholder={placeholder ?? (d > 0 ? `0.${"0".repeat(d)}` : "0")}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={[describedBy, message ? msgId : undefined].filter(Boolean).join(" ") || undefined}
+              onChange={onChange}
+              onPaste={(e) => {
+                onPaste?.(e);
+                if (e.defaultPrevented || d > 0) return;
+                // A whole-unit currency drops a pasted fraction ("1,234.56" → 1,234) instead of joining its digits.
+                const text = e.clipboardData.getData("text");
+                if (!text.includes(dec)) return;
+                e.preventDefault();
+                const el = e.currentTarget;
+                const start = el.selectionStart ?? el.value.length;
+                const end = el.selectionEnd ?? start;
+                const piece = text.slice(0, text.indexOf(dec));
+                write(el.value.slice(0, start) + piece + el.value.slice(end), start + piece.length);
+              }}
+              onBlur={(e) => {
+                cents.current = null;
+                const n = parse(shown);
+                if (n !== null) setText(full(n, d));
+                onBlur?.(e);
+              }}
+              className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] font-medium leading-5 text-fg tabular-nums outline-none placeholder:font-medium placeholder:text-fg-subtle disabled:cursor-not-allowed"
+              {...rest}
+            />
+          </span>
+        </div>
+
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0, pointerEvents: "auto" }}
+              exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: -4, pointerEvents: "none", transition: { duration: 0.12 } }}
+              transition={spring}
+              // keeps focus on the trigger while the pointer picks an option
+              onMouseDown={(e) => e.preventDefault()}
+              className="absolute left-0 top-[calc(100%+6px)] z-30 w-full min-w-[260px] origin-top-left rounded-[16px] bg-surface p-1.5 shadow-[var(--shadow-overlay)] dark:bg-raised"
             >
-              {currencies.map((c, i) => {
-                const on = c.code === current.code;
-                return (
-                  <div
-                    key={c.code}
-                    id={`${uid}-opt-${i}`}
-                    role="option"
-                    aria-selected={on}
-                    onPointerMove={() => i !== active && setActive(i)}
-                    onClick={() => choose(i)}
-                    className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 transition-colors ${i === active ? "bg-fg/5" : ""}`}
-                  >
-                    <Region code={c.region} flag={c.flag} />
-                    <span className="w-10 shrink-0 text-[14px] font-medium leading-5 text-fg">{c.code}</span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-fg-muted">{c.name}</span>
-                    <span className="text-[13px] leading-5 text-fg-muted">{c.symbol}</span>
-                    <span className="flex w-4 shrink-0 text-fg">{on && <Check size={16} strokeWidth={1.75} aria-hidden />}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <div
+                id={`${uid}-list`}
+                role="listbox"
+                aria-label="Currency"
+                className="flex max-h-[280px] flex-col gap-0.5 overflow-y-auto outline-none"
+              >
+                {currencies.map((c, i) => {
+                  const on = c.code === current.code;
+                  return (
+                    <div
+                      key={c.code}
+                      id={`${uid}-opt-${i}`}
+                      role="option"
+                      aria-selected={on}
+                      onPointerMove={() => i !== active && setActive(i)}
+                      onClick={() => choose(i)}
+                      className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 transition-colors ${i === active ? "bg-fg/5" : ""}`}
+                    >
+                      <Region code={c.region} flag={c.flag} />
+                      <span className="w-10 shrink-0 text-[14px] font-medium leading-5 text-fg">{c.code}</span>
+                      <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-fg-muted">{c.name}</span>
+                      <span className="text-[13px] leading-5 text-fg-muted">{c.symbol}</span>
+                      <span className="flex w-4 shrink-0 text-fg">{on && <Check size={16} strokeWidth={1.75} aria-hidden />}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <AnimatePresence initial={false}>
         {message && (
           <motion.div
             key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            {/* Keyed so an error mounts fresh as an alert and is read out when it appears. */}
-            <p key={error ? "error" : "hint"} id={msgId} role={error ? "alert" : undefined} className={`pt-1.5 text-[13px] leading-5 ${error ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={Boolean(error)} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

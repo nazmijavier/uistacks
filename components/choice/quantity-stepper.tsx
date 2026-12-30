@@ -169,13 +169,19 @@ export function QuantityStepper({
     return true;
   };
 
-  /** One step now, then repeat while the pointer stays down. */
+  // A mouse steps as it goes down. A finger may only start to scroll here, so its step waits for the end of the tap.
+  const how = useRef<"mouse" | "tap" | "held">("mouse");
+  /** One step, then repeat while the pointer stays down. */
   const press = (d: 1 | -1) => {
     if (disabled) return;
     if (d < 0 && removable) return;
-    set(latest.current + d * step);
+    if (how.current === "mouse") set(latest.current + d * step);
     stopHold();
     hold.current.t = setTimeout(() => {
+      if (how.current === "tap") {
+        how.current = "held";
+        set(latest.current + d * step);
+      }
       hold.current.i = setInterval(() => {
         if (!set(latest.current + d * step)) stopHold();
       }, 70);
@@ -212,7 +218,7 @@ export function QuantityStepper({
   };
 
   const tap = reduce || disabled ? undefined : { scale: 0.92 };
-  const btn = `grid ${s.btn} shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.04)] transition-opacity dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)] disabled:cursor-not-allowed disabled:opacity-40 ${ring}`;
+  const btn = `grid ${s.btn} shrink-0 touch-manipulation place-items-center rounded-full bg-surface text-fg shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.04)] transition-opacity dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_1px_2px_rgb(0_0_0/0.4)] disabled:cursor-not-allowed disabled:opacity-40 ${ring}`;
   const swap = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -30 };
   const minusIcon: ReactNode = removable ? <Trash2 size={s.icon - 2} strokeWidth={1.5} /> : <Minus size={s.icon} strokeWidth={1.5} />;
 
@@ -234,16 +240,22 @@ export function QuantityStepper({
           const now = performance.now();
           downRemovable.current = removable && now - removableSince.current >= 400;
           if (removable && !downRemovable.current) removableSince.current = now;
-          if (e.button === 0) press(-1);
+          how.current = e.pointerType === "mouse" ? "mouse" : "tap";
+          if (how.current === "tap") press(-1);
+        }}
+        onMouseDown={(e) => {
+          // Keeps the focus where it is, also when this step reaches the minimum and the button rests.
+          e.preventDefault();
+          if (e.button === 0 && how.current === "mouse") press(-1);
         }}
         onClick={(e) => {
-          // pointer presses were handled on pointer down; this is a keyboard or assistive click.
+          // A tap, or a keyboard or assistive click; the mouse has stepped already.
           // A press that only stepped down to the minimum must not also remove the line on release.
           if (removable) {
             if (e.detail === 0 || downRemovable.current) onRemove?.();
             return;
           }
-          if (e.detail === 0) set(latest.current - step);
+          if (e.detail === 0 || how.current === "tap") set(latest.current - step);
         }}
         className={btn}
       >
@@ -275,10 +287,15 @@ export function QuantityStepper({
         disabled={disabled || current >= max}
         whileTap={tap}
         onPointerDown={(e) => {
-          if (e.button === 0) press(1);
+          how.current = e.pointerType === "mouse" ? "mouse" : "tap";
+          if (how.current === "tap") press(1);
+        }}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          if (e.button === 0 && how.current === "mouse") press(1);
         }}
         onClick={(e) => {
-          if (e.detail === 0) set(latest.current + step);
+          if (e.detail === 0 || how.current === "tap") set(latest.current + step);
         }}
         className={btn}
       >

@@ -48,7 +48,7 @@ function AutoHeight({ children, reduce }: { children: ReactNode; reduce: boolean
   useLayoutEffect(() => {
     const el = inner.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setH(el.offsetHeight + 12));
+    const ro = new ResizeObserver(() => el.offsetWidth && setH(el.offsetHeight + 12));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -120,7 +120,7 @@ export function NewsletterSignup({
 
   const swap = reduce
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : { initial: { opacity: 0, y: 8, filter: "blur(2px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, exit: { opacity: 0, y: -8, filter: "blur(2px)" } };
+    : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 } };
   const sending = status === "sending";
 
   return (
@@ -154,7 +154,7 @@ export function NewsletterSignup({
               <button
                 type="button"
                 onClick={back}
-                className={`mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-medium text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-transform active:scale-[0.97] dark:bg-raised ${focusRing}`}
+                className={`mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-medium text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-transform active:scale-[0.97] motion-reduce:active:scale-100 dark:bg-raised ${focusRing}`}
               >
                 <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
                 {resetLabel}
@@ -193,18 +193,18 @@ export function NewsletterSignup({
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+                    className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
                   />
                   <motion.button
                     type="submit"
                     aria-disabled={sending || undefined}
-                    whileTap={reduce || sending ? undefined : { scale: 0.97 }}
+                    whileTap={{ scale: reduce || sending ? 1 : 0.97 }}
                     className={`relative grid h-9 shrink-0 place-items-center rounded-full bg-[image:var(--grad-primary)] px-4 text-[14px] font-medium text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] ${focusRing}`}
                   >
                     {/* Both labels share one grid cell, so the button keeps its width when it swaps. */}
                     <span className={`col-start-1 row-start-1 transition-opacity ${sending ? "opacity-0" : ""}`}>{buttonLabel}</span>
                     <span aria-hidden className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 transition-opacity ${sending ? "" : "opacity-0"}`}>
-                      <Loader2 size={16} strokeWidth={1.5} className={reduce ? "" : "animate-spin"} />
+                      <Loader2 size={16} strokeWidth={1.5} className={reduce ? "" : "motion-safe:animate-spin"} />
                       Sending
                     </span>
                   </motion.button>

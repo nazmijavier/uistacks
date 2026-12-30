@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown, Paperclip } from "lucide-react";
 
@@ -59,6 +59,7 @@ export interface TimelineProps {
 }
 
 const spring = { type: "spring", stiffness: 420, damping: 38 } as const;
+const glide = "duration-[240ms] ease-[cubic-bezier(0.4,0,0.1,1)]";
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const TONES: Record<TimelineTone, string> = {
@@ -88,17 +89,47 @@ function Chip({ a }: { a: TimelineAttachment }) {
       <span aria-hidden className="flex shrink-0 text-fg-muted [&_svg]:size-4">
         {a.icon ?? <Paperclip strokeWidth={1.5} />}
       </span>
-      <span className="min-w-0 truncate text-fg">{a.name}</span>
-      {a.meta && <span className="shrink-0 text-fg-muted">{a.meta}</span>}
+      <span title={a.name} className="min-w-0 truncate text-fg @max-[300px]/tl:line-clamp-2 @max-[300px]/tl:whitespace-normal @max-[300px]/tl:[overflow-wrap:anywhere]">{a.name}</span>
+      {a.meta && <span className="shrink-0 text-fg-muted max-sm:@max-[240px]/tl:sr-only">{a.meta}</span>}
     </>
   );
-  const cls = "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-surface px-2.5 text-[12px] leading-4 shadow-[var(--shadow-control)]";
+  // A name that needs two lines on a narrow card gets them.
+  const cls = "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-surface px-2.5 text-[12px] leading-4 shadow-[var(--shadow-control)] @max-[300px]/tl:h-auto @max-[300px]/tl:min-h-7 @max-[300px]/tl:rounded-[14px] @max-[300px]/tl:py-1.5";
   return a.href ? (
     <a href={a.href} className={`${cls} transition-colors hover:bg-subtle ${focusRing}`}>
       {inner}
     </a>
   ) : (
     <span className={cls}>{inner}</span>
+  );
+}
+
+/** The words of the fold button. The old ones leave before the new ones come, and the button eases to its new width. */
+function Words({ text, reduce }: { text: string; reduce: boolean }) {
+  const inside = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number>();
+  useLayoutEffect(() => {
+    // A width of 0 only means that the timeline is hidden, so the last width stays.
+    const look = new ResizeObserver(([e]) => e.contentRect.width && setWidth(e.contentRect.width));
+    look.observe(inside.current!);
+    return () => look.disconnect();
+  }, []);
+  return (
+    <span className={`flex overflow-clip ${reduce ? "" : `transition-[width] ${glide}`}`} style={{ width }}>
+      <span ref={inside} className="grid w-max shrink-0 justify-items-start [&>*]:col-start-1 [&>*]:row-start-1">
+        <AnimatePresence initial={false}>
+          {/* A number changes where it stands. Longer words wait until the button has their width. */}
+          <motion.span
+            key={text.replace(/\d+/g, "#")}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.14 } }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+          >
+            {text}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    </span>
   );
 }
 
@@ -153,58 +184,64 @@ export function Timeline({
     onExpandedChange?.(next);
   };
 
-  // Height and fade in and out; the overflow is only clipped while it moves, so the dot's ring stays whole.
-  const fold = reduce
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : {
-        initial: { opacity: 0, height: 0, overflow: "hidden" },
-        animate: { opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } },
-        exit: { opacity: 0, height: 0, overflow: "hidden" },
-      };
+  // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+  // The overflow is only clipped while it moves, so the dot's ring stays whole.
+  // Motion only paints a value at the end that it also carried on the way, so `overflow` stands here twice.
+  const fold = {
+    initial: { opacity: 0, gridTemplateRows: "0fr", overflow: "hidden" },
+    animate: { opacity: 1, gridTemplateRows: "1fr", overflow: "hidden", transitionEnd: { overflow: "visible" } },
+    exit: { opacity: 0, gridTemplateRows: "0fr", overflow: "hidden" },
+    transition: reduce ? { duration: 0 } : spring,
+  };
 
   return (
     <div role="region" aria-label={ariaLabel} className={`flex min-w-0 flex-col ${className}`}>
       <AnimatePresence initial={false}>
         {groups.map((g, gi) => (
-          <motion.section key={keys[gi]} {...fold} transition={spring} aria-labelledby={g.day ? `${uid}-d${gi}` : undefined}>
-            {g.day && (
-              // The pill sits on the rail and hides it; the gap above and below matches the dots.
-              <h3 id={`${uid}-d${gi}`} className="flex pb-3">
-                <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-[12px] font-medium leading-4 text-fg-muted">{g.day}</span>
-              </h3>
-            )}
-            <ol className="flex flex-col">
-              <AnimatePresence initial={false}>
-                {g.events.map((e) => (
-                  <motion.li key={e.id} {...fold} transition={spring} className="relative">
-                    {e.id !== lastId && <span aria-hidden className="absolute bottom-1.5 left-[13.5px] top-[34px] w-px bg-border" />}
-                    <div className={`grid grid-cols-[28px_minmax(0,1fr)] gap-3 ${e.id === lastId ? "" : "pb-5"}`}>
-                      <span aria-hidden className={`grid size-7 place-items-center rounded-full [&_svg]:size-4 ${TONES[e.tone ?? "neutral"]}`}>
-                        {e.icon ?? <span className="size-1.5 rounded-full bg-current" />}
-                      </span>
-                      <div className="min-w-0 pt-1">
-                        <div className="flex min-w-0 items-start justify-between gap-3">
-                          <p className="min-w-0 text-[14px] leading-5 text-fg">{e.title}</p>
-                          {e.time && (
-                            <time dateTime={e.dateTime} className="shrink-0 whitespace-nowrap text-[12px] leading-5 tabular-nums text-fg-muted">
-                              {e.time}
-                            </time>
-                          )}
-                        </div>
-                        {e.body && <div className="mt-1 text-[13px] leading-5 text-fg-muted">{e.body}</div>}
-                        {e.attachments && e.attachments.length > 0 && (
-                          <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
-                            {e.attachments.map((a, ai, all) => (
-                              <Chip key={keyAt(all.map((x) => x.name), ai)} a={a} />
-                            ))}
+          <motion.section key={keys[gi]} {...fold} aria-labelledby={g.day ? `${uid}-d${gi}` : undefined} className="grid grid-cols-[minmax(0,1fr)]">
+            <div className="min-h-0 self-start">
+              {g.day && (
+                // The pill sits on the rail and hides it; the gap above and below matches the dots.
+                <h3 id={`${uid}-d${gi}`} className="flex pb-3">
+                  <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-[12px] font-medium leading-4 text-fg-muted">{g.day}</span>
+                </h3>
+              )}
+              <ol className="flex flex-col">
+                <AnimatePresence initial={false}>
+                  {g.events.map((e) => (
+                    <motion.li key={e.id} {...fold} className="relative grid grid-cols-[minmax(0,1fr)]">
+                      <span aria-hidden className={`absolute bottom-1.5 left-[13.5px] top-[34px] w-px bg-border ${reduce ? "" : `transition-opacity ${glide}`} ${e.id === lastId ? "opacity-0" : ""}`} />
+                      <div className="min-h-0 self-start">
+                        <div className={`grid grid-cols-[28px_minmax(0,1fr)] gap-3 ${reduce ? "" : `transition-[padding] ${glide}`} ${e.id === lastId ? "" : "pb-5"}`}>
+                          <span aria-hidden className={`grid size-7 place-items-center rounded-full [&_svg]:size-4 ${TONES[e.tone ?? "neutral"]}`}>
+                            {e.icon ?? <span className="size-1.5 rounded-full bg-current" />}
+                          </span>
+                          <div className="@container/tl min-w-0 pt-1">
+                            {/* Under 200 px the time goes under the title. */}
+                            <div className="flex min-w-0 items-start justify-between gap-3 @max-[200px]/tl:flex-col @max-[200px]/tl:gap-0">
+                              <p className="min-w-0 text-[14px] leading-5 text-fg">{e.title}</p>
+                              {e.time && (
+                                <time dateTime={e.dateTime} className="shrink-0 whitespace-nowrap text-[12px] leading-5 tabular-nums text-fg-muted">
+                                  {e.time}
+                                </time>
+                              )}
+                            </div>
+                            {e.body && <div className="mt-1 text-[13px] leading-5 text-fg-muted">{e.body}</div>}
+                            {e.attachments && e.attachments.length > 0 && (
+                              <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
+                                {e.attachments.map((a, ai, all) => (
+                                  <Chip key={keyAt(all.map((x) => x.name), ai)} a={a} />
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        )}
+                        </div>
                       </div>
-                    </div>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </ol>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ol>
+            </div>
           </motion.section>
         ))}
       </AnimatePresence>
@@ -212,13 +249,13 @@ export function Timeline({
         <div className="mt-4 pl-10">
           <motion.button
             type="button"
-            whileTap={reduce ? undefined : { scale: 0.97 }}
+            whileTap={{ scale: reduce ? 1 : 0.97 }}
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
             className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface pl-3 pr-2.5 text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 ${focusRing}`}
           >
-            {expanded ? lessLabel : moreLabel(hidden)}
-            <motion.span aria-hidden animate={{ rotate: expanded ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-muted">
+            <Words text={expanded ? lessLabel : moreLabel(hidden)} reduce={reduce} />
+            <motion.span aria-hidden initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-muted">
               <ChevronDown size={16} strokeWidth={1.5} />
             </motion.span>
           </motion.button>

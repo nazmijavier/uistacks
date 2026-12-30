@@ -137,8 +137,9 @@ export function StickySignup({
     <motion.div
       ref={box}
       initial={false}
-      animate={reduce ? { opacity: shown ? 1 : 0 } : { y: shown ? 0 : "calc(100% + 32px)", opacity: shown ? 1 : 0 }}
-      transition={reduce ? { duration: 0.2 } : { y: slide, opacity: { duration: 0.25 } }}
+      animate={{ y: shown ? 0 : "calc(100% + 32px)", opacity: shown ? 1 : 0 }}
+      // With reduced motion it only fades: it goes down after nobody can see it anymore.
+      transition={reduce ? { y: { duration: 0, delay: shown ? 0 : 0.2 }, opacity: { duration: 0.2 } } : { y: slide, opacity: { duration: 0.25 } }}
       aria-hidden={!shown}
       inert={!shown}
       onFocus={() => setHasFocus(true)}
@@ -157,7 +158,7 @@ export function StickySignup({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.98 }}
               transition={swap}
-              className="absolute bottom-full right-4 mb-2 rounded-full bg-surface px-3 py-1.5 text-[13px] leading-[18px] text-danger shadow-[var(--shadow-overlay)]"
+              className="absolute bottom-full right-4 mb-2 rounded-full bg-surface px-3 py-1.5 text-[13px] leading-[18px] text-danger-text shadow-[var(--shadow-overlay)]"
             >
               {error}
             </motion.p>
@@ -191,7 +192,7 @@ export function StickySignup({
                   type="button"
                   aria-label="Close"
                   onClick={() => setStatus("dismissed")}
-                  whileTap={reduce ? undefined : { scale: 0.9 }}
+                  whileTap={{ scale: reduce ? 1 : 0.9 }}
                   className={`relative isolate grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity active:before:opacity-[0.08] ${focusRing}`}
                 >
                   <X size={20} strokeWidth={1.5} />
@@ -229,11 +230,11 @@ export function StickySignup({
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    className={`h-11 min-w-0 flex-1 rounded-full bg-subtle px-4 text-[15px] leading-5 text-fg placeholder:text-fg-subtle disabled:opacity-60 ${
+                    className={`h-11 w-full min-w-0 flex-1 rounded-full bg-subtle px-4 text-[15px] leading-5 text-fg placeholder:text-fg-subtle disabled:opacity-60 ${
                       error ? "shadow-[inset_0_0_0_1px_var(--danger)]" : "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_8%,transparent)]"
                     } ${focusRing}`}
                   />
-                  <motion.button type="submit" disabled={status === "sending"} aria-busy={status === "sending"} whileTap={reduce ? undefined : { scale: 0.94 }} transition={{ type: "spring", stiffness: 600, damping: 26 }} className={primary}>
+                  <motion.button type="submit" disabled={status === "sending"} aria-busy={status === "sending"} whileTap={{ scale: reduce ? 1 : 0.94 }} transition={{ type: "spring", stiffness: 600, damping: 26 }} className={primary}>
                     {status === "sending" ? <Loader2 aria-hidden size={16} strokeWidth={2} className="animate-spin" /> : null}
                     {status === "sending" ? "Joining" : buttonLabel}
                   </motion.button>

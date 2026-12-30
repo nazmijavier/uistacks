@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { createLucideIcon, Play } from "lucide-react";
 
-// A filled pause, a touch smaller and slimmer than Lucide's outline one (owner, Dec 13). Local, so <Pause /> keeps its props.
+// A filled pause, a touch smaller and slimmer than Lucide's outline one. Local, so <Pause /> keeps its props.
 const Pause = createLucideIcon("pause-filled", [
   ["rect", { x: "6.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "l" }],
   ["rect", { x: "13.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "r" }],
@@ -84,7 +84,7 @@ export function TestimonialWall({
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const reduce = mounted && Boolean(prefers);
   const root = useRef<HTMLDivElement>(null);
-  const [auto, setAuto] = useState(3);
+  const [auto, setAuto] = useState(0); // 0 until the wall is measured
   const [stopped, setStopped] = useState(false);
   const hold = useRef(false);
   const stop = useRef(false);
@@ -92,9 +92,8 @@ export function TestimonialWall({
   const tracks = useRef<(HTMLDivElement | null)[]>([]);
   const copies = useRef<(HTMLDivElement | null)[]>([]);
 
-  const count = Math.max(1, columns ?? auto);
+  const count = columns ? Math.max(1, columns) : auto;
   const still = paused || reduce;
-  const cols = Array.from({ length: count }, (_, c) => quotes.filter((_, i) => i % count === c));
 
   useEffect(() => {
     stop.current = stopped;
@@ -106,7 +105,7 @@ export function TestimonialWall({
     if (!el || columns) return;
     const ro = new ResizeObserver(([e]) => {
       const w = e.contentRect.width;
-      setAuto(w < 440 ? 1 : w < 760 ? 2 : 3);
+      if (w) setAuto(w < 440 ? 1 : w < 760 ? 2 : 3);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -116,6 +115,7 @@ export function TestimonialWall({
   // leaves a second loop running. Offsets live in a ref; the drift eases to a stop while held or paused by the button.
   useEffect(() => {
     const els = tracks.current.slice(0, count);
+    if (!count) return;
     if (still) {
       els.forEach((t) => t && (t.style.transform = ""));
       return;
@@ -142,6 +142,46 @@ export function TestimonialWall({
     return () => cancelAnimationFrame(raf);
   }, [still, count, speed]);
 
+  const wall = (n: number, only = "") => (
+    <div
+      key={only}
+      // A still wall scrolls, so the quotes below the fold can still be read.
+      tabIndex={still ? 0 : undefined}
+      className={`flex gap-4 px-3 ${still ? `overflow-y-auto rounded-[20px] ${focusRing}` : "overflow-hidden"} [mask-image:linear-gradient(to_bottom,transparent,#000_56px,#000_calc(100%-56px),transparent)] ${only}`}
+      style={{ height }}
+    >
+      {Array.from({ length: n }, (_, c) => quotes.filter((_, i) => i % n === c)).map((list, c) => (
+        <div key={c} className="min-w-0 flex-1">
+          <div
+            ref={(el) => {
+              tracks.current[c] = el;
+            }}
+            className="flex flex-col gap-4 py-4 will-change-transform"
+          >
+            <div
+              ref={(el) => {
+                copies.current[c] = el;
+              }}
+              className="flex flex-col gap-4"
+            >
+              {list.map((q, i) => (
+                <Card key={i} q={q} />
+              ))}
+            </div>
+            {/* The second copy closes the loop; screen readers and Tab skip it. */}
+            {!still && (
+              <div aria-hidden inert className="flex flex-col gap-4">
+                {list.map((q, i) => (
+                  <Card key={i} q={q} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <section
       ref={root}
@@ -152,44 +192,10 @@ export function TestimonialWall({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hold.current = false;
       }}
-      className={`relative w-full ${className}`}
+      className={`@container relative w-full ${className}`}
     >
-      <div
-        // A still wall scrolls, so the quotes below the fold can still be read.
-        tabIndex={still ? 0 : undefined}
-        className={`flex gap-4 px-3 ${still ? `overflow-y-auto rounded-[20px] ${focusRing}` : "overflow-hidden"} [mask-image:linear-gradient(to_bottom,transparent,#000_56px,#000_calc(100%-56px),transparent)]`}
-        style={{ height }}
-      >
-        {cols.map((list, c) => (
-          <div key={c} className="min-w-0 flex-1">
-            <div
-              ref={(el) => {
-                tracks.current[c] = el;
-              }}
-              className="flex flex-col gap-4 py-4 will-change-transform"
-            >
-              <div
-                ref={(el) => {
-                  copies.current[c] = el;
-                }}
-                className="flex flex-col gap-4"
-              >
-                {list.map((q, i) => (
-                  <Card key={i} q={q} />
-                ))}
-              </div>
-              {/* The second copy closes the loop; screen readers and Tab skip it. */}
-              {!still && (
-                <div aria-hidden inert className="flex flex-col gap-4">
-                  {list.map((q, i) => (
-                    <Card key={i} q={q} />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Until the wall is measured its width picks one of the three in CSS. */}
+      {count ? wall(count) : [wall(1, "@min-[440px]:hidden"), wall(2, "@max-[440px]:hidden @min-[760px]:hidden"), wall(3, "@max-[760px]:hidden")]}
       {showControl && !paused && !reduce && (
         <button
           type="button"

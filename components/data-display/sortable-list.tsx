@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -10,8 +11,19 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
-import { AnimatePresence, Reorder, useDragControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import {
+  AnimatePresence,
+  animate,
+  cancelFrame,
+  frame,
+  Reorder,
+  useDragControls,
+  useReducedMotion,
+  useReducedMotionConfig,
+  type AnimationPlaybackControls,
+} from "motion/react";
 import { GripVertical, X } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -21,6 +33,48 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      if (!e.repeat) enter = { on: el, here };
+      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
 }
 
 export interface SortableListItem {
@@ -68,12 +122,52 @@ export interface SortableListProps {
 }
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
+/** A row more or less: the one that goes fades first, then the others close up, and a new one comes once it has its room. */
+const closesUp = { duration: 0.24, delay: 0.08, ease: [0.4, 0, 0.1, 1] } as const;
+const makesRoom = { ...spring, opacity: { duration: 0.16, delay: 0.2 }, layout: closesUp } as const;
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
+/** Plain text gets a second line on a phone; content of your own keeps its shape. */
+const two = (text: ReactNode) => (typeof text === "string" ? "max-sm:line-clamp-2 max-sm:whitespace-normal" : "");
 
 const SIZES: Record<SortableListSize, { row: string; text: string; gap: string }> = {
-  sm: { row: "min-h-11 gap-2 py-1.5 pl-1.5 pr-2", text: "text-[13px] leading-5", gap: "gap-1.5" },
-  md: { row: "min-h-[52px] gap-2.5 py-2 pl-2 pr-2.5", text: "text-sm leading-5", gap: "gap-2" },
+  sm: { row: "min-h-11 gap-2 max-[350px]:gap-1.5 py-1.5 pl-1.5 pr-2", text: "text-[13px] leading-5", gap: "gap-1.5" },
+  md: { row: "min-h-[52px] gap-2.5 max-[350px]:gap-1.5 py-2 pl-2 pr-2.5", text: "text-sm leading-5", gap: "gap-2" },
 };
+
+/** The list's height eases along with its rows, so nothing under it jumps. */
+function useEasedHeight(count: number, reduce: boolean) {
+  const box = useRef<HTMLUListElement>(null);
+  const tall = useRef<number>(null);
+  useEffect(() => {
+    const el = box.current!;
+    // Without a width the list is hidden, and the last height stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    if (from === null || reduce) return;
+    const set = (height: string) => void (el.style.height = height);
+    // The old height stands before anything is measured: a list that is short for a moment makes the browser scroll the page.
+    set(`${from}px`);
+    const rows = ([...el.children] as HTMLElement[]).filter((row) => getComputedStyle(row).position !== "absolute");
+    const end = rows.at(-1);
+    const to = end ? end.offsetTop + end.offsetHeight - rows[0].offsetTop : 0;
+    if (!el.offsetWidth || from === to) return set("");
+    // Motion starts the rows in the next frame, so the height starts there too and both run on one clock.
+    let easing: AnimationPlaybackControls | undefined;
+    const start = () => void (easing = animate(from, to, { ...closesUp, onUpdate: (h) => set(`${h}px`), onComplete: () => set("") }));
+    frame.update(start);
+    return () => {
+      cancelFrame(start);
+      easing?.stop();
+      set("");
+    };
+  }, [count, reduce]);
+  return box;
+}
 
 const textOf = (item: SortableListItem) => item.textValue ?? (typeof item.label === "string" ? item.label : item.id);
 
@@ -87,6 +181,8 @@ interface RowProps {
   disabled: boolean;
   size: SortableListSize;
   reduce: boolean;
+  /** The list just got a row more or less. */
+  resized: boolean;
   hintId: string;
   handleRef: (el: HTMLButtonElement | null) => void;
   onHandleKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
@@ -108,6 +204,7 @@ function Row({
   disabled,
   size,
   reduce,
+  resized,
   hintId,
   handleRef,
   onHandleKeyDown,
@@ -130,13 +227,15 @@ function Row({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: lifted && !reduce ? 1.01 : 1 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, transition: { duration: 0.16 } }}
+      // A row on its way out takes no second press, so onRemove runs once.
+      animate={{ opacity: 1, scale: lifted && !reduce ? 1.01 : 1, pointerEvents: "auto" }}
+      exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, pointerEvents: "none", transition: { duration: 0.1 } }}
       whileDrag={reduce ? undefined : { scale: 1.01 }}
-      transition={reduce ? { duration: 0 } : spring}
-      style={{ position: "relative", zIndex: lifted ? 2 : 0 }}
-      className={`flex items-center rounded-[14px] bg-surface transition-shadow duration-150 ${s.row} ${
-        lifted ? "shadow-[var(--shadow-overlay)]" : "shadow-[var(--shadow-control)]"
+      transition={reduce ? { duration: 0 } : resized ? makesRoom : spring}
+      style={{ position: "relative" }}
+      // Reorder.Item sets a z-index of its own, so the lifted row needs one that wins to stay above the row it passes.
+      className={`flex shrink-0 items-center rounded-[14px] bg-surface transition-shadow duration-150 ${s.row} ${
+        lifted ? "z-[2]! shadow-[var(--shadow-overlay)]" : "shadow-[var(--shadow-control)]"
       }`}
     >
       <button
@@ -166,8 +265,8 @@ function Row({
       )}
       {item.leading && <span className="flex shrink-0 items-center text-fg-muted">{item.leading}</span>}
       <span className="min-w-0 flex-1">
-        <span className={`block truncate font-medium text-fg ${s.text}`}>{item.label}</span>
-        {item.description && <span className="block truncate text-[12px] leading-4 text-fg-muted">{item.description}</span>}
+        <span className={`block truncate font-medium text-fg ${two(item.label)} ${s.text}`}>{item.label}</span>
+        {item.description && <span className={`block truncate text-[12px] leading-4 text-fg-muted ${two(item.description)}`}>{item.description}</span>}
       </span>
       {item.trailing && <span className="flex shrink-0 items-center text-[13px] leading-5 text-fg-muted tabular-nums">{item.trailing}</span>}
       {removable && (
@@ -201,8 +300,14 @@ export function SortableList({
   const uid = useId();
   const hintId = `${uid}-hint`;
   const reduce = useReduce();
+  const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const [own, setOwn] = useState(defaultItems);
   const list = items ?? own;
+  const box = useEasedHeight(list.length, reduce);
+  const order = list.map((x) => x.id).join("\n");
+  const [last, setLast] = useState({ order, count: list.length, resized: false });
+  if (last.order !== order) setLast({ order, count: list.length, resized: last.count !== list.length });
 
   // The keyboard-lifted row and the order it started from (Escape puts that back).
   const [lifted, setLifted] = useState<{ id: string; from: SortableListItem[] } | null>(null);
@@ -260,10 +365,13 @@ export function SortableList({
   const cancel = () => {
     if (!lifted) return;
     const item = list.find((x) => x.id === lifted.id);
-    const back = lifted.from.filter((x) => list.some((y) => y.id === x.id));
+    // The old order, with what the rows hold now. A row that came in since keeps its place.
+    const known = lifted.from.flatMap((x) => list.find((y) => y.id === x.id) ?? []);
+    let at = 0;
+    const back = list.map((x) => (known.includes(x) ? known[at++] : x));
     setLifted(null);
     commit(back);
-    if (item) setAnnouncement(`Cancelled. ${textOf(item)} is back at ${where(item.id, back)}.`);
+    if (item) setAnnouncement(`Canceled. ${textOf(item)} is back at ${where(item.id, back)}.`);
   };
 
   useImperativeHandle(ref, () => ({
@@ -285,7 +393,7 @@ export function SortableList({
     setAnnouncement(`Removed ${textOf(item)}. ${next.length} left.`);
     // Focus moves to the row that took its place, else the one before.
     const neighbour = next[Math.min(i, next.length - 1)];
-    if (neighbour) requestAnimationFrame(() => handles.current.get(neighbour.id)?.focus());
+    if (neighbour) requestAnimationFrame(() => handles.current.get(neighbour.id)?.focus({ preventScroll: true }));
   };
 
   const onHandleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, item: SortableListItem, index: number) => {
@@ -293,6 +401,7 @@ export function SortableList({
     const k = e.key;
     if (k === " " || k === "Enter") {
       e.preventDefault();
+      if (e.repeat) return;
       if (isLifted) drop();
       else {
         if (lifted) drop();
@@ -315,8 +424,9 @@ export function SortableList({
   };
 
   return (
-    <div className={className}>
+    <div ref={root} className={className}>
       <Reorder.Group
+        ref={box}
         as="ul"
         axis="y"
         values={list.map((x) => x.id)}
@@ -340,6 +450,7 @@ export function SortableList({
               disabled={disabled}
               size={size}
               reduce={reduce}
+              resized={last.resized}
               hintId={hintId}
               handleRef={(el) => {
                 if (el) handles.current.set(item.id, el);

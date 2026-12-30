@@ -24,7 +24,7 @@ export interface AvatarProps extends Omit<ComponentProps<"span">, "children"> {
   src?: string;
   /** Replaces the person glyph shown when there is no name or photo. */
   icon?: ReactNode;
-  /** A company or workspace logo, centred on a white tile in place of the initial. `name` stays the accessible name. */
+  /** A company or workspace logo, centred on a soft grey tile in place of the initial. `name` stays the accessible name. */
   logo?: ReactNode;
   /** 24, 32, 40, 48 and 64 px. */
   size?: AvatarSize;
@@ -51,7 +51,7 @@ export interface AvatarGroupProps extends NativeDiv {
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 // at = the status dot's centre from the top-left corner; cut = the radius cut out around it.
-// logo = the logo's box on the white tile, about 60% of the avatar.
+// logo = the logo's box on its tile, about 60% of the avatar.
 const SIZES: Record<AvatarSize, { px: number; text: string; glyph: number; logo: number; radius: number; dot: number; cut: number; at: number; count: string }> = {
   xs: { px: 24, text: "text-[12px]", glyph: 14, logo: 14, radius: 8, dot: 5, cut: 4.5, at: 20, count: "text-[12px]" },
   sm: { px: 32, text: "text-[13px]", glyph: 18, logo: 20, radius: 10, dot: 8, cut: 6, at: 27, count: "text-[12px]" },
@@ -79,7 +79,7 @@ function hueStyle(name: string): CSSProperties {
 // Dark takes a larger share of the hue and the light -text token, so amber reads as amber instead of olive brown
 // (every pair stays above 4.5:1).
 const HUE_TILE =
-  "bg-[color-mix(in_srgb,var(--avatar-hue)_16%,var(--surface))] text-[var(--avatar-hue-text)] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))]";
+  "bg-[color-mix(in_srgb,var(--avatar-hue)_13%,var(--surface))] text-[var(--avatar-hue-text)] dark:bg-[color-mix(in_srgb,var(--avatar-hue)_24%,var(--surface))]";
 
 type Load = "loading" | "loaded" | "error";
 
@@ -105,7 +105,7 @@ export function Avatar({ name, src, icon, logo, size = "md", shape = "circle", s
     >
       <span
         className={`relative grid size-full place-items-center overflow-hidden font-medium leading-none ${
-          logo != null ? "bg-white shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]" : initial ? HUE_TILE : "bg-muted text-fg-muted"
+          logo != null ? "bg-[color-mix(in_srgb,var(--fg)_6%,var(--surface))] text-fg" : initial ? HUE_TILE : "bg-muted text-fg-muted"
         } ${s.text}`}
         style={{ borderRadius: shape === "circle" ? 9999 : s.radius, maskImage: cut, WebkitMaskImage: cut, ...(initial ? hueStyle(name!) : null) }}
       >

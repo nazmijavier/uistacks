@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useAnimationControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, motion, useAnimationControls, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Minus, Plus } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -49,12 +49,14 @@ export interface NumberInputProps {
   className?: string;
 }
 
-const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const SIZES: Record<NumberInputSize, { box: string; btn: string; icon: number; text: string; pad: string }> = {
-  sm: { box: "h-8 p-1 rounded-[12px]", btn: "size-6", icon: 16, text: "text-[13px] leading-5", pad: "px-2" },
-  md: { box: "h-10 p-1 rounded-[14px]", btn: "size-8", icon: 20, text: "text-[15px] leading-[22px]", pad: "px-2.5" },
+  sm: { box: "h-8 p-1 rounded-full", btn: "size-6", icon: 16, text: "text-[13px] leading-5", pad: "px-2" },
+  md: { box: "h-10 p-1 rounded-full", btn: "size-8", icon: 20, text: "text-[15px] leading-[22px]", pad: "px-2.5" },
 };
 
 // A one-character prefix or a %, ° unit sits tight against the number ($1,250, 80%); words get a space.
@@ -65,6 +67,64 @@ const decimalsOf = (n: number) => {
   if (s.includes("e-")) return Number(s.split("e-")[1]);
   return s.includes(".") ? s.split(".")[1].length : 0;
 };
+
+/** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
+function Words({ reduce, danger, children }: { reduce: boolean; danger: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.span
+      inert={!here}
+      initial={{ opacity: 0 }}
+      animate={comes(reduce)}
+      exit={goes(reduce)}
+      className={`min-w-0 self-start [&[inert]]:absolute [&[inert]]:inset-x-0 ${danger ? "text-danger-text" : "text-fg-muted"}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/** The words under the field. A new wording takes the place of the old one, and the height eases from one to the other. */
+function Message({ id, words, danger, reduce }: { id: string; words: ReactNode; danger: boolean; reduce: boolean }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  const goal = useRef(0);
+  // A number inside the words changes where it stands.
+  const turn = `${danger}${typeof words === "string" ? words.replace(/\d+/g, "#") : ""}`;
+  useLayoutEffect(() => {
+    const el = box.current!;
+    // Hidden, it has no size, and the last one stays.
+    const look = new ResizeObserver(() => el.offsetWidth && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const from = tall.current;
+    let to = 0;
+    // The old height holds while the new one is measured. Without it the text below would hop.
+    if (from) el.style.height = `${from}px`;
+    for (const part of el.children as HTMLCollectionOf<HTMLElement>) if (!part.inert) to = part.offsetHeight;
+    // Already on its way there, it goes on.
+    if (to !== goal.current || easing.current?.playState !== "running") {
+      easing.current?.cancel();
+      if (from && to && from !== to && !reduce)
+        easing.current = el.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    goal.current = to;
+    el.style.height = "";
+  }, [words, reduce]);
+  return (
+    <p ref={box} id={id} className="relative mt-1.5 grid grid-cols-[minmax(0,1fr)] text-[13px] leading-5">
+      <AnimatePresence initial={false}>
+        <Words key={turn} reduce={reduce} danger={danger}>
+          {words}
+        </Words>
+      </AnimatePresence>
+    </p>
+  );
+}
 
 export function NumberInput({
   value,
@@ -102,6 +162,7 @@ export function NumberInput({
   // The text being typed; null while the field shows the formatted number.
   const [draft, setDraft] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const arrives = useRef(false);
   const nudge = useAnimationControls();
 
   const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: Math.max(decimals, 0), minimumFractionDigits: 0, ...formatOptions });
@@ -162,13 +223,19 @@ export function NumberInput({
     return set(base + count * step);
   };
 
-  /** One step now, then repeat while the pointer stays down. */
+  // A mouse steps as it goes down. A finger may only start to scroll here, so its step waits for the end of the tap.
+  const how = useRef<"mouse" | "tap" | "held">("mouse");
+  /** One step, then repeat while the pointer stays down. */
   const press = (d: 1 | -1, shift: boolean) => {
     if (disabled) return;
     const count = d * (shift ? 10 : 1);
-    stepBy(count);
+    if (how.current === "mouse") stepBy(count);
     stopHold();
     hold.current.t = setTimeout(() => {
+      if (how.current === "tap") {
+        how.current = "held";
+        stepBy(count);
+      }
       hold.current.i = setInterval(() => {
         if (!set(latest.current + count * step)) stopHold();
       }, 70);
@@ -202,7 +269,9 @@ export function NumberInput({
   const atMax = current >= max;
   const shown = draft ?? text;
   const tap = reduce || disabled ? undefined : { scale: 0.9 };
-  const btn = `grid ${s.btn} shrink-0 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-opacity disabled:cursor-not-allowed disabled:opacity-40 ${ring}`;
+  // With two number fields on a page, "Increase" alone doesn't say which one.
+  const what = typeof label === "string" ? label : ariaLabel;
+  const btn = `grid ${s.btn} shrink-0 touch-manipulation place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-opacity disabled:cursor-not-allowed disabled:opacity-40 ${ring}`;
   const edge = invalid ? "shadow-[0_0_0_1px_var(--danger)]" : "shadow-[var(--shadow-control)]";
   const focus = `has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-[var(--bg)] ${
     invalid ? "has-[input:focus-visible]:ring-[var(--danger)]" : "has-[input:focus-visible]:ring-[var(--select)]"
@@ -212,17 +281,21 @@ export function NumberInput({
     <motion.button
       type="button"
       tabIndex={-1}
-      aria-label={d > 0 ? "Increase" : "Decrease"}
+      aria-label={`${d > 0 ? "Increase" : "Decrease"}${what ? ` ${what}` : ""}`}
       disabled={disabled || (d > 0 ? atMax : atMin)}
       whileTap={tap}
-      // keeps focus (and the caret) in the field
-      onMouseDown={(e) => e.preventDefault()}
       onPointerDown={(e) => {
-        if (e.button === 0) press(d, e.shiftKey);
+        how.current = e.pointerType === "mouse" ? "mouse" : "tap";
+        if (how.current === "tap") press(d, false);
+      }}
+      onMouseDown={(e) => {
+        // keeps focus (and the caret) in the field, also when this step reaches the limit and the button rests
+        e.preventDefault();
+        if (e.button === 0 && how.current === "mouse") press(d, e.shiftKey);
       }}
       onClick={(e) => {
-        // pointer presses were handled on pointer down; this is a keyboard or assistive click
-        if (e.detail === 0) stepBy(d);
+        // a tap, or a keyboard or assistive click; the mouse has stepped already
+        if (e.detail === 0 || how.current === "tap") stepBy(d);
       }}
       className={btn}
     >
@@ -235,7 +308,7 @@ export function NumberInput({
   const field = (
     <motion.span animate={nudge} className={`flex min-w-0 items-center ${variant === "split" ? "flex-1 justify-center" : "flex-1"} ${s.pad}`}>
       {prefix && <span className={`pointer-events-none shrink-0 text-fg-muted ${symbol(prefix) ? "mr-px" : "mr-1"} ${s.text}`}>{prefix}</span>}
-      <span className={`relative inline-grid min-w-[1ch] max-w-full font-medium tabular-nums text-fg ${s.text}`}>
+      <span className={`relative inline-grid min-w-[1ch] max-w-full shrink-0 font-medium tabular-nums text-fg ${s.text}`}>
         <span aria-hidden className="truncate whitespace-pre">
           {draft === null ? text : shown || " "}
         </span>
@@ -259,8 +332,11 @@ export function NumberInput({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           onBlur={commit}
+          onPointerDown={(e) => (arrives.current = document.activeElement !== e.currentTarget)}
           onFocus={(e) => e.target.select()}
-          className={`absolute inset-y-0 left-0 w-[calc(100%+2px)] bg-transparent p-0 text-transparent caret-[var(--fg)] outline-none selection:bg-[var(--select-soft)] disabled:cursor-not-allowed ${
+          // The press that brings the focus picks the whole number. Safari would drop that again when the press ends.
+          onMouseUp={(e) => arrives.current && e.preventDefault()}
+          className={`absolute inset-y-0 left-0 w-[calc(100%+2px)] bg-transparent p-0 text-transparent caret-[var(--fg)] outline-none selection:bg-select/20 disabled:cursor-not-allowed ${
             variant === "split" ? "text-center" : ""
           }`}
         />
@@ -288,7 +364,7 @@ export function NumberInput({
             input.current?.focus();
           }
         }}
-        className={`flex w-full items-center gap-1 bg-surface transition-[background-color,box-shadow] duration-150 ${s.box} ${edge} ${focus} ${
+        className={`flex w-full items-center gap-1 bg-surface transition-[background-color,box-shadow,opacity] duration-150 ${s.box} ${edge} ${focus} ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-text hover:not-focus-within:bg-subtle"
         }`}
       >
@@ -311,15 +387,16 @@ export function NumberInput({
         {message && (
           <motion.div
             key="message"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={spring}
-            className="overflow-hidden"
+            // A share of a grid row, not a measured height, so the page holds still when this closes above what is being read.
+            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
+            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
+            transition={reduce ? { duration: 0 } : glide}
+            className="grid grid-cols-[minmax(0,1fr)] overflow-hidden"
           >
-            <p id={msgId} className={`pt-1.5 text-[13px] leading-5 ${invalid ? "text-danger-text" : "text-fg-muted"}`}>
-              {message}
-            </p>
+            <div className="min-h-0 self-start">
+              <Message id={msgId} words={message} danger={invalid} reduce={reduce} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

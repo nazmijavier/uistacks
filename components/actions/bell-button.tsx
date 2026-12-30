@@ -157,7 +157,8 @@ export function BellButton({
   const [ring, setRing] = useState({ tick: 0, pop: false });
   const [said, setSaid] = useState("");
   // `shift` is only the nudge that keeps the panel on screen: the default spot is anchored in CSS, so it can't go stale.
-  const [pos, setPos] = useState({ side: "bottom" as "bottom" | "top", shift: 0, origin: 0, ready: false });
+  // Open from the start, the panel is simply there: its default spot needs no measuring.
+  const [pos, setPos] = useState({ side: "bottom" as "bottom" | "top", shift: 0, origin: 0, ready: open });
   const [engaged, setEngaged] = useState(false); // opened by a click: focus moves in and comes back on Escape
   const [restoreOnExit, setRestoreOnExit] = useState(false);
   // Closed by any path (a controlled parent too): the next open from code must not pull focus in.
@@ -382,7 +383,7 @@ export function BellButton({
             >
               <span
                 ref={pop}
-                className={`flex items-center justify-center overflow-hidden rounded-full bg-danger text-white shadow-[0_0_0_2px_var(--bell-ring,var(--surface))] dark:bg-[var(--danger-solid)] ${
+                className={`flex items-center justify-center overflow-hidden rounded-full bg-[var(--danger-solid)] text-white shadow-[0_0_0_2px_var(--bell-ring,var(--surface))] ${
                   dot ? "size-2" : "h-4 min-w-4 px-1 text-[11px] font-semibold leading-4 tabular-nums"
                 }`}
               >
@@ -396,7 +397,7 @@ export function BellButton({
       <span className="sr-only" role="status" aria-live="polite">
         {said}
       </span>
-      <AnimatePresence onExitComplete={restore}>
+      <AnimatePresence initial={false} onExitComplete={restore}>
         {open && (
           <motion.div
             ref={panelRef}

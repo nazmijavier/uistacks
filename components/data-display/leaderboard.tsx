@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 
@@ -47,8 +47,10 @@ export interface LeaderboardProps {
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
-// Rows re-order on a stiffer, near-critically damped spring, so rows crossing each other overlap only briefly.
-const glide = { type: "spring", stiffness: 600, damping: 46 } as const;
+const glide = { duration: 0.24, ease: [0.4, 0, 0.1, 1] as const };
+// The old one leaves before the new one comes, both in one grid cell.
+const comes = (reduce: boolean, delay = 0.08) => ({ opacity: 1, transition: reduce ? { duration: 0 } : { duration: 0.16, delay } });
+const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 /** The top three: mono medals, darkest first. Numbers in --inverse-fg, solid in every look (--surface is see-through in Glass). */
 const MEDAL = [
@@ -87,25 +89,35 @@ function Rolling({ value, format, reduce }: { value: number; format: (v: number)
 function Avatar({ row }: { row: LeaderboardRow }) {
   return row.avatar ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={row.avatar} alt="" draggable={false} className="size-7 shrink-0 rounded-full object-cover @[360px]:size-8 @max-[340px]:size-6" />
+    <img src={row.avatar} alt="" draggable={false} className="size-7 shrink-0 rounded-full object-cover @[360px]:size-8 @max-[340px]:size-6 @max-[270px]:hidden" />
   ) : (
-    <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[13px] font-medium text-fg @[360px]:size-8 @max-[340px]:size-6 @max-[340px]:text-[12px]">
+    <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[13px] font-medium text-fg @[360px]:size-8 @max-[340px]:size-6 @max-[340px]:text-[12px] @max-[270px]:hidden">
       {row.name.trim()[0]?.toUpperCase()}
     </span>
   );
 }
 
-function Delta({ value }: { value?: number }) {
-  if (value === undefined) return null;
-  const Icon = value > 0 ? ArrowUp : value < 0 ? ArrowDown : Minus;
-  const tone = value > 0 ? "text-[var(--success-text)]" : value < 0 ? "text-danger-text" : "text-fg-subtle";
+function Delta({ value, reduce }: { value?: number; reduce: boolean }) {
+  const Icon = !value ? Minus : value > 0 ? ArrowUp : ArrowDown;
+  const tone = !value ? "text-fg-subtle" : value > 0 ? "text-[var(--success-text)]" : "text-danger-text";
   return (
-    // Narrow cards keep the faces and drop the delta number (the arrow and the sr-only text stay).
-    <span className={`inline-flex w-8 shrink-0 items-center justify-end @[360px]:w-9 @max-[340px]:w-3.5 gap-0.5 text-[12px] font-medium leading-4 tabular-nums ${tone}`}>
-      <Icon size={14} strokeWidth={1.75} aria-hidden />
-      {value !== 0 && <span className="@max-[340px]:hidden">{Math.abs(value)}</span>}
-      <span className="sr-only">{value > 0 ? `, up ${value}` : value < 0 ? `, down ${-value}` : ", no change"}</span>
-    </span>
+    // A period without arrows closes their column (its width holds the row's gap), so the scores glide to the edge.
+    <motion.span initial={false} animate={{ gridTemplateColumns: value === undefined ? "0fr" : "1fr" }} transition={reduce ? { duration: 0 } : glide} className="-ml-2 grid shrink-0 @[360px]:-ml-3 @max-[270px]:-ml-1.5">
+      <span className="flex min-w-0 justify-end">
+        {/* Narrow cards keep the faces and drop the delta number (the arrow and the sr-only text stay); the narrowest drop the faces too, so names and teams stay whole. */}
+        <span className="grid w-10 shrink-0 justify-items-end @[360px]:w-12 @max-[340px]:w-5.5 @max-[270px]:w-5 text-[12px] font-medium leading-4 tabular-nums [&>*]:col-start-1 [&>*]:row-start-1">
+          <AnimatePresence initial={false}>
+            {value !== undefined && (
+              <motion.span key={value} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className={`flex items-center gap-0.5 ${tone}`}>
+                <Icon size={14} strokeWidth={1.75} aria-hidden />
+                {value !== 0 && <span className="@max-[340px]:hidden">{Math.abs(value)}</span>}
+              </motion.span>
+            )}
+          </AnimatePresence>
+          {value !== undefined && <span className="sr-only">{value > 0 ? `, up ${value}` : value < 0 ? `, down ${-value}` : ", no change"}</span>}
+        </span>
+      </span>
+    </motion.span>
   );
 }
 
@@ -127,16 +139,23 @@ function RowBody({ row, rank, you, format, scoreLabel, reduce, rankColumn = fals
           <span className="sr-only">Rank {rank}</span>
         </span>
       ) : (
-        <RankBadge rank={rank}>
-          <span className="sr-only">Rank </span>
-          {rank}
-        </RankBadge>
+        <span className="grid shrink-0 [&>*]:col-start-1 [&>*]:row-start-1">
+          <AnimatePresence initial={false}>
+            <motion.span key={rank} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)}>
+              <RankBadge rank={rank}>
+                <span className="sr-only">Rank </span>
+                {rank}
+              </RankBadge>
+            </motion.span>
+          </AnimatePresence>
+        </span>
       )}
       <Avatar row={row} />
-      <span className="flex min-w-0 flex-1 flex-col">
+      {/* Every row is 48 px high: on a narrow card a long name takes both lines and the team goes. */}
+      <span title={row.meta ? `${row.name}, ${row.meta}` : row.name} className="flex min-w-0 flex-1 flex-col @max-[380px]:max-h-10 @max-[380px]:overflow-hidden">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[14px] font-medium leading-5 text-fg">{row.name}</span>
-          {you && <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-2 text-[12px] font-medium leading-4 text-fg">You</span>}
+          <span className="truncate text-[14px] font-medium leading-5 text-fg @max-[380px]:line-clamp-2 @max-[380px]:whitespace-normal @max-[380px]:[overflow-wrap:anywhere]">{row.name}</span>
+          {you && <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-2 @max-[270px]:px-1.5 text-[12px] font-medium leading-4 text-fg">You</span>}
         </span>
         {row.meta && <span className="truncate text-[12px] leading-4 text-fg-muted">{row.meta}</span>}
       </span>
@@ -144,7 +163,7 @@ function RowBody({ row, rank, you, format, scoreLabel, reduce, rankColumn = fals
         <Rolling value={row.score} format={format} reduce={reduce} />
         {scoreLabel && <span className="sr-only"> {scoreLabel}</span>}
       </span>
-      <Delta value={row.delta} />
+      <Delta value={row.delta} reduce={reduce} />
     </>
   );
 }
@@ -185,6 +204,7 @@ export function Leaderboard({
 
   // Your row pins to the top or bottom edge while it is out of the list's view.
   const scrollRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const yourRef = useRef<HTMLLIElement>(null);
   const [pin, setPin] = useState<"top" | "bottom" | null>(null);
   useEffect(() => {
@@ -206,14 +226,57 @@ export function Leaderboard({
     return () => observer.disconnect();
   }, [you, yourIndex, current.id]);
 
-  const jump = () => yourRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  // New ranks: a row glides to its place. A row that another one passes on the way leaves first and comes back at its new
+  // place, so no two names are read through each other.
+  const order = ranked.map((row) => row.id).join("\n");
+  const places = useRef<string[]>([]);
+  const moves = useRef<Animation[]>([]);
+  useLayoutEffect(() => {
+    const was = places.current;
+    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    places.current = order.split("\n");
+    // Where each row is seen right now, also halfway through an earlier move.
+    const seen = places.current.flatMap((id, i) => {
+      const el = rows.find((row) => row.dataset.id === id);
+      if (!el || !was.includes(id)) return [];
+      const { transform, opacity } = getComputedStyle(el);
+      const y = (was.indexOf(id) - i) * el.offsetHeight + new DOMMatrix(transform).m42;
+      return { el, opacity, y, top: i * el.offsetHeight + y };
+    });
+    moves.current.forEach((move) => move.cancel());
+    if (reduce) return;
+    let passed = -Infinity;
+    moves.current = seen.map(({ el, opacity, y, top }) => {
+      const from = `translateY(${y}px)`;
+      if (opacity === "1" && top > passed) {
+        passed = top;
+        return el.animate({ transform: [from, "none"] }, { duration: 300, delay: 80, easing: `cubic-bezier(${glide.ease})`, fill: "backwards" });
+      }
+      return el.animate(
+        [
+          { opacity, transform: from },
+          { opacity: 0, transform: from, offset: 0.24 },
+          { opacity: 0, transform: "none", offset: 0.24 },
+          { opacity: 0, transform: "none", offset: 0.62 },
+          { opacity: 1, transform: "none" },
+        ],
+        420
+      );
+    });
+  }, [order, reduce]);
+
+  const jump = () => {
+    yourRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    // The pinned copy goes once your row is in view: the list takes its focus.
+    scrollRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     <div className={`@container w-full min-w-0 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          {title && <p className="truncate text-[15px] font-medium leading-5 tracking-[-0.01em] text-fg">{title}</p>}
-          {description && <p className="mt-0.5 truncate text-[13px] leading-5 text-fg-muted">{description}</p>}
+          {title && <p title={title} className="truncate @max-[380px]:line-clamp-2 @max-[380px]:whitespace-normal text-[15px] font-medium leading-5 tracking-[-0.01em] text-fg">{title}</p>}
+          {description && <p className="mt-0.5 truncate @max-[380px]:whitespace-normal text-[13px] leading-5 text-fg-muted">{description}</p>}
         </div>
         {periods.length > 1 && (
           <div role="radiogroup" aria-label="Period" className="flex shrink-0 items-center gap-1">
@@ -249,41 +312,51 @@ export function Leaderboard({
       </div>
 
       <div className="relative -mx-2 mt-3">
-        <motion.div
+        <div
           ref={scrollRef}
-          layoutScroll
           tabIndex={0}
           role="region"
           aria-label={`${title ?? "Leaderboard"}, ${current.label}`}
           className={`overflow-y-auto overscroll-contain rounded-[12px] px-2 py-1 [scrollbar-width:thin] ${ring}`}
           style={{ maxHeight }}
         >
-          <ol className="relative flex flex-col">
-            {ranked.map((row, i) => {
-              const mine = row.id === you;
-              return (
-                <motion.li
-                  key={row.id}
-                  ref={mine ? yourRef : undefined}
-                  layout={reduce ? false : "position"}
-                  transition={glide}
-                  aria-current={mine ? "true" : undefined}
-                  className={`relative flex h-12 items-center gap-2 rounded-[12px] px-2 @[360px]:gap-3 ${mine ? "bg-subtle" : ""}`}
-                >
-                  <RowBody row={row} rank={i + 1} you={mine} format={format} scoreLabel={scoreLabel} reduce={reduce} rankColumn />
-                </motion.li>
-              );
-            })}
+          {/* Another number of rows: the list opens and closes instead of snapping. */}
+          <ol
+            ref={listRef}
+            className={`relative flex flex-col overflow-clip [overflow-anchor:none] ${reduce ? "" : "transition-[height] delay-[80ms] duration-300 ease-[cubic-bezier(0.4,0,0.1,1)]"}`}
+            style={{ height: `${ranked.length * 3}rem` }}
+          >
+            <AnimatePresence initial={false} mode="popLayout">
+              {ranked.map((row, i) => {
+                const mine = row.id === you;
+                return (
+                  <motion.li
+                    key={row.id}
+                    ref={mine ? yourRef : undefined}
+                    data-id={row.id}
+                    initial={{ opacity: 0 }}
+                    animate={comes(reduce, 0.26)}
+                    exit={goes(reduce)}
+                    aria-current={mine ? "true" : undefined}
+                    className={`relative flex h-12 shrink-0 items-center gap-2 rounded-[12px] px-2 @[360px]:gap-3 @max-[270px]:gap-1.5 ${mine ? "bg-subtle" : ""}`}
+                  >
+                    <RowBody row={row} rank={i + 1} you={mine} format={format} scoreLabel={scoreLabel} reduce={reduce} rankColumn />
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
             {/* The ranks stay put while the rows glide to their new places. */}
             <li aria-hidden className="pointer-events-none absolute left-2 top-0 flex flex-col">
-              {ranked.map((_, i) => (
-                <span key={i} className="flex h-12 items-center">
-                  <RankBadge rank={i + 1} />
-                </span>
-              ))}
+              <AnimatePresence initial={false}>
+                {ranked.map((_, i) => (
+                  <motion.span key={i} initial={{ opacity: 0 }} animate={comes(reduce, 0.26)} exit={goes(reduce)} className="flex h-12 items-center">
+                    <RankBadge rank={i + 1} />
+                  </motion.span>
+                ))}
+              </AnimatePresence>
             </li>
           </ol>
-        </motion.div>
+        </div>
 
         <AnimatePresence>
           {pin && yourIndex >= 0 && (
@@ -293,13 +366,16 @@ export function Leaderboard({
               onClick={jump}
               aria-label={`Your rank: ${yourIndex + 1}. Scroll to your row.`}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: pin === "top" ? -8 : 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: pin === "top" ? -8 : 8 }}
-              transition={spring}
-              whileTap={reduce ? undefined : { scale: 0.98 }}
-              className={`absolute inset-x-2 z-10 flex h-12 items-center gap-2 rounded-[12px] @[360px]:gap-3 bg-surface px-2 text-left shadow-[var(--shadow-overlay)] ${pin === "top" ? "top-1" : "bottom-1"} ${ring}`}
+              animate={{ opacity: 1, y: 0, pointerEvents: "auto" }}
+              exit={{ ...goes(reduce), pointerEvents: "none", y: reduce ? 0 : pin === "top" ? -8 : 8 }}
+              transition={{ ...spring, opacity: { duration: reduce ? 0 : 0.1 } }}
+              whileTap={{ scale: reduce ? 1 : 0.98 }}
+              className={`absolute inset-x-2 z-10 flex h-12 rounded-[12px] bg-surface px-2 text-left shadow-[var(--shadow-overlay)] ${pin === "top" ? "top-1" : "bottom-1"} ${ring}`}
             >
-              <RowBody row={ranked[yourIndex]} rank={yourIndex + 1} you format={format} scoreLabel={scoreLabel} reduce={reduce} />
+              {/* It covers the row under it before its own words come. */}
+              <motion.span initial={{ opacity: 0 }} animate={comes(reduce)} className="flex w-full items-center gap-2 @[360px]:gap-3 @max-[270px]:gap-1.5">
+                <RowBody row={ranked[yourIndex]} rank={yourIndex + 1} you format={format} scoreLabel={scoreLabel} reduce={reduce} />
+              </motion.span>
             </motion.button>
           )}
         </AnimatePresence>

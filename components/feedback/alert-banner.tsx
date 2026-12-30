@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { CircleCheck, Info, OctagonAlert, TriangleAlert, X } from "lucide-react";
 
 const noSubscribe = () => () => {};
@@ -44,6 +44,8 @@ export interface AlertBannerProps {
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 const ease = [0.22, 1, 0.36, 1] as const;
+const comes = (reduce: boolean) => ({ opacity: 1, pointerEvents: "auto" as const, transition: reduce ? { duration: 0 } : { duration: 0.16, delay: 0.08 } });
+const goes = (reduce: boolean) => ({ opacity: 0, pointerEvents: "none" as const, transition: { duration: reduce ? 0 : 0.1 } });
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** The close button is about to go: hand focus to the next control after the banner (or the one before it). */
@@ -52,7 +54,59 @@ function focusAround(box: HTMLElement) {
   const next =
     all.find((el) => box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) ??
     all.reverse().find((el) => box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING);
-  next?.focus();
+  next?.focus({ preventScroll: true });
+}
+
+/** Closed with Enter still held down: until it is let go, it doesn't press what has the focus now. */
+function letGo() {
+  const off = new AbortController();
+  const to = { capture: true, signal: off.signal };
+  window.addEventListener("keydown", (e) => e.key === "Enter" && e.repeat && e.preventDefault(), to);
+  window.addEventListener("keyup", () => off.abort(), to);
+}
+
+/** The filled box. A banner that changes variant (failed, then resolved) eases to the height of what it says next. */
+function Fill({ variant, reduce, children }: { variant: AlertBannerVariant; reduce: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  const easing = useRef<Animation>(null);
+  useEffect(() => {
+    const el = box.current!;
+    // A height of 0 only means that the banner is hidden, so the last one stays.
+    const look = new ResizeObserver(() => el.offsetHeight && (tall.current = el.offsetHeight));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    easing.current?.cancel();
+    const from = tall.current;
+    const to = (el.firstElementChild as HTMLElement).offsetHeight;
+    if (!reduce && from && to && from !== to) {
+      const clip = "inset(0 round 14px)";
+      easing.current = el.animate({ height: [`${from}px`, `${to}px`], clipPath: [clip, clip] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+    }
+    el.style.height = "";
+    // An action that leaves with the old words would take the focus along: it stays on the banner.
+    if (el.contains(document.activeElement) && document.activeElement!.closest("[inert]")) el.parentElement!.focus({ preventScroll: true });
+    // The old height holds from before the next words are in, or the text below would hop.
+    return () => void (el.style.height = tall.current ? `${tall.current}px` : "");
+  }, [variant, reduce]);
+  return (
+    <div ref={box} className={`min-h-0 self-start rounded-[14px] transition-colors duration-200 ${VARIANTS[variant].fill}`}>
+      {children}
+    </div>
+  );
+}
+
+/** The words and their action. The old ones leave before the new ones come. */
+function Copy({ ref, reduce, children }: { ref?: Ref<HTMLDivElement>; reduce: boolean; children: ReactNode }) {
+  const here = useIsPresent();
+  return (
+    <motion.div ref={ref} inert={!here} initial={{ opacity: 0 }} animate={comes(reduce)} exit={goes(reduce)} className="flex min-w-0 flex-1 flex-col gap-2.5 @md:flex-row @md:items-center @md:gap-4">
+      {children}
+    </motion.div>
+  );
 }
 
 // In Dark every fill is a translucent tint of the saturated status colour, so the four read at the same weight (the
@@ -84,8 +138,9 @@ export function AlertBanner({
   const urgent = variant === "warning" || variant === "danger";
   const box = useRef<HTMLDivElement>(null);
 
-  const close = () => {
+  const close = (e: MouseEvent) => {
     if (box.current?.contains(document.activeElement)) focusAround(box.current);
+    if (!e.detail) letGo();
     if (openProp === undefined) setInner(false);
     onOpenChange?.(false);
   };
@@ -99,24 +154,24 @@ export function AlertBanner({
           key="banner"
           ref={box}
           role={urgent ? "alert" : "status"}
+          tabIndex={-1}
           // Height (and any outer margin) folds on close; it only clips while it moves, so focus rings are never cut at rest.
-          initial={{ height: reduce ? "auto" : 0, opacity: 0, overflow: "hidden" }}
-          animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
-          exit={reduce ? { opacity: 0 } : { height: 0, marginTop: 0, marginBottom: 0, opacity: 0, overflow: "hidden" }}
+          initial={{ gridTemplateRows: reduce ? "1fr" : "0fr", opacity: 0, overflow: "hidden" }}
+          animate={{ gridTemplateRows: "1fr", opacity: 1, pointerEvents: "auto", transitionEnd: { overflow: "visible" } }}
+          exit={reduce ? { opacity: 0, pointerEvents: "none" } : { gridTemplateRows: "0fr", marginTop: 0, marginBottom: 0, opacity: 0, overflow: "hidden", pointerEvents: "none" }}
           transition={reduce ? { duration: 0.12 } : { duration: 0.3, ease, opacity: { duration: 0.2 } }}
-          className={className}
+          className={`grid grid-cols-[minmax(0,1fr)] rounded-[14px] ${focusRing} ${className}`}
         >
-          <div className={`@container flex items-start gap-3 rounded-[14px] py-3 pl-3.5 ${dismissible ? "pr-2" : "pr-3.5"} transition-colors duration-200 ${v.fill}`}>
-            {/* A banner that changes variant (failed, then resolved) crossfades its icon and copy over the fill's change. */}
+          <Fill variant={variant} reduce={reduce}>
+          <div className={`@container flex items-start gap-3 py-3 pl-3.5 ${dismissible ? "pr-2" : "pr-3.5"}`}>
             {icon !== false && (
               <span className="relative mt-px size-5 shrink-0">
                 <AnimatePresence initial={false}>
                   <motion.span
                     key={variant}
-                    initial={reduce ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
-                    transition={{ duration: reduce ? 0 : 0.2 }}
+                    initial={{ opacity: 0 }}
+                    animate={comes(reduce)}
+                    exit={goes(reduce)}
                     className={`absolute inset-0 flex items-center justify-center [&_svg]:size-5 ${v.ink}`}
                   >
                     {icon ?? v.icon}
@@ -124,22 +179,14 @@ export function AlertBanner({
                 </AnimatePresence>
               </span>
             )}
-            <div className="flex min-w-0 flex-1 flex-col gap-2.5 @md:flex-row @md:items-center @md:gap-4">
-              <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
-                key={variant}
-                initial={reduce ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
-                transition={{ duration: reduce ? 0 : 0.2 }}
-                className="min-w-0 flex-1"
-              >
+            <AnimatePresence mode="popLayout" initial={false}>
+            <Copy key={variant} reduce={reduce}>
+              <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-medium leading-5 text-fg">
                   {title}
                 </p>
                 {children && <div className="mt-0.5 text-[13px] leading-5 text-fg-muted">{children}</div>}
-              </motion.div>
-              </AnimatePresence>
+              </div>
               {action &&
                 (action.href ? (
                   <a href={action.href} onClick={action.onClick} className={`${pill} self-start @md:self-center`}>
@@ -150,19 +197,25 @@ export function AlertBanner({
                     {action.label}
                   </button>
                 ))}
-            </div>
+            </Copy>
             {dismissible && (
               <motion.button
+                key="dismiss"
                 type="button"
                 aria-label={dismissLabel}
                 onClick={close}
-                whileTap={reduce ? undefined : { scale: 0.92 }}
+                initial={{ opacity: 0 }}
+                animate={comes(reduce)}
+                exit={goes(reduce)}
+                whileTap={{ scale: reduce ? 1 : 0.92 }}
                 className={`-my-1 flex size-8 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-fg/[0.06] hover:text-fg ${focusRing}`}
               >
                 <X size={16} strokeWidth={1.5} />
               </motion.button>
             )}
+            </AnimatePresence>
           </div>
+          </Fill>
         </motion.div>
       )}
     </AnimatePresence>
