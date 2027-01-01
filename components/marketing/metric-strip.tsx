@@ -102,7 +102,7 @@ export function MetricStrip({ metrics, duration = 1400, paused = false, locale =
         {metrics.map((m, i) => (
           <div key={i} className={`flex flex-col border-[color-mix(in_srgb,var(--fg)_9%,transparent)] px-5 py-5 @3xl:px-6 @3xl:py-6 ${line(i)}`}>
             <dt className="order-2 mt-1 text-[14px] leading-5 text-fg-muted">{m.label}</dt>
-            <dd className="order-1 text-[32px] font-medium leading-10 tracking-[-0.03em] text-fg @3xl:text-[36px] @3xl:leading-[44px]">
+            <dd className="order-1 text-[26px] font-medium leading-9 tracking-[-0.03em] text-fg @min-[340px]:text-[32px] @min-[340px]:leading-10 @3xl:text-[36px] @3xl:leading-[44px]">
               <Count m={m} run={inView} still={still} duration={duration} delay={i * 90} locale={locale} />
             </dd>
             {m.delta && (

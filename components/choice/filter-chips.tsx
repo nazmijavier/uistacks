@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
 const noSubscribe = () => () => {};
@@ -119,6 +119,49 @@ function useLines(reduce: boolean) {
   return root;
 }
 
+/**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, nor count twice when the first one moved the focus, so what gets the focus next
+ * isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false, at: 0 };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return void (enter.on = null);
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const moved = enter.on !== null && el !== enter.on && e.timeStamp - enter.at < 300;
+      if ((here || enter.here) && (e.repeat ? !(el === enter.on && el.tagName === "TEXTAREA") : moved)) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (!e.repeat) enter = { on: el, here, at: e.timeStamp };
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
+}
+
 export function FilterChips({
   options,
   value,
@@ -140,6 +183,7 @@ export function FilterChips({
   const selected = value ?? own;
   const on = new Set(selected);
   const root = useLines(reduce);
+  useOnePress(root);
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const [focusKey, setFocusKey] = useState<string | null>(null);
 

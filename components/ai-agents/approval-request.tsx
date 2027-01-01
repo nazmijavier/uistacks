@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEven
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { CircleAlert, Landmark, LoaderCircle, ShieldCheck, Timer, TriangleAlert } from "lucide-react";
 
-export type ApprovalStatus = "pending" | "approved" | "always" | "denied";
+export type ApprovalStatus = "pending" | "approved" | "always" | "denied" | "expired";
 
 /** Every word the card says by itself. */
 export interface ApprovalLabels {
@@ -18,6 +18,7 @@ export interface ApprovalLabels {
   denied: string;
   allowedAlways: string;
   allowed: string;
+  expired: string;
   /** Read out while your app takes its time. */
   sending: string;
   /** Under the details when your app couldn't take the answer. */
@@ -32,7 +33,7 @@ export interface ApprovalRequestProps {
   /** A short red line about what can't be undone (high risk). */
   warning?: string;
   risk?: "low" | "medium" | "high";
-  /** Shown with a timer under the details while the request is pending, e.g. "Expires in 9 min". */
+  /** Shown with a timer under the details while the request is pending, e.g. "Expires in 9 min". Words only: your app sets `status` when the time is up. */
   expiry?: string;
   /** `mono` sets the value in the mono face, for a tool name such as `payments.create`. */
   details?: { label: string; value: string; mono?: boolean }[];
@@ -41,6 +42,7 @@ export interface ApprovalRequestProps {
   allowAlways?: boolean;
   /** Your own words, e.g. { once: "Approve", deny: "Reject" }. The others stay as they are. */
   labels?: Partial<ApprovalLabels>;
+  /** Set "expired" when the time is up: the buttons go and nothing can be decided. Your server refuses late answers too. */
   status?: ApprovalStatus;
   defaultStatus?: ApprovalStatus;
   /** Return a promise and the pressed button turns until it settles. If it fails, the card says so and asks again. */
@@ -59,6 +61,7 @@ const LABELS: ApprovalLabels = {
   denied: "Denied",
   allowedAlways: "Always allowed for this tool",
   allowed: "Allowed once",
+  expired: "Expired",
   sending: "Sending your answer",
   failed: "Your answer didn’t get through. Try again.",
 };
@@ -165,11 +168,12 @@ export function ApprovalRequest({
   const [inner, setInner] = useState<ApprovalStatus>(defaultStatus);
   const status = statusProp ?? inner;
   const high = risk === "high";
+  const neutral = status === "denied" || status === "expired";
   const reduce = useReduce();
   const arrived = useArrived();
   const move = reduce ? { duration: 0 } : spring;
   const words = { ...LABELS, ...labels };
-  const result = status === "approved" ? words.allowed : status === "always" ? words.allowedAlways : status === "denied" ? words.denied : "";
+  const result = status === "approved" ? words.allowed : status === "always" ? words.allowedAlways : status === "denied" ? words.denied : status === "expired" ? words.expired : "";
   // The pressed button unmounts with the pending row: a focus in that row moves to the result line.
   const resultRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -217,8 +221,9 @@ export function ApprovalRequest({
       />
     </span>
   );
-  // While one button waits, the others rest.
-  const rest = (on: string) => (waiting ? `pointer-events-none ${waiting === on ? "" : "opacity-60"}` : "");
+  // While one button waits, the others rest. The waiting one still takes a press (and does nothing with it): the second half of
+  // a double press would land on the card behind it and take the focus away.
+  const rest = (on: string) => (waiting && waiting !== on ? "pointer-events-none opacity-60" : "");
 
   const riskPill = (place: string) => (
     <span
@@ -357,19 +362,19 @@ export function ApprovalRequest({
               ref={resultRef}
               tabIndex={-1}
               className={`flex min-h-9 items-center gap-2 rounded-full pl-2.5 pr-3.5 text-[14px] font-medium outline-none ${
-                status === "denied" ? "bg-muted text-fg-muted" : "bg-success-soft text-success-text"
+                neutral ? "bg-muted text-fg-muted" : "bg-success-soft text-success-text"
               } ${status === "approved" ? "ml-auto" : status === "always" ? "mx-auto" : ""}`}
               initial={reduce ? false : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.08 } }}
-              style={{ transformOrigin: status === "approved" ? "right" : status === "denied" ? "left" : "center" }}
+              style={{ transformOrigin: status === "approved" ? "right" : neutral ? "left" : "center" }}
               transition={reduce ? { duration: 0 } : { ...spring, delay: 0.075, opacity: { duration: 0.1, delay: 0.075 } }}
             >
               <span className="grid size-5 shrink-0 place-items-center">
-                <DrawnMark kind={status === "denied" ? "cross" : "check"} reduce={reduce} />
+                {status === "expired" ? <Timer size={16} strokeWidth={1.5} aria-hidden /> : <DrawnMark kind={status === "denied" ? "cross" : "check"} reduce={reduce} />}
               </span>
               <motion.span
-                initial={reduce ? false : { opacity: 0, x: status === "denied" ? -4 : 4 }}
+                initial={reduce ? false : { opacity: 0, x: neutral ? -4 : 4 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={reduce ? { duration: 0 } : { duration: 0.18, delay: 0.11, ease: "easeOut" }}
               >

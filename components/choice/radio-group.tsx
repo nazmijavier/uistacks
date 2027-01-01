@@ -217,15 +217,16 @@ export function RadioGroup({
               disabled={off}
               onClick={() => select(i)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`group flex text-left transition-[background-color,box-shadow,opacity] duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`group flex text-left transition-[background-color,box-shadow] duration-150 disabled:cursor-not-allowed ${
                 cards
                   ? `items-center gap-3 rounded-[16px] ${md ? "p-4" : "p-3"} ${orientation === "horizontal" ? "min-w-0 flex-1" : "w-full"} ${
                       on ? "bg-select-soft shadow-[inset_0_0_0_1px_var(--select)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--border)] enabled:hover:bg-subtle"
                     } ${FOCUS}`
-                  : "items-start gap-2 outline-none"
+                  : "relative before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] items-start gap-2 outline-none"
               }`}
             >
-              <span className="flex h-5 shrink-0 items-center">
+              {/* Turned off: the circle fades, the words stay readable. */}
+              <span className="flex h-5 shrink-0 items-center transition-opacity duration-150 group-disabled:opacity-50">
                 <span
                   aria-hidden
                   className={`grid aspect-square shrink-0 place-items-center rounded-full transition-[background-color,box-shadow] duration-150 ${md ? "size-[18px]" : "size-4"} ${
@@ -260,7 +261,7 @@ export function RadioGroup({
               </span>
 
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span id={`${id}-${i}-label`} className={`text-fg ${cards ? "font-medium" : ""} ${md ? "text-sm leading-5" : "text-[13px] leading-5"}`}>
+                <span id={`${id}-${i}-label`} className={`${off ? "text-fg-muted" : "text-fg"} ${cards ? "font-medium" : ""} ${md ? "text-sm leading-5" : "text-[13px] leading-5"}`}>
                   {o.label}
                 </span>
                 {o.description && (
@@ -271,7 +272,7 @@ export function RadioGroup({
               </span>
 
               {o.meta && (
-                <span id={`${id}-${i}-meta`} className={`shrink-0 font-medium tabular-nums text-fg ${md ? "text-sm leading-5" : "text-[13px] leading-5"}`}>
+                <span id={`${id}-${i}-meta`} className={`shrink-0 font-medium tabular-nums ${off ? "text-fg-muted" : "text-fg"} ${md ? "text-sm leading-5" : "text-[13px] leading-5"}`}>
                   {o.meta}
                 </span>
               )}

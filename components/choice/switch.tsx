@@ -57,7 +57,7 @@ export function Switch({
   const scaleY = useTransform(x, [0, travel / 2, travel], [1, 0.93, 1]);
 
   const control = (
-    <span className="flex h-5 shrink-0 items-center">
+    <span className={`flex h-5 shrink-0 items-center transition-opacity duration-150 ${disabled ? "opacity-50" : ""}`}>
       <button
         id={switchId}
         type="button"
@@ -73,7 +73,7 @@ export function Switch({
           if (checked === undefined) setOwn(!on);
           onCheckedChange?.(!on);
         }}
-        className={`flex shrink-0 items-center rounded-full p-0.5 motion-safe:transition-colors motion-safe:duration-150 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
+        className={`relative before:absolute before:-inset-2 before:content-[''] flex shrink-0 items-center rounded-full p-0.5 motion-safe:transition-colors motion-safe:duration-150 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
           md ? "h-5 w-9" : "h-4 w-7"
         } ${on ? "bg-select enabled:hover:bg-[color-mix(in_oklab,var(--select)_88%,white)]" : "bg-[var(--track-strong)] enabled:hover:bg-[color-mix(in_oklab,var(--track-strong)_86%,var(--fg))]"}`}
         {...rest}
@@ -90,12 +90,12 @@ export function Switch({
     </span>
   );
 
-  if (!label && !description) return <span className={`inline-flex transition-opacity duration-150 ${disabled ? "opacity-50" : ""} ${className}`}>{control}</span>;
+  if (!label && !description) return <span className={`inline-flex ${className}`}>{control}</span>;
 
   const text = (
     <span className={`flex min-w-0 flex-col gap-0.5 ${side === "left" ? (md ? "pr-2.5" : "pr-2") : md ? "pl-2.5" : "pl-2"}`}>
       {label && (
-        <label htmlFor={switchId} className={`w-fit text-fg ${md ? "text-sm leading-5" : "text-[13px] leading-5"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
+        <label htmlFor={switchId} className={`w-fit ${disabled ? "text-fg-muted" : "text-fg"} ${md ? "text-sm leading-5" : "text-[13px] leading-5"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
           {label}
         </label>
       )}
@@ -108,7 +108,7 @@ export function Switch({
   );
 
   return (
-    <div className={`items-start ${side === "left" ? "flex w-full justify-between" : "inline-flex"} transition-opacity duration-150 ${disabled ? "opacity-50" : ""} ${className}`}>
+    <div className={`items-start ${side === "left" ? "flex w-full justify-between" : "inline-flex"} ${className}`}>
       {side === "left" ? text : control}
       {side === "left" ? control : text}
     </div>

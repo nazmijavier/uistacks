@@ -33,7 +33,8 @@ function useCalm() {
 /**
  * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
  * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
- * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ * Enter doesn't repeat while it is held, nor count twice when the first one moved the focus, so what gets the focus next
+ * isn't pressed too.
  */
 function useOnePress(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -51,16 +52,16 @@ function useOnePress(root: RefObject<HTMLElement | null>) {
         last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
       }
     };
-    let enter = { on: null as Element | null, here: false };
+    let enter = { on: null as Element | null, here: false, at: 0 };
     const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter") return void (enter.on = null);
       const el = e.target as Element;
       const here = !!root.current?.contains(el);
-      if (!e.repeat) enter = { on: el, here };
-      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+      const moved = enter.on !== null && el !== enter.on && e.timeStamp - enter.at < 300;
+      if ((here || enter.here) && (e.repeat ? !(el === enter.on && el.tagName === "TEXTAREA") : moved)) {
         e.preventDefault();
         e.stopPropagation();
-      }
+      } else if (!e.repeat) enter = { on: el, here, at: e.timeStamp };
     };
     const off = new AbortController();
     const to = { capture: true, signal: off.signal };
@@ -154,6 +155,33 @@ const VARIANTS: Record<SplitButtonVariant, { pill: string; half: string; divider
   },
 };
 
+/** With new words the main half eases to its new width, so the arrow and what stands beside the button glide along. */
+function useGlide(reduce: boolean) {
+  const box = useRef<HTMLButtonElement>(null);
+  const was = useRef({ words: "", width: 0 });
+  const easing = useRef<Animation>(null);
+  useLayoutEffect(() => {
+    // Hidden, it has no width, and the last one stays.
+    const look = new ResizeObserver(([e]) => e.contentRect.width && (was.current.width = e.borderBoxSize[0].inlineSize));
+    look.observe(box.current!);
+    return () => look.disconnect();
+  }, []);
+  // After every render, because only the words in it tell whether the label is a new one.
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const { words, width: from } = was.current;
+    const now = el.textContent ?? "";
+    was.current.words = now;
+    if (words === now || !from || reduce) return;
+    el.lastElementChild?.animate({ opacity: [0, 1] }, { duration: 160, delay: 80, fill: "backwards" });
+    easing.current?.cancel();
+    const to = el.offsetWidth;
+    if (!to || Math.abs(to - from) < 1) return;
+    easing.current = el.animate({ width: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] }, { duration: 240, easing: "cubic-bezier(0.4, 0, 0.1, 1)" });
+  });
+  return box;
+}
+
 const half =
   "relative isolate inline-flex h-full select-none items-center justify-center whitespace-nowrap font-medium outline-none before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:cursor-not-allowed";
 
@@ -209,6 +237,7 @@ export function SplitButton({
   const root = useRef<HTMLDivElement>(null);
   useOnePress(root);
   const chevron = useRef<HTMLButtonElement>(null);
+  const main = useGlide(reduce);
   const menu = useRef<HTMLDivElement>(null);
   // Whether opening should move focus into the menu (a click or a key), or leave it where it is (code).
   const takeFocus = useRef(false);
@@ -368,13 +397,13 @@ export function SplitButton({
   return (
     <div ref={root} className={`relative inline-flex shrink-0 ${className}`}>
       <motion.div
-        // whileTap would add tabindex="0" here; -1 keeps Tab on the two buttons only.
+        // whileTap would add tabindex="0" here; -1 keeps Tab on the two buttons only. Safari gives this box the focus after a press: no ring for it.
         tabIndex={-1}
         whileTap={{ scale: reduce || disabled ? 1 : 0.98 }}
         transition={spring}
-        className={`inline-flex items-stretch rounded-full ${s.h} ${v.pill} ${disabled ? "opacity-[0.45]" : ""}`}
+        className={`inline-flex items-stretch rounded-full outline-none ${s.h} ${v.pill} ${disabled ? "opacity-[0.45]" : ""}`}
       >
-        <button type="button" disabled={disabled} onClick={onClick} onKeyDown={onMainKey} className={`${half} ${v.half} rounded-l-full ${s.main}`}>
+        <button ref={main} type="button" disabled={disabled} onClick={onClick} onKeyDown={onMainKey} className={`${half} ${v.half} rounded-l-full ${s.main}`}>
           {icon && <span className={`flex shrink-0 ${size === "sm" ? "[&_svg]:size-4" : "[&_svg]:size-5"}`}>{icon}</span>}
           <span>{children}</span>
         </button>

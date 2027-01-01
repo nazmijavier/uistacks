@@ -16,7 +16,8 @@ function useReduce() {
 /**
  * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
  * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
- * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ * Enter doesn't repeat while it is held, nor count twice when the first one moved the focus, so what gets the focus next
+ * isn't pressed too.
  */
 function useOnePress(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -34,16 +35,16 @@ function useOnePress(root: RefObject<HTMLElement | null>) {
         last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
       }
     };
-    let enter = { on: null as Element | null, here: false };
+    let enter = { on: null as Element | null, here: false, at: 0 };
     const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter") return void (enter.on = null);
       const el = e.target as Element;
       const here = !!root.current?.contains(el);
-      if (!e.repeat) enter = { on: el, here };
-      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+      const moved = enter.on !== null && el !== enter.on && e.timeStamp - enter.at < 300;
+      if ((here || enter.here) && (e.repeat ? !(el === enter.on && el.tagName === "TEXTAREA") : moved)) {
         e.preventDefault();
         e.stopPropagation();
-      }
+      } else if (!e.repeat) enter = { on: el, here, at: e.timeStamp };
     };
     const off = new AbortController();
     const to = { capture: true, signal: off.signal };
@@ -363,7 +364,7 @@ export function ChipInput({
   const pop = reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 };
 
   return (
-    <div ref={root} className={`flex w-full flex-col ${disabled ? "opacity-50" : ""} ${className}`}>
+    <div ref={root} className={`flex w-full flex-col transition-opacity duration-150 ${disabled ? "opacity-50" : ""} ${className}`}>
       {label && (
         <label htmlFor={inputId} className="mb-1.5 w-fit text-sm font-medium leading-5 text-fg">
           {label}
@@ -406,16 +407,16 @@ export function ChipInput({
                   )}
                   <span className="truncate">{name}</span>
                   {bad && <span className="sr-only">, {check === null ? "not valid" : "not a valid email"}</span>}
-                  {!disabled && (
-                    <button
-                      type="button"
-                      aria-label={`Remove ${name}`}
-                      onClick={() => remove(i)}
-                      className={`grid size-5 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--select)] ${bad ? "hover:bg-danger/15" : "text-fg-muted hover:bg-fg/10 hover:text-fg"}`}
+                  {/* Disabled it keeps its room, so the chips hold their width. */}
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={`Remove ${name}`}
+                    onClick={() => remove(i)}
+                    className={`disabled:invisible relative before:absolute before:-inset-1 before:content-[''] grid size-5 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--select)] ${bad ? "hover:bg-danger/15" : "text-fg-muted hover:bg-fg/10 hover:text-fg"}`}
                     >
-                      <X {...icon16} />
-                    </button>
-                  )}
+                    <X {...icon16} />
+                  </button>
                 </motion.span>
               );
             })}

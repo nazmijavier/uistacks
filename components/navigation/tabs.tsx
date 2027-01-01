@@ -59,7 +59,9 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
   const [inner, setInner] = useState(defaultValue ?? items.find((t) => !t.disabled)?.value);
   // The first panel renders as is (no fade on page load); later switches fade in.
   const [switched, setSwitched] = useState(false);
-  const current = value ?? inner;
+  // When the chosen tab is taken away, a row that keeps its own choice goes to its first tab again.
+  const first = items.find((t) => !t.disabled)?.value;
+  const current = value ?? (items.some((t) => t.value === inner) ? inner : first);
   // A controlled value that changes from outside fades the new panel in too.
   const [seen, setSeen] = useState(current);
   if (seen !== current) {
@@ -67,6 +69,8 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
     setSwitched(true);
   }
   const active = items.find((t) => t.value === current);
+  // Tab always reaches the row: on its first tab when nothing can be focused as the chosen one.
+  const stop = active && !active.disabled ? current : first;
   const vertical = variant === "vertical";
   const stretch = layout === "stretch" && !vertical;
   const s = SIZES[size];
@@ -124,26 +128,48 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
     }
     setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
   }, []);
+  // Keep the chosen tab whole inside the row, by the shortest way (scrolls the row only, never the page). Somebody who
+  // scrolled it away by hand is left alone until the next choice.
+  const byHand = useRef(false);
+  const away = useRef(false);
+  const reveal = useCallback((behavior: ScrollBehavior) => {
+    const el = row.current;
+    const tab = el?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!el || !tab || !el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+    const [r, box] = [tab.getBoundingClientRect(), el.getBoundingClientRect()];
+    // In a preview drawn smaller the distance on screen is smaller too.
+    const scale = box.width / el.offsetWidth || 1;
+    // Room for the edge fade, as far as the row has it; a tab wider than the row shows its start.
+    const pad = Math.max(0, Math.min(fade, (el.clientWidth - tab.offsetWidth) / 2)) * scale;
+    const [before, after] = [r.left - box.left - pad, r.right - box.right + pad];
+    const by = before < 0 || r.width > box.width ? before : Math.max(0, after);
+    if (Math.abs(by) > 0.5) el.scrollBy({ left: by / scale, behavior });
+  }, []);
+  useEffect(() => {
+    byHand.current = away.current = false;
+    reveal(reduce ? "auto" : "smooth");
+  }, [current, reduce, reveal]);
+  // The row or its words change their size (a panel folds, a late font, a longer count): it is there at once.
   useEffect(() => {
     const el = row.current;
     if (!el) return;
-    measure();
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(() => {
+      if (!away.current) reveal("auto");
+      measure();
+    });
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => ro.disconnect();
-  }, [measure]);
-  // Keep the selected tab in view inside the row (scrolls the row only, never the page).
-  useEffect(() => {
+  }, [measure, reveal]);
+  const onScroll = () => {
+    measure();
     const el = row.current;
-    const tab = el?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (!el || !tab || el.scrollWidth <= el.clientWidth) return;
-    const left = tab.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
-    const pad = fade;
-    if (left < el.scrollLeft + pad) el.scrollTo({ left: Math.max(0, left - pad), behavior: reduce ? "auto" : "smooth" });
-    else if (left + tab.offsetWidth > el.scrollLeft + el.clientWidth - pad)
-      el.scrollTo({ left: left + tab.offsetWidth - el.clientWidth + pad, behavior: reduce ? "auto" : "smooth" });
-  }, [current, reduce]);
+    const tab = byHand.current && el?.querySelector('[role="tab"][aria-selected="true"]');
+    if (!el || !tab) return;
+    const [r, box] = [tab.getBoundingClientRect(), el.getBoundingClientRect()];
+    away.current = r.left < box.left - 1 || r.right > box.right + 1;
+  };
+  const hand = () => void (byHand.current = true);
   // The clear part ramps to solid within the fade width (or 12 px past a hidden sliver, so the next tab stays solid).
   const ramp = (clear: number) => (clear > 8 ? clear + 12 : fade);
   const mask =
@@ -243,7 +269,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
           "aria-selected": on,
           // Only the active panel is mounted, so only the active tab points at one.
           "aria-controls": on && t.content !== undefined ? `${id}-panel-${t.value}` : undefined,
-          tabIndex: on ? 0 : -1,
+          tabIndex: t.value === stop ? 0 : -1,
           disabled: t.disabled,
           "data-value": t.value,
           onClick: () => select(t.value),
@@ -306,7 +332,9 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
           {variant === "underline" && <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-track" />}
           <div
             ref={row}
-            onScroll={measure}
+            onScroll={onScroll}
+            onWheel={hand}
+            onTouchMove={hand}
             style={{ maskImage: mask, WebkitMaskImage: mask }}
             className="-m-1 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >

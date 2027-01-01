@@ -245,22 +245,28 @@ export function Timeline({
           </motion.section>
         ))}
       </AnimatePresence>
-      {folds && (
-        <div className="mt-4 pl-10">
-          <motion.button
-            type="button"
-            whileTap={{ scale: reduce ? 1 : 0.97 }}
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-            className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface pl-3 pr-2.5 text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 ${focusRing}`}
-          >
-            <Words text={expanded ? lessLabel : moreLabel(hidden)} reduce={reduce} />
-            <motion.span aria-hidden initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-muted">
-              <ChevronDown size={16} strokeWidth={1.5} />
-            </motion.span>
-          </motion.button>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {folds && (
+          <motion.div key="more" {...fold} className="grid grid-cols-[minmax(0,1fr)]">
+            <div className="min-h-0 self-start">
+              <div className="pl-10 pt-4">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: reduce ? 1 : 0.97 }}
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                  className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface pl-3 pr-2.5 text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 ${focusRing}`}
+                >
+                  <Words text={expanded ? lessLabel : moreLabel(hidden)} reduce={reduce} />
+                  <motion.span aria-hidden initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex text-fg-muted">
+                    <ChevronDown size={16} strokeWidth={1.5} />
+                  </motion.span>
+                </motion.button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <span className="sr-only" role="status" aria-live="polite">
         {said}
       </span>

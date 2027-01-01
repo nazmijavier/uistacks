@@ -155,12 +155,16 @@ export function AlertBanner({
           ref={box}
           role={urgent ? "alert" : "status"}
           tabIndex={-1}
+          // A press can leave the focus here; the ring is only for the keyboard.
+          onPointerDownCapture={(e) => e.currentTarget.setAttribute("data-pressed", "")}
+          onKeyDownCapture={(e) => e.key === "Tab" && e.currentTarget.removeAttribute("data-pressed")}
+          onBlur={(e) => e.target === e.currentTarget && e.currentTarget.removeAttribute("data-pressed")}
           // Height (and any outer margin) folds on close; it only clips while it moves, so focus rings are never cut at rest.
           initial={{ gridTemplateRows: reduce ? "1fr" : "0fr", opacity: 0, overflow: "hidden" }}
           animate={{ gridTemplateRows: "1fr", opacity: 1, pointerEvents: "auto", transitionEnd: { overflow: "visible" } }}
           exit={reduce ? { opacity: 0, pointerEvents: "none" } : { gridTemplateRows: "0fr", marginTop: 0, marginBottom: 0, opacity: 0, overflow: "hidden", pointerEvents: "none" }}
           transition={reduce ? { duration: 0.12 } : { duration: 0.3, ease, opacity: { duration: 0.2 } }}
-          className={`grid grid-cols-[minmax(0,1fr)] rounded-[14px] ${focusRing} ${className}`}
+          className={`grid grid-cols-[minmax(0,1fr)] rounded-[14px] data-[pressed]:focus-visible:ring-0 data-[pressed]:focus-visible:ring-offset-0 ${focusRing} ${className}`}
         >
           <Fill variant={variant} reduce={reduce}>
           <div className={`@container flex items-start gap-3 py-3 pl-3.5 ${dismissible ? "pr-2" : "pr-3.5"}`}>

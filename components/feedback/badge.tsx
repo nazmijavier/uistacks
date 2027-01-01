@@ -66,8 +66,8 @@ const TONES: Record<BadgeTone, CSSProperties> = {
   // Solid fills follow one rule per mode: deep with light text in Light, light with dark text in Dark.
   accent: hue("--select", "var(--select-text)", "var(--select-text)", "var(--inverse-fg)"),
   success: hue("--success", mixFg("--success", 62), mixFg("--success", 80), "var(--inverse-fg)"),
-  warning: hue("--warning", mixFg("--warning", 62), "var(--warning)", "color-mix(in srgb, var(--warning) 25%, black)"),
-  danger: hue("--danger", mixFg("--danger", 62), mixFg("--danger", 80), "var(--inverse-fg)"),
+  warning: hue("--warning", mixFg("--warning", 56), "var(--warning)", "color-mix(in srgb, var(--warning) 25%, black)"),
+  danger: hue("--danger", mixFg("--danger", 56), mixFg("--danger", 80), "var(--inverse-fg)"),
   pro: hue("--success", mixFg("--success", 62), mixFg("--success", 80), "var(--inverse-fg)"),
 };
 

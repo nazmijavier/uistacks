@@ -246,6 +246,7 @@ export function Rating({
         aria-describedby={count !== undefined ? `${uid}-count` : undefined}
         onKeyDown={onKeyDown}
         onPointerMove={(e) => interactive && e.pointerType === "mouse" && setHover(fromPointer(e))}
+        onPointerDown={(e) => void (e.currentTarget.onselectstart = () => false)} // Safari marks the words a drag passes.
         onPointerLeave={() => setHover(null)}
         onClick={(e) => interactive && commit(fromPointer(e))}
         className={`-m-1 flex items-center rounded-[8px] p-1 ${interactive ? "cursor-pointer" : "cursor-not-allowed"} ${focusRing}`}

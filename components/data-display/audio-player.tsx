@@ -13,6 +13,7 @@ import {
   type PointerEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useMotionValueEvent, useReducedMotion, useReducedMotionConfig, useTransform, type AnimationPlaybackControls } from "motion/react";
 import { ChevronRight, CircleAlert, createLucideIcon, FileText, LoaderCircle, Play } from "lucide-react";
@@ -163,6 +164,49 @@ function Speed({ reduce, children }: { reduce: boolean; children: ReactNode }) {
 }
 
 /**
+ * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
+ * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
+ * Enter doesn't repeat while it is held, nor count twice when the first one moved the focus, so what gets the focus next
+ * isn't pressed too.
+ */
+function useOnePress(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let last = { on: null as Element | null, here: false, at: 0, x: 0, y: 0 };
+    const press = (e: globalThis.MouseEvent) => {
+      if (!e.detail || !e.isTrusted) return; // a key or a script
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const { on, at, x, y } = last;
+      const quick = e.timeStamp - at < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 20;
+      if (on && (here || last.here) && quick && !on.contains(el) && !on.contains(document.elementFromPoint(x, y))) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.type === "click") {
+        last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    };
+    let enter = { on: null as Element | null, here: false, at: 0 };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Enter") return void (enter.on = null);
+      const el = e.target as Element;
+      const here = !!root.current?.contains(el);
+      const moved = enter.on !== null && el !== enter.on && e.timeStamp - enter.at < 300;
+      if ((here || enter.here) && (e.repeat ? !(el === enter.on && el.tagName === "TEXTAREA") : moved)) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (!e.repeat) enter = { on: el, here, at: e.timeStamp };
+    };
+    const off = new AbortController();
+    const to = { capture: true, signal: off.signal };
+    window.addEventListener("mousedown", press, to);
+    window.addEventListener("click", press, to);
+    window.addEventListener("keydown", key, to);
+    // The press may take the whole card away, so this listens for a moment longer.
+    return () => void setTimeout(() => off.abort(), 500);
+  }, [root]);
+}
+
+/**
  * A player for short recordings: voice notes, calls and AI voice replies. Click or drag the
  * waveform to seek; the played part fills in as it plays.
  */
@@ -195,6 +239,8 @@ export function AudioPlayer({
   "aria-label": ariaLabel,
   className = "",
 }: AudioPlayerProps) {
+  const root = useRef<HTMLDivElement>(null);
+  useOnePress(root);
   const uid = useId().replace(/[^\w-]/g, "");
   const reduce = useReduce();
   const card = layout === "card";
@@ -398,6 +444,7 @@ export function AudioPlayer({
   const finger = useRef<{ x: number; y: number; waits: boolean; was: number } | null>(null);
   const press = (e: PointerEvent<HTMLDivElement>) => {
     dragging.current = true;
+    e.currentTarget.onselectstart = () => false; // Safari marks the words a drag passes.
     e.currentTarget.setPointerCapture(e.pointerId);
     seek(fractionAt(e) * total);
   };
@@ -639,7 +686,7 @@ export function AudioPlayer({
   }
 
   return (
-    <div role="group" aria-label={label} className={`@container flex w-full min-w-0 flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
+    <div ref={root} role="group" aria-label={label} className={`@container flex w-full min-w-0 flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
       {(title || meta || actions) && (
         <div className="flex min-w-0 items-start gap-3">
           <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${actions ? "pt-[7px]" : ""}`}>

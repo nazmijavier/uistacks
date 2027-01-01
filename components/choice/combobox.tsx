@@ -427,7 +427,7 @@ export function Combobox({
               input.current?.focus();
               setOpen(!open);
             }}
-            className="-mr-1 flex shrink-0 rounded-full text-fg-subtle"
+            className="relative before:absolute before:-inset-2 before:content-[''] -mr-1 flex shrink-0 rounded-full text-fg-subtle"
           >
             <motion.span aria-hidden initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : spring} className="flex">
               <ChevronDown size={20} strokeWidth={1.5} />

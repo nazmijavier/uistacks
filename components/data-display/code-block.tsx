@@ -151,7 +151,7 @@ export function tokenize(code: string, language: CodeLanguage): Tok[][] {
 const TOKEN_CLASS: Record<Kind, string> = {
   kw: "text-[#7c3aed] dark:text-[#c4b5fd]",
   str: "text-[#157438] dark:text-[#86efac]",
-  com: "text-fg-subtle",
+  com: "text-[color-mix(in_srgb,var(--fg-subtle)_85%,var(--fg))]",
   plain: "",
 };
 

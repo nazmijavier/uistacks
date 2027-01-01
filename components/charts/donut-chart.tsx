@@ -113,6 +113,70 @@ function useTween(target: number[], reduce: boolean) {
   return target.map((v, i) => shown[i] ?? v);
 }
 
+/** One slice: a part of the ring, drawn from its start as far as the sweep has come. */
+interface Arc {
+  key: string;
+  share: number;
+  color: string;
+  on: boolean;
+}
+
+/** The ring on its own, so a step of its sweep or of its glide to new numbers draws the slices and not the whole card. */
+function Ring({ arcs, run, reduce, label, size, thickness, onEnter, onPick }: { arcs: Arc[]; run: boolean; reduce: boolean; label: string; size: number; thickness: number; onEnter: (i: number) => void; onPick: (i: number) => void }) {
+  // One eased sweep from 12 o'clock round the ring; every slice draws its own part of it.
+  const [swept, setSwept] = useState(0);
+  useEffect(() => {
+    if (!run || reduce) return;
+    const controls = animate(0, 1, { duration: 1.1, ease, delay: 0.08, onUpdate: setSwept });
+    return () => controls.stop();
+  }, [run, reduce]);
+  const sweep = reduce ? 1 : swept;
+  const c = size / 2;
+  const r = c - thickness / 2 - GROW / 2;
+  const around = 2 * Math.PI * r;
+  const gap = arcs.length > 1 ? GAP / around : 0;
+  // How much of the ring each slice takes right now, on its way to new numbers. The text always says the real ones.
+  const now = useTween(
+    arcs.map((a) => a.share),
+    reduce
+  );
+  const starts: number[] = [];
+  now.reduce((a, f, i) => {
+    starts[i] = a;
+    return a + f;
+  }, 0);
+  return (
+    <svg role="img" aria-label={label} width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block">
+      <circle cx={c} cy={c} r={r} fill="none" stroke="color-mix(in srgb, var(--fg) 5%, transparent)" strokeWidth={thickness} />
+      {arcs.map(({ key, color, on }, i) => {
+        const f = now[i];
+        const length = Math.max(0, Math.min(f, Math.max(0, sweep - starts[i])) - (f > gap * 2 ? gap : 0));
+        return (
+          <g key={key} transform={`rotate(${r2((starts[i] + (f > gap * 2 ? gap / 2 : 0)) * 360 - 90)} ${c} ${c})`}>
+            <motion.circle
+              cx={c}
+              cy={c}
+              r={r}
+              fill="none"
+              stroke={color}
+              strokeLinecap="butt"
+              strokeDasharray={`${r2(length * around)} ${r2(around)}`}
+              opacity={length > 0 ? 1 : 0}
+              style={{ transition: "stroke 160ms ease" }}
+              initial={false}
+              animate={{ strokeWidth: on ? thickness + GROW : thickness }}
+              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }}
+              onPointerEnter={() => onEnter(i)}
+              onClick={() => onPick(i)}
+              className="cursor-pointer"
+            />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** A key that stays unique when two entries share a name. */
 const keyAt = (ids: string[], i: number) => `${ids[i]}\u0000${ids.slice(0, i).filter((x) => x === ids[i]).length}`;
 
@@ -152,30 +216,8 @@ export function DonutChart({
     setActive(i);
   };
 
-  // One eased sweep from 12 o'clock round the ring; every slice draws its own part of it.
-  const [swept, setSwept] = useState(0);
-  useEffect(() => {
-    if (!run || reduce) return;
-    const controls = animate(0, 1, { duration: 1.1, ease, delay: 0.08, onUpdate: setSwept });
-    return () => controls.stop();
-  }, [run, reduce]);
-  const sweep = reduce ? 1 : swept;
-
   const total = slices.reduce((a, s) => a + Math.max(0, s.value), 0);
   const share = (v: number) => (total > 0 ? (Math.max(0, v) / total) * 100 : 0);
-  const c = size / 2;
-  const r = c - thickness / 2 - GROW / 2;
-  const gap = n > 1 ? GAP / (2 * Math.PI * r) : 0;
-  // How much of the ring each slice takes right now, on its way to new numbers. The text always says the real ones.
-  const now = useTween(
-    slices.map((s) => (total > 0 ? Math.max(0, s.value) / total : 0)),
-    reduce
-  );
-  const starts: number[] = [];
-  now.reduce((a, f, i) => {
-    starts[i] = a;
-    return a + f;
-  }, 0);
   const accent = active ?? 0;
   const color = (i: number) => (i === accent ? ink : MONO[Math.min(i, MONO.length - 1)]);
   const summary = `${title ?? "Donut chart"}: ${totalLabel.toLowerCase()} ${format(total)}. ${slices.map((s) => `${s.label} ${format(s.value)}, ${pct(share(s.value))}`).join("; ")}.`;
@@ -204,33 +246,16 @@ export function DonutChart({
       <div className="@container">
         <div className="grid items-center gap-5 @[25rem]:grid-cols-[auto_minmax(0,1fr)]">
           <div className="relative justify-self-center" style={{ width: size, height: size }} onPointerLeave={() => setActive(pinned)}>
-            <svg role="img" aria-label={summary} width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block">
-              <circle cx={c} cy={c} r={r} fill="none" stroke="color-mix(in srgb, var(--fg) 5%, transparent)" strokeWidth={thickness} />
-              {slices.map((s, i) => {
-                const f = now[i];
-                const length = Math.min(f, Math.max(0, sweep - starts[i])) - (f > gap * 2 ? gap : 0);
-                const on = active === i;
-                return (
-                  <g key={keyAt(slices.map((x) => x.label), i)} transform={`rotate(${r2((starts[i] + (f > gap * 2 ? gap / 2 : 0)) * 360 - 90)} ${c} ${c})`}>
-                    <motion.circle
-                      cx={c}
-                      cy={c}
-                      r={r}
-                      fill="none"
-                      stroke={color(i)}
-                      strokeLinecap="butt"
-                      style={{ transition: "stroke 160ms ease" }}
-                      initial={false}
-                      animate={{ pathLength: Math.max(0, length), strokeWidth: on ? thickness + GROW : thickness, opacity: length > 0 ? 1 : 0 }}
-                      transition={{ pathLength: { duration: 0 }, opacity: { duration: 0 }, strokeWidth: reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 } }}
-                      onPointerEnter={() => setActive(i)}
-                      onClick={() => pin(i)}
-                      className="cursor-pointer"
-                    />
-                  </g>
-                );
-              })}
-            </svg>
+            <Ring
+              arcs={slices.map((s, i) => ({ key: keyAt(slices.map((x) => x.label), i), share: share(s.value) / 100, color: color(i), on: active === i }))}
+              run={run}
+              reduce={reduce}
+              label={summary}
+              size={size}
+              thickness={thickness}
+              onEnter={setActive}
+              onPick={pin}
+            />
             <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
               {/* 18 px so a six-figure total fits inside the ring, centred. */}
               <span className="whitespace-nowrap text-[18px] font-medium leading-6 tracking-[-0.02em] text-fg tabular-nums">

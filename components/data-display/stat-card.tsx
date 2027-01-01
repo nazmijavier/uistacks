@@ -343,7 +343,10 @@ export function StatCard({
             aria-valuetext={pointText(at)}
             aria-describedby={`${uid}-hint`}
             onPointerMove={(e) => setActive(indexAt(e))}
-            onPointerDown={(e) => setActive(indexAt(e))}
+            onPointerDown={(e) => {
+              e.currentTarget.onselectstart = () => false; // Safari marks the words a drag passes.
+              setActive(indexAt(e));
+            }}
             // A finger that lifts leaves its point standing; the focus it brings puts it away again.
             onPointerUp={(e) => e.pointerType === "touch" && e.currentTarget.focus({ preventScroll: true, focusVisible: false } as FocusOptions)}
             onPointerLeave={(e) => e.pointerType !== "touch" && setActive(null)}

@@ -68,7 +68,8 @@ function useReduce() {
 /**
  * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
  * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
- * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ * Enter doesn't repeat while it is held, nor count twice when the first one moved the focus, so what gets the focus next
+ * isn't pressed too.
  */
 function useOnePress(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -86,16 +87,16 @@ function useOnePress(root: RefObject<HTMLElement | null>) {
         last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
       }
     };
-    let enter = { on: null as Element | null, here: false };
+    let enter = { on: null as Element | null, here: false, at: 0 };
     const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter") return void (enter.on = null);
       const el = e.target as Element;
       const here = !!root.current?.contains(el);
-      if (!e.repeat) enter = { on: el, here };
-      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+      const moved = enter.on !== null && el !== enter.on && e.timeStamp - enter.at < 300;
+      if ((here || enter.here) && (e.repeat ? !(el === enter.on && el.tagName === "TEXTAREA") : moved)) {
         e.preventDefault();
         e.stopPropagation();
-      }
+      } else if (!e.repeat) enter = { on: el, here, at: e.timeStamp };
     };
     const off = new AbortController();
     const to = { capture: true, signal: off.signal };

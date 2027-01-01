@@ -38,7 +38,8 @@ function useReduce() {
 /**
  * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
  * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
- * Enter doesn't repeat while it is held, so what gets the focus next isn't pressed too.
+ * Enter doesn't repeat while it is held, nor count twice when the first one moved the focus, so what gets the focus next
+ * isn't pressed too.
  */
 function useOnePress(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -56,16 +57,16 @@ function useOnePress(root: RefObject<HTMLElement | null>) {
         last = { on: el.closest("a, button, input, label, [role]") ?? el, here, at: e.timeStamp, x: e.clientX, y: e.clientY };
       }
     };
-    let enter = { on: null as Element | null, here: false };
+    let enter = { on: null as Element | null, here: false, at: 0 };
     const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter") return void (enter.on = null);
       const el = e.target as Element;
       const here = !!root.current?.contains(el);
-      if (!e.repeat) enter = { on: el, here };
-      else if ((here || enter.here) && !(el === enter.on && el.tagName === "TEXTAREA")) {
+      const moved = enter.on !== null && el !== enter.on && e.timeStamp - enter.at < 300;
+      if ((here || enter.here) && (e.repeat ? !(el === enter.on && el.tagName === "TEXTAREA") : moved)) {
         e.preventDefault();
         e.stopPropagation();
-      }
+      } else if (!e.repeat) enter = { on: el, here, at: e.timeStamp };
     };
     const off = new AbortController();
     const to = { capture: true, signal: off.signal };
@@ -222,6 +223,8 @@ function Row({
       ref={ref}
       as="li"
       value={item.id}
+      // The grip moves the row with the keys, so the row is no tab stop. It still takes the focus of a press: in Safari it would go to the page.
+      tabIndex={-1}
       dragListener={false}
       dragControls={controls}
       onDragStart={onDragStart}
@@ -234,7 +237,7 @@ function Row({
       transition={reduce ? { duration: 0 } : resized ? makesRoom : spring}
       style={{ position: "relative" }}
       // Reorder.Item sets a z-index of its own, so the lifted row needs one that wins to stay above the row it passes.
-      className={`flex shrink-0 items-center rounded-[14px] bg-surface transition-shadow duration-150 ${s.row} ${
+      className={`outline-none flex shrink-0 items-center rounded-[14px] bg-surface transition-shadow duration-150 ${s.row} ${
         lifted ? "z-[2]! shadow-[var(--shadow-overlay)]" : "shadow-[var(--shadow-control)]"
       }`}
     >
