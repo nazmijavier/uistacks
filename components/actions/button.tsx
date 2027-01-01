@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
@@ -134,6 +134,8 @@ export function Button({
   "aria-disabled": ariaDisabled,
   onClick,
   onKeyDown,
+  onFocus,
+  onBlur,
   children,
   className = "",
   ref,
@@ -153,18 +155,22 @@ export function Button({
     if (loading) pressed.current = true;
   }, [loading]);
 
+  // The browser takes the focus from a disabled button, and the next Tab starts at the top of the page. So one that loads,
+  // or turns off while it has the focus, is aria-disabled instead, until the focus moves on.
+  const [focused, setFocused] = useState(false);
+  const held = Boolean(disabled) && focused && !loading;
+
   return (
     <motion.button
       {...rest}
       ref={box}
       type={type}
-      // The browser takes the focus from a disabled button, so one that loads is aria-disabled instead.
-      disabled={disabled && !loading}
-      aria-disabled={(disabled && loading) || ariaDisabled}
+      disabled={disabled && !loading && !held}
+      aria-disabled={(disabled && (loading || held)) || ariaDisabled}
       aria-busy={loading || undefined}
       data-loading={loading || undefined}
       onClick={(e) => {
-        if (loading) return e.preventDefault();
+        if (loading || held) return e.preventDefault();
         onClick?.(e);
       }}
       onKeyDown={(e) => {
@@ -172,10 +178,19 @@ export function Button({
         else if (pressed.current && e.key === "Enter") e.preventDefault();
         onKeyDown?.(e);
       }}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        // Another window in front sends a blur too, but the button still has the focus there.
+        setFocused(document.activeElement === e.currentTarget);
+        onBlur?.(e);
+      }}
       // Keep whileTap mounted: removing it mid-press (Enter starts loading) would leave the button scaled down.
       whileTap={reduce ? undefined : { scale: disabled || loading ? 1 : 0.97 }}
       transition={spring}
-      className={`relative isolate inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium tracking-[-0.006em] outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] data-[loading]:pointer-events-none ${disabled ? "data-[loading]:opacity-[0.45] data-[loading]:active:before:opacity-0" : ""} ${s.box} ${shape === "pill" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
+      className={`relative isolate inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium tracking-[-0.006em] outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] data-[loading]:pointer-events-none ${disabled ? "data-[loading]:opacity-[0.45] data-[loading]:active:before:opacity-0" : ""} ${held ? "pointer-events-none opacity-[0.45] active:before:opacity-0" : ""} ${s.box} ${shape === "pill" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
     >
       <AnimatePresence initial={false}>
         {leadingIcon && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion, useReducedMotionConfig, useSpring, useTransform } from "motion/react";
 import { ChevronDown, CircleAlert, Copy, Check, RotateCw } from "lucide-react";
 
@@ -60,6 +60,27 @@ function useReduce() {
   const prefers = Boolean(useReducedMotion() || reducedByConfig);
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return hydrated && prefers;
+}
+
+/**
+ * Buttons that stand in for each other, such as Cancel and Start again. When the one with the keyboard focus goes, by a
+ * press or because the work is done, the one in its place takes the focus. A mouse press moves nothing.
+ */
+function useSeat() {
+  const seats = useRef(new Set<HTMLElement>());
+  const left = useRef(-500);
+  return useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    seats.current.add(el);
+    // Enter, still held from the press before, doesn't press this one too, nor does the second half of a double press.
+    el.addEventListener("keydown", (e) => (e.repeat || performance.now() - left.current < 500) && /^(Enter| )$/.test(e.key) && e.preventDefault());
+    return () => {
+      seats.current.delete(el);
+      if (!el.matches(":focus-visible")) return;
+      left.current = performance.now();
+      setTimeout(() => document.activeElement === document.body && [...seats.current].findLast((x) => !x.matches(":disabled"))?.focus({ preventScroll: true }), 200);
+    };
+  }, []);
 }
 
 /** The card's own timing, for what makes room and what glides. */
@@ -343,6 +364,7 @@ export function GenerationProgress({
   className = "",
 }: GenerationProgressProps) {
   const reduce = useReduce();
+  const seat = useSeat();
   const id = useId();
   const [innerOpen, setInnerOpen] = useState(defaultOutputOpen);
   const open = openProp ?? innerOpen;
@@ -496,11 +518,11 @@ export function GenerationProgress({
               </AnimatePresence>
               <AnimatePresence mode="wait" initial={false}>
                 {running ? (
-                  <motion.button key="cancel" type="button" onClick={(e) => press(e, onCancel)} className={secondary} {...swap(reduce)}>
+                  <motion.button key="cancel" ref={seat} type="button" onClick={(e) => press(e, onCancel)} className={secondary} {...swap(reduce)}>
                     Cancel
                   </motion.button>
                 ) : status === "failed" || status === "canceled" ? (
-                  <motion.button key="retry" type="button" onClick={(e) => press(e, onRetry)} className={status === "failed" ? primary : secondary} {...swap(reduce)}>
+                  <motion.button key="retry" ref={seat} type="button" onClick={(e) => press(e, onRetry)} className={status === "failed" ? primary : secondary} {...swap(reduce)}>
                     <RotateCw size={16} strokeWidth={1.5} />
                     {status === "failed" ? "Retry" : "Start again"}
                   </motion.button>
@@ -516,7 +538,7 @@ export function GenerationProgress({
                       </button>
                     )}
                     {output && (
-                      <button type="button" aria-expanded={open} aria-controls={`${id}-out`} onClick={() => setOpen(!open)} className={secondary}>
+                      <button ref={seat} type="button" aria-expanded={open} aria-controls={`${id}-out`} onClick={() => setOpen(!open)} className={secondary}>
                         <span className="hidden @[360px]:block">
                           <Words id={open ? "hide" : "show"} reduce={reduce}>
                             {open ? "Hide" : "Show"}

@@ -13,6 +13,24 @@ function useReduce() {
   return hydrated && prefers;
 }
 
+/** For a press that takes its own button away: with the keyboard the focus goes on to `to()`, so Tab goes on from there. The mouse moves nothing. */
+function handOn(to: () => HTMLElement | null | undefined) {
+  const from = document.activeElement;
+  if (!from?.matches(":focus-visible")) return;
+  const pressed = performance.now();
+  const look = () => {
+    const at = document.activeElement;
+    const left = at === document.body || (at === from && from.matches(":disabled"));
+    const next = left ? to() : null;
+    if (next) {
+      // Enter, still held from the press before, doesn't press this one too, nor does the second half of a double press.
+      next.addEventListener("keydown", (e) => (e.repeat ? e.key === "Enter" : performance.now() - pressed < 500 && /^(Enter| )$/.test(e.key)) && e.preventDefault());
+      next.focus({ preventScroll: true });
+    } else if ((left || at === from) && performance.now() - pressed < 2000) setTimeout(look, 50);
+  };
+  setTimeout(look, 200);
+}
+
 /**
  * One press counts once. When it puts something else under the pointer, or closes what covered it, the second half of a
  * double press doesn't reach that: a quick press only counts while the control of the one before still stands there. And
@@ -408,7 +426,10 @@ export function Pagination({
                   aria-label={`Jump to page ${nf.format(s.to)}`}
                   title={`Page ${nf.format(s.to)}`}
                   disabled={disabled}
-                  onClick={() => go(s.to)}
+                  onClick={() => {
+                    handOn(() => nav.current?.querySelector<HTMLElement>('[aria-current="page"]'));
+                    go(s.to);
+                  }}
                   className={`grid h-8 w-7 place-items-center @max-[300px]:w-5 rounded-full text-[13px] font-medium text-fg-subtle transition-colors enabled:hover:bg-fg/[0.04] enabled:hover:text-fg ${focusRing}`}
                 >
                   …

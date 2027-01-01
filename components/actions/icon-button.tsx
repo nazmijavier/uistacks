@@ -60,6 +60,10 @@ export function IconButton({
   indicator = false,
   type = "button",
   disabled,
+  "aria-disabled": ariaDisabled,
+  onClick,
+  onFocus,
+  onBlur,
   children,
   className = "",
   ...rest
@@ -71,14 +75,33 @@ export function IconButton({
   const [last, setLast] = useState({ glyph, id: 0 });
   if (last.glyph !== glyph) setLast({ glyph, id: last.id + 1 });
 
+  // The browser takes the focus from a disabled button, and the next Tab starts at the top of the page. So one that turns
+  // off while it has the focus is aria-disabled instead, until the focus moves on.
+  const [focused, setFocused] = useState(false);
+  const held = Boolean(disabled) && focused;
+
   return (
     <motion.button
       {...rest}
       type={type}
-      disabled={disabled}
+      disabled={disabled && !held}
+      aria-disabled={held || ariaDisabled}
+      onClick={(e) => {
+        if (held) return e.preventDefault();
+        onClick?.(e);
+      }}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        // Another window in front sends a blur too, but the button still has the focus there.
+        setFocused(document.activeElement === e.currentTarget);
+        onBlur?.(e);
+      }}
       whileTap={{ scale: reduce || disabled ? 1 : 0.97 }}
       transition={spring}
-      className={`relative isolate inline-grid shrink-0 select-none place-items-center outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] ${s.box} ${shape === "circle" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
+      className={`relative isolate inline-grid shrink-0 select-none place-items-center outline-none transition-[box-shadow,color,opacity] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:transition-opacity before:duration-150 focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-[0.45] ${held ? "pointer-events-none opacity-[0.45] active:before:opacity-0" : ""} ${s.box} ${shape === "circle" ? "rounded-full" : s.round} ${VARIANTS[variant]} ${className}`}
     >
       <AnimatePresence initial={false}>
         <motion.span

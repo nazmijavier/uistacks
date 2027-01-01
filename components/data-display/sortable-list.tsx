@@ -396,7 +396,14 @@ export function SortableList({
     setAnnouncement(`Removed ${textOf(item)}. ${next.length} left.`);
     // Focus moves to the row that took its place, else the one before.
     const neighbour = next[Math.min(i, next.length - 1)];
-    if (neighbour) requestAnimationFrame(() => handles.current.get(neighbour.id)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      // With the last row gone the empty list holds the place.
+      if (!neighbour && box.current) {
+        box.current.tabIndex = -1;
+        box.current.style.outline = "none";
+      }
+      (neighbour ? handles.current.get(neighbour.id) : box.current)?.focus({ preventScroll: true });
+    });
   };
 
   const onHandleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, item: SortableListItem, index: number) => {
