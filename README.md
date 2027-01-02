@@ -18,7 +18,7 @@
   <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-18181b?style=flat-square"></a>
   <a href="#all-73-components"><img alt="73 open source components" src="https://img.shields.io/badge/open%20source-73%20components-2f6bff?style=flat-square"></a>
   <a href="./registry.json"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-18181b?style=flat-square"></a>
-  <a href="https://github.com/nazmijavier/uistacks/actions/workflows/typecheck.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/nazmijavier/uistacks/typecheck.yml?branch=main&style=flat-square&label=checks&labelColor=18181b"></a>
+  <a href="https://github.com/uistacksdev/uistacks/actions/workflows/typecheck.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/uistacksdev/uistacks/typecheck.yml?branch=main&style=flat-square&label=checks&labelColor=18181b"></a>
   <img alt="React 19.2+" src="https://img.shields.io/badge/React-19.2%2B-18181b?style=flat-square">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-18181b?style=flat-square">
 </p>
@@ -28,7 +28,7 @@ UI Stacks is an open source library of animated React components for the screens
 **Everything in this repository is MIT licensed.** Read the code, change it and ship it, in your own products and in client work. No account and no key. Add one to your project straight from this repository:
 
 ```bash
-npx shadcn@latest add nazmijavier/uistacks/approval-request
+npx shadcn@latest add uistacksdev/uistacks/approval-request
 ```
 
 ## What's inside
@@ -152,10 +152,10 @@ The components need **React 19.2 or later**, **Tailwind CSS 4** and the packages
 ### With the shadcn CLI
 
 ```bash
-npx shadcn@latest add nazmijavier/uistacks/approval-request
+npx shadcn@latest add uistacksdev/uistacks/approval-request
 ```
 
-This reads [`registry.json`](registry.json) and the component from this repository. Swap `approval-request` for any component name, or see them all with `npx shadcn@latest list nazmijavier/uistacks`.
+This reads [`registry.json`](registry.json) and the component from this repository. Swap `approval-request` for any component name, or see them all with `npx shadcn@latest list uistacksdev/uistacks`.
 
 The same components are served from uistacks.dev. For short names, add that address once to `components.json`:
 
@@ -175,7 +175,7 @@ Then run `npx shadcn add @uistacks/<name>`. The same registry works with the sha
 - **Skill.** Add the UI Stacks skill so your agent builds new screens the UI Stacks way. It works in Claude Code, Cursor, Codex, Copilot and other agents that read skills:
 
   ```bash
-  npx skills add nazmijavier/uistacks
+  npx skills add uistacksdev/uistacks
   ```
 
   The skill lives in [`skills/uistacks`](skills/uistacks/SKILL.md): six steps (sketch, find, install, read the real props, wire, check) and topics on looks, screens, motion and the final checks. With the MCP server, the `get_skill` tool does the same with nothing installed. More at [uistacks.dev/docs/skills](https://uistacks.dev/docs/skills).

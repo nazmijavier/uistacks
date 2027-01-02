@@ -21,7 +21,7 @@ Work through these six steps for every UI request, in order. Did the user give y
    Then build that plan.
 2. **Find.** Search before writing markup: `npx shadcn@latest search @uistacks -q "<words>"` with the user's words
    ("date", "approval card"), or `search_components` on the UI Stacks MCP server. Every component with its live page is
-   in the README: https://raw.githubusercontent.com/nazmijavier/uistacks/main/README.md. Something that isn't on that
+   in the README: https://raw.githubusercontent.com/uistacksdev/uistacks/main/README.md. Something that isn't on that
    list isn't part of the open source library: take the closest component that is.
 3. **Install.** Use the exact command from `install_command` or the item's page. Add the registry first (below).
    One command brings the component with everything it uses.
@@ -59,7 +59,7 @@ Add the registry to `components.json` (run `npx shadcn@latest init` first if the
 ```
 
 - Install: `npx shadcn add @uistacks/<name>`. Without the entry in `components.json`, straight from GitHub:
-  `npx shadcn@latest add nazmijavier/uistacks/<name>`.
+  `npx shadcn@latest add uistacksdev/uistacks/<name>`.
 - Every component lands in `components/uistacks/<name>.tsx` (inside `src` or `app` when the project
   keeps its code there). They import each other from `@/components/uistacks/<name>`, so keep that folder where it is.
 - Project already on shadcn/ui? Some names are the same (`button`, `input`, `tabs`). The user's own files in
