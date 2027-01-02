@@ -23,3 +23,5 @@ jobs:
           cache-dependency-path: .github/typecheck/package-lock.json
       - run: npm ci
       - run: npx tsc -p .
+      - run: npx --yes shadcn@4 registry validate ./registry.json
+        working-directory: .

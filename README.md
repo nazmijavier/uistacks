@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://uistacks.dev"><b>Website</b></a>
   &nbsp;·&nbsp;
-  <a href="https://uistacks.dev/components?plan=free"><b>Components</b></a>
+  <a href="#all-73-components"><b>Components</b></a>
   &nbsp;·&nbsp;
   <a href="https://uistacks.dev/docs"><b>Docs</b></a>
   &nbsp;·&nbsp;
@@ -17,22 +17,24 @@
 <p align="center">
   <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-18181b?style=flat-square"></a>
   <a href="#all-73-components"><img alt="73 open source components" src="https://img.shields.io/badge/open%20source-73%20components-2f6bff?style=flat-square"></a>
-  <a href="https://uistacks.dev/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-18181b?style=flat-square"></a>
+  <a href="./registry.json"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-18181b?style=flat-square"></a>
+  <a href="https://github.com/nazmijavier/uistacks/actions/workflows/typecheck.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/nazmijavier/uistacks/typecheck.yml?branch=main&style=flat-square&label=checks&labelColor=18181b"></a>
   <img alt="React 19.2+" src="https://img.shields.io/badge/React-19.2%2B-18181b?style=flat-square">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-18181b?style=flat-square">
 </p>
 
 UI Stacks is an open source library of animated React components for the screens people build with AI: chat and agent steps, approvals, dashboards, forms and checkout. Written in TypeScript with Tailwind CSS and Motion, in Light and Dark.
 
-**Everything in this repository is MIT licensed.** Read the code, change it and ship it, in your own products and in client work. No account and no key. Try one in your project:
+**Everything in this repository is MIT licensed.** Read the code, change it and ship it, in your own products and in client work. No account and no key. Add one to your project straight from this repository:
 
 ```bash
-npx shadcn add https://uistacks.dev/r/approval-request
+npx shadcn@latest add nazmijavier/uistacks/approval-request
 ```
 
 ## What's inside
 
-- **73 components.** Approvals, inputs, buttons, charts, navigation, feedback and marketing parts, one `.tsx` file each in [`components/`](components). [See them live](https://uistacks.dev/components?plan=free)
+- **73 components.** Approvals, inputs, buttons, charts, navigation, feedback and marketing parts, one `.tsx` file each in [`components/`](components). [See the list](#all-73-components)
+- **The registry.** [`registry.json`](registry.json) names every component with its packages and colors, so the shadcn CLI installs from this repository.
 - **One set of tokens.** Colors, radii and shadows for Light and Dark in [`styles/tokens.css`](styles/tokens.css).
 - **A skill and an MCP server.** Your coding agent finds and adds the right component by itself. [Set it up](#with-your-coding-agent)
 
@@ -150,10 +152,12 @@ The components need **React 19.2 or later**, **Tailwind CSS 4** and the packages
 ### With the shadcn CLI
 
 ```bash
-npx shadcn add https://uistacks.dev/r/approval-request
+npx shadcn@latest add nazmijavier/uistacks/approval-request
 ```
 
-Swap `approval-request` for any component name. To use short names, add the registry once to `components.json`:
+This reads [`registry.json`](registry.json) and the component from this repository. Swap `approval-request` for any component name, or see them all with `npx shadcn@latest list nazmijavier/uistacks`.
+
+The same components are served from uistacks.dev. For short names, add that address once to `components.json`:
 
 ```json
 {
@@ -171,10 +175,10 @@ Then run `npx shadcn add @uistacks/<name>`. The same registry works with the sha
 - **Skill.** Add the UI Stacks skill so your agent builds new screens the UI Stacks way. It works in Claude Code, Cursor, Codex, Copilot and other agents that read skills:
 
   ```bash
-  npx skills add https://uistacks.dev
+  npx skills add nazmijavier/uistacks
   ```
 
-  The skill lives in [`skills/uistacks`](skills/uistacks/SKILL.md): six steps (sketch, find, install, read the real props, wire, check) and topics on looks, screens, motion and the final checks. Over the MCP server, the `get_skill` tool returns it with nothing installed. More at [uistacks.dev/docs/skills](https://uistacks.dev/docs/skills).
+  The skill lives in [`skills/uistacks`](skills/uistacks/SKILL.md): six steps (sketch, find, install, read the real props, wire, check) and topics on looks, screens, motion and the final checks. With the MCP server, the `get_skill` tool does the same with nothing installed. More at [uistacks.dev/docs/skills](https://uistacks.dev/docs/skills).
 - **MCP server.** Connect `https://uistacks.dev/mcp` so your agent can search components and get install commands by itself. In Claude Code:
 
   ```bash

@@ -1,0 +1,4190 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "uistacks",
+  "homepage": "https://uistacks.dev",
+  "items": [
+    {
+      "name": "bell-button",
+      "type": "registry:ui",
+      "title": "Bell button",
+      "description": "A quiet ghost bell for app headers that wakes up when something arrives: it tips, rings back and settles while the count pops in, or shows a dot when there is no number to read. A click clears the badge until the next arrival and can open your own panel under it, kept on screen, with focus moved in and handed back on Escape.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "actions"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/bell-button",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "select": "#1e6af1",
+          "edge": "#0000000f",
+          "danger-solid": "#dd2631",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "select": "#216ef4",
+          "edge": "#ffffff14",
+          "danger-solid": "#d93b40",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/actions/bell-button.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/bell-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "description": "Primary, secondary, outline, ghost and destructive in five sizes. Loading swaps in a spinner without moving the layout.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "actions"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/button",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "danger": "#e5484d",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "border": "#e4e4e7",
+          "border-soft": "#00000014",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "surface": "#292929",
+          "raised": "#333333",
+          "danger": "#f06464",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "border": "#3a3a3a",
+          "border-soft": "#ffffff14",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/actions/button.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "copy-button",
+      "type": "registry:ui",
+      "title": "Copy button",
+      "description": "Copies a value in one click: the icon turns into a drawn check, the label reads Copied for two seconds, and when the browser blocks the clipboard the text is selected with a Press ⌘C hint.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "actions"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/copy-button",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-success-text": "var(--success-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "success-text": "#0a6932",
+          "select": "#1e6af1",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "edge": "#0000000f",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "success-text": "#a0efc0",
+          "select": "#216ef4",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "edge": "#ffffff14",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/actions/copy-button.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/copy-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "icon-button",
+      "type": "registry:ui",
+      "title": "Icon button",
+      "description": "A one-glyph button in solid, outline, ghost or soft, circle or square, with a notification dot that pops in.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "actions"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/icon-button",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-danger": "var(--danger)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "danger": "#e5484d",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "border-soft": "#00000014",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "danger": "#f06464",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "border-soft": "#ffffff14",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/actions/icon-button.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/icon-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "split-button",
+      "type": "registry:ui",
+      "title": "Split button",
+      "description": "A main action joined to a chevron that opens the related ones (Send | Schedule send, Send and archive, Save draft). Alt + ↓ opens the menu from either half and focus stays in it: arrows, Home / End and type-ahead move the highlight, Enter picks, Escape or Tab hand focus back to the chevron. The chevron turns, the menu grows from its corner and flips up when there is no room below.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "actions"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/split-button",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/actions/split-button.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/split-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "approval-request",
+      "type": "registry:ui",
+      "title": "Approval request",
+      "description": "Ask a person before an agent acts. Risk level, expiry and details, then Allow once or Deny, with the result animating in place.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "ai-agents"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/approval-request",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-success-soft": "var(--success-soft)",
+          "color-success-text": "var(--success-text)",
+          "color-warning-soft": "var(--warning-soft)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "success-soft": "#12a1501a",
+          "success-text": "#0a6932",
+          "warning-soft": "#c278031a",
+          "warning-text": "#875900",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "success-soft": "#a0efc024",
+          "success-text": "#a0efc0",
+          "warning-soft": "#ffd24224",
+          "warning-text": "#f5c35c",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/ai-agents/approval-request.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/approval-request.tsx"
+        }
+      ]
+    },
+    {
+      "name": "frosting-chatbox",
+      "type": "registry:ui",
+      "title": "Frost UI",
+      "description": "Thirteen free React components in one file, with ice at the edges: the everyday controls plus a chatbox. Type to melt the ice, send to scatter snowflakes, and use the same install for buttons, fields, toggles, tabs, sliders and cards.",
+      "dependencies": [
+        "meya-icons"
+      ],
+      "categories": [
+        "ai-chat"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/frosting-chatbox",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-track-strong": "var(--track-strong)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select": "var(--select)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "track-strong": "#d4d4d8",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "edge": "#0000000f",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "track-strong": "#484848",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "edge": "#ffffff14",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/ai-chat/frosting-chatbox.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/frosting-chatbox.tsx"
+        }
+      ]
+    },
+    {
+      "name": "generation-progress",
+      "type": "registry:ui",
+      "title": "Generation progress",
+      "description": "One status for any long generation: stages on a rail where the running dot breathes in violet and the line fills behind it, a soft shimmer bar with a rolling percent, the live tail of the output fading in word by word under it, elapsed time, rolling tokens and Cancel. Queued shows its place in line, a failure keeps the output with Retry, and when it is done the card folds into a one-line summary with Copy and the full output.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "ai-chat"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/generation-progress",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-track": "var(--track)",
+          "color-success": "var(--success)",
+          "color-success-soft": "var(--success-soft)",
+          "color-success-text": "var(--success-text)",
+          "color-danger": "var(--danger)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "track": "#e4e4e7",
+          "track-strong": "#d4d4d8",
+          "success": "#12a150",
+          "success-soft": "#12a1501a",
+          "success-text": "#0a6932",
+          "danger": "#e5484d",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "track": "#3b3b3b",
+          "track-strong": "#484848",
+          "success": "#a0efc0",
+          "success-soft": "#a0efc024",
+          "success-text": "#a0efc0",
+          "danger": "#f06464",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/ai-chat/generation-progress.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/generation-progress.tsx"
+        }
+      ]
+    },
+    {
+      "name": "compare-bars",
+      "type": "registry:ui",
+      "title": "Compare bars",
+      "description": "This week against last in seven bars, biggest day in blue and days to come as stubs; flip periods and the bars, total and stat tiles roll to the new numbers.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "charts"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/compare-bars",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "track": "#e4e4e7",
+          "track-strong": "#d4d4d8",
+          "select": "#1e6af1",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "border-soft": "#00000014",
+          "edge": "#0000000f",
+          "series-1": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "track": "#3b3b3b",
+          "track-strong": "#484848",
+          "select": "#216ef4",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "border-soft": "#ffffff14",
+          "edge": "#ffffff14",
+          "series-1": "#4c8dff",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/charts/compare-bars.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/compare-bars.tsx"
+        }
+      ]
+    },
+    {
+      "name": "donut-chart",
+      "type": "registry:ui",
+      "title": "Donut chart",
+      "description": "Three to six slices that sweep in round the ring in mono steps, the accent on the first or the one you point at; the center rolls from the total to that slice's value and share, and the legend rows light their slice.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "charts"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/donut-chart",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "select": "#1e6af1",
+          "series-1": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "select": "#216ef4",
+          "series-1": "#4c8dff",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/charts/donut-chart.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/donut-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "grouped-bar",
+      "type": "registry:ui",
+      "title": "Grouped bar",
+      "description": "Side-by-side bars per month or quarter that grow in on first view; hover or arrow to a group to lift it, dim the rest and read every series.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "charts"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/grouped-bar",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "track": "#e4e4e7",
+          "track-strong": "#d4d4d8",
+          "select": "#1e6af1",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "border-soft": "#00000014",
+          "edge": "#0000000f",
+          "series-1": "#1e6af1",
+          "series-3": "#697385",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "track": "#3b3b3b",
+          "track-strong": "#484848",
+          "select": "#216ef4",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "border-soft": "#ffffff14",
+          "edge": "#ffffff14",
+          "series-1": "#4c8dff",
+          "series-3": "#8b93a3",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/charts/grouped-bar.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/grouped-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ring-stats",
+      "type": "registry:ui",
+      "title": "Ring stats",
+      "description": "Two or three concentric goal rings with their numbers beside them: the rings draw in when seen, the values roll, and the first ring carries the accent while the rest step down in mono.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "charts"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/ring-stats",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "series-1": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "series-1": "#4c8dff",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/charts/ring-stats.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/ring-stats.tsx"
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "Checkbox",
+      "description": "On, off or mixed, with a check mark that draws itself, a label, a description and a red error state.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/checkbox",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-danger": "var(--danger)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select": "var(--select)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/checkbox.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/checkbox.tsx"
+        }
+      ]
+    },
+    {
+      "name": "combobox",
+      "type": "registry:ui",
+      "title": "Combobox",
+      "description": "A select you can type into: it filters by label, description, meta and keywords, bolds the match, and keeps right-aligned meta such as GMT offsets lined up.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/combobox",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-danger": "var(--danger)",
+          "color-danger-text": "var(--danger-text)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/combobox.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/combobox.tsx"
+        }
+      ]
+    },
+    {
+      "name": "filter-chips",
+      "type": "registry:ui",
+      "title": "Filter chips",
+      "description": "A wrapping row of toggle chips with counts, an All chip and a Clear link. Pick several (a check draws in and the row reflows) or one at a time as a radio group; selected chips sit on the selected pill, and the arrow keys move between chips.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/filter-chips",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-select-soft": "var(--select-soft)",
+          "color-select-text": "var(--select-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "border": "#e4e4e7"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "border": "#3a3a3a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/filter-chips.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/filter-chips.tsx"
+        }
+      ]
+    },
+    {
+      "name": "quantity-stepper",
+      "type": "registry:ui",
+      "title": "Quantity stepper",
+      "description": "Round minus and plus buttons around a number that changes in place, with press-and-hold repeat, typed quantities, and a remove button at the minimum for cart lines. Ships with RollingNumber for totals.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/quantity-stepper",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-surface": "var(--surface)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "surface": "#ffffff",
+          "select": "#1e6af1",
+          "muted": "#eaeaec"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "surface": "#292929",
+          "select": "#216ef4",
+          "muted": "#333333"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/quantity-stepper.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/quantity-stepper.tsx"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "Radio group",
+      "description": "Pick one option from a list or from bordered cards with a price on the side. Arrow keys move the choice and the dot springs in.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/radio-group",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-danger": "var(--danger)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select": "var(--select)",
+          "color-select-soft": "var(--select-soft)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "border": "#e4e4e7"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "border": "#3a3a3a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/radio-group.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/radio-group.tsx"
+        }
+      ]
+    },
+    {
+      "name": "rating",
+      "type": "registry:ui",
+      "title": "Rating",
+      "description": "Stars with half steps: hover previews the value, a click on the left half of a star picks .5, and the arrows, Home, End and digit keys change it. A read-only mode reads “4.6 · 2,184 reviews”, and a compact pill shows one star with the number for lists and tables.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/rating",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-subtle": "var(--subtle)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/rating.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/rating.tsx"
+        }
+      ]
+    },
+    {
+      "name": "step-slider",
+      "type": "registry:ui",
+      "title": "Step slider",
+      "description": "One named level on a short ordered scale, like summary length or research depth: three to five stops on a rail, the level name above it and a word at each end. The thumb snaps stop by stop and the fill and the name move with it. A ring marks the recommended stop, and a Recommended tag joins the name while the thumb sits there.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/step-slider",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "track": "#e4e4e7",
+          "track-strong": "#d4d4d8",
+          "select": "#1e6af1",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "edge": "#0000000f",
+          "on-feature": "#ffffff",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "track": "#3b3b3b",
+          "track-strong": "#484848",
+          "select": "#216ef4",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "edge": "#ffffff14",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/step-slider.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/step-slider.tsx"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "An on/off setting that applies at once. The thumb springs across, and the label sits on either side.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/switch",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-select": "var(--select)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "track-strong": "#d4d4d8",
+          "select": "#1e6af1"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "track-strong": "#484848",
+          "select": "#216ef4"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/switch.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/switch.tsx"
+        }
+      ]
+    },
+    {
+      "name": "theme-toggle",
+      "type": "registry:ui",
+      "title": "Theme toggle",
+      "description": "Light or Dark in one small pill: the thumb slides under the mode you pick, its glyph turns upright and the other steps back. Sun and moon icons for a site header or a sidebar, the mode names for a settings row. It only reports the choice, so you apply the theme your way, before first paint, and keep it per device.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "choice"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/theme-toggle",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/choice/theme-toggle.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/theme-toggle.tsx"
+        }
+      ]
+    },
+    {
+      "name": "audio-player",
+      "type": "registry:ui",
+      "title": "Audio player",
+      "description": "A player for voice notes, call recordings and AI voice replies: a 48 px pill for message threads, or a card with the recording's name, source and date. Click or drag the waveform to seek and the played part fills in as it plays; the card adds 10 s skips, elapsed and remaining times, a 1× / 1.5× / 2× chip and an optional transcript row. Loading and error swap the play button's glyph and dim the controls, with Retry. It plays a real file from src, or runs on a timer for previews.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/audio-player",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-track": "var(--track)",
+          "color-track-strong": "var(--track-strong)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "track": "#e4e4e7",
+          "track-strong": "#d4d4d8",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-hairline": "0 0 0 1px var(--edge)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "track": "#3b3b3b",
+          "track-strong": "#484848",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-hairline": "0 0 0 1px var(--edge)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/audio-player.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/audio-player.tsx"
+        }
+      ]
+    },
+    {
+      "name": "avatar-stack",
+      "type": "registry:ui",
+      "title": "Avatar stack",
+      "description": "Overlapping faces with a +N chip, each set in a ring of the surface color. Hovering fans the stack out a little and tags the face with its name; arrow keys walk the faces, and the chip lists who is hidden. People who join or leave slide in and out.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/avatar-stack",
+      "cssVars": {
+        "theme": {
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "success": "#12a150",
+          "success-text": "#0a6932",
+          "warning": "#c27803",
+          "warning-text": "#875900",
+          "select": "#1e6af1",
+          "select-text": "#1a52d2",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "success": "#a0efc0",
+          "success-text": "#a0efc0",
+          "warning": "#f0b232",
+          "warning-text": "#f5c35c",
+          "select": "#216ef4",
+          "select-text": "#82adfd",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/avatar-stack.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/avatar-stack.tsx"
+        }
+      ]
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "Avatar",
+      "description": "Flat avatars with a one-letter initial, a photo that fades in and a presence dot. Groups overlap and part on hover.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/avatar",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-success": "var(--success)",
+          "color-warning": "var(--warning)",
+          "color-danger": "var(--danger)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "success": "#12a150",
+          "success-text": "#0a6932",
+          "warning": "#c27803",
+          "warning-text": "#875900",
+          "danger": "#e5484d",
+          "select": "#1e6af1",
+          "select-text": "#1a52d2",
+          "muted": "#eaeaec"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "success": "#a0efc0",
+          "success-text": "#a0efc0",
+          "warning": "#f0b232",
+          "warning-text": "#f5c35c",
+          "danger": "#f06464",
+          "select": "#216ef4",
+          "select-text": "#82adfd",
+          "muted": "#333333"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/avatar.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/avatar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "brand-mark",
+      "type": "registry:ui",
+      "title": "Brand mark",
+      "description": "A company or tool's mark by name, as a glyph or on a soft gray tile. No logo files ship: pass your own logo, or give your app a BrandLogoProvider once; until then it shows a quiet letter tile.",
+      "dependencies": [],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/brand-mark",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "muted": "#eaeaec"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "muted": "#333333"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/brand-mark.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/brand-mark.tsx"
+        }
+      ]
+    },
+    {
+      "name": "code-block",
+      "type": "registry:ui",
+      "title": "Code block",
+      "description": "Code with language tabs, line numbers, highlighted lines and a copy button. A tiny built-in tokenizer colors keywords, strings and comments, with no dependencies.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/code-block",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/code-block.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/code-block.tsx"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "Kbd",
+      "description": "Keycaps for shortcuts and key sequences that sink while the real key is held down.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/kbd",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-track": "var(--track)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "track": "#e4e4e7",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "edge": "#0000000f",
+          "shadow-hairline": "0 0 0 1px var(--edge)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "track": "#3b3b3b",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "edge": "#ffffff14",
+          "shadow-hairline": "0 0 0 1px var(--edge)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/kbd.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/kbd.tsx"
+        }
+      ]
+    },
+    {
+      "name": "leaderboard",
+      "type": "registry:ui",
+      "title": "Leaderboard",
+      "description": "Ranked rows with avatars, scores and a place-change arrow; the top three wear quiet mono medals, rows glide into their new order when the period changes, and your own row pins to the edge while it is out of view.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/leaderboard",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "success-text": "#0a6932",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "edge": "#0000000f",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "success-text": "#a0efc0",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "edge": "#ffffff14",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/leaderboard.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/leaderboard.tsx"
+        }
+      ]
+    },
+    {
+      "name": "rolling-number",
+      "type": "registry:ui",
+      "title": "Rolling number",
+      "description": "A number that counts from its last value to the new one in place, on tabular figures so the width never jumps, with a chip for the change: up in green and down in red, or the other way round for costs. A count cut short carries on from where it is, and the final value is read out once. Two sizes, and any currency or unit through format.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/rolling-number",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-success-soft": "var(--success-soft)",
+          "color-success-text": "var(--success-text)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "success-soft": "#12a1501a",
+          "success-text": "#0a6932",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "muted": "#eaeaec"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "success-soft": "#a0efc024",
+          "success-text": "#a0efc0",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "muted": "#333333"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/rolling-number.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/rolling-number.tsx"
+        }
+      ]
+    },
+    {
+      "name": "sortable-list",
+      "type": "registry:ui",
+      "title": "Sortable list",
+      "description": "A list you reorder by dragging a row's grip, or from the keyboard: Space lifts the row, the arrows carry it, Space drops it and Escape puts it back, while a live region reads out each new position. The other rows reflow with a spring; an optional round × removes a row.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/sortable-list",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/sortable-list.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/sortable-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "stat-card",
+      "type": "registry:ui",
+      "title": "Stat card",
+      "description": "A KPI card whose number counts up, with a colored delta and a sparkline of this period against the last one that you can scrub.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/stat-card",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-danger-text": "var(--danger-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "track-strong": "#d4d4d8",
+          "success-text": "#0a6932",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "series-1": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "track-strong": "#484848",
+          "success-text": "#a0efc0",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "series-1": "#4c8dff",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/stat-card.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/stat-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "timeline",
+      "type": "registry:ui",
+      "title": "Timeline",
+      "description": "A vertical list of events on a 1 px rail: an icon in a small circle per event, the time, a title, an optional note and file chips. Runs of events with the same day sit under one day label, and a Show more fold opens the rest with a height animation; new events slide in at the top.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "data-display"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/timeline",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-success-soft": "var(--success-soft)",
+          "color-success-text": "var(--success-text)",
+          "color-warning-soft": "var(--warning-soft)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select-soft": "var(--select-soft)",
+          "color-select-text": "var(--select-text)",
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "success-soft": "#12a1501a",
+          "success-text": "#0a6932",
+          "warning-soft": "#c278031a",
+          "warning-text": "#875900",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "success-soft": "#a0efc024",
+          "success-text": "#a0efc0",
+          "warning-soft": "#ffd24224",
+          "warning-text": "#f5c35c",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/data-display/timeline.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/timeline.tsx"
+        }
+      ]
+    },
+    {
+      "name": "confetti",
+      "type": "registry:ui",
+      "title": "Confetti",
+      "description": "A celebration for a moment that earned it, drawn on one canvas with no dependencies. Paper pieces flip in 3D with a shaded back face, dots fall a little faster and thin streamers curl as they drift, under gravity, air drag and a gentle gust of wind. Burst from a button, the middle or a point, fire two cannons from the bottom corners, or let a shower fall from the top. The canvas never takes a click, follows resize and pixel density, and removes itself once the last piece lands; with reduced motion a small ring of sparkles fades in and out in place instead.",
+      "dependencies": [],
+      "categories": [
+        "effects"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/confetti",
+      "cssVars": {
+        "theme": {},
+        "light": {},
+        "dark": {}
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/effects/confetti.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/confetti.tsx"
+        }
+      ]
+    },
+    {
+      "name": "content-resolve",
+      "type": "registry:ui",
+      "title": "Content resolve",
+      "description": "A wrapper that shows any content being generated. While loading, every line of text, photo, chip and button inside it is a skeleton bar in its exact place under a slow shimmer, measured from the real layout, so cards and panels keep their surfaces. When it resolves, a soft violet light runs along each bar and the real piece wipes in behind it, in reading order, all together or at random, at the pace you set. Regenerate folds it back to the skeleton.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "effects"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/content-resolve",
+      "cssVars": {
+        "theme": {},
+        "light": {
+          "fg": "#18181b"
+        },
+        "dark": {
+          "fg": "#ededed"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/effects/content-resolve.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/content-resolve.tsx"
+        }
+      ]
+    },
+    {
+      "name": "alert-banner",
+      "type": "registry:ui",
+      "title": "Alert banner",
+      "description": "An inline alert with an icon, a title, a line of detail and an optional action and close. Info, success, warning and danger take their soft fills from the kit tokens, so accents and looks restyle them, and closing folds the banner's height away.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/alert-banner",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-success-soft": "var(--success-soft)",
+          "color-success-text": "var(--success-text)",
+          "color-warning-soft": "var(--warning-soft)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select-soft": "var(--select-soft)",
+          "color-select-text": "var(--select-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "success-soft": "#12a1501a",
+          "success-text": "#0a6932",
+          "warning-soft": "#c278031a",
+          "warning-text": "#875900",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "success-soft": "#a0efc024",
+          "success-text": "#a0efc0",
+          "warning-soft": "#ffd24224",
+          "warning-text": "#f5c35c",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/alert-banner.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/alert-banner.tsx"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "Badge",
+      "description": "A full-pill status label in six tones and three styles. A new label slides in and the color eases to the new tone.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/badge",
+      "cssVars": {
+        "theme": {
+          "color-surface": "var(--surface)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "success": "#12a150",
+          "success-soft": "#12a1501a",
+          "warning": "#c27803",
+          "warning-soft": "#c278031a",
+          "danger": "#e5484d",
+          "danger-soft": "#e5484d1a",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "border-soft": "#00000014"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "success": "#a0efc0",
+          "success-soft": "#a0efc024",
+          "warning": "#f0b232",
+          "warning-soft": "#ffd24224",
+          "danger": "#f06464",
+          "danger-soft": "#f0646429",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "border-soft": "#ffffff14"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/badge.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "date-chip",
+      "type": "registry:ui",
+      "title": "Date chip",
+      "description": "A due or target date that works out where it stands: the date while it is upcoming, Today, Tomorrow or In 2 days when it is close, the days late once it has passed, and Done with the close date. The glyph, the words and the tone change together, so the risk reads in grayscale, and screen readers hear the whole sentence (Overdue: due Wednesday, October 21, 3 days late). Plain for dense rows and board cards, a pill for property panels.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/date-chip",
+      "cssVars": {
+        "theme": {
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "warning-text": "#875900",
+          "danger-text": "#ac262b",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec"
+        },
+        "dark": {
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "warning-text": "#f5c35c",
+          "danger-text": "#f79090",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/date-chip.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/date-chip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "empty-state",
+      "type": "registry:ui",
+      "title": "Empty state",
+      "description": "A text-only empty state: a title, one line on what happens next, a primary and an optional secondary action. Variants for first use, no results and errors, with a small meta pill and a dot loader on Retry.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/empty-state",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/empty-state.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/empty-state.tsx"
+        }
+      ]
+    },
+    {
+      "name": "priority-icon",
+      "type": "registry:ui",
+      "title": "Priority icon",
+      "description": "Five priority levels in one 16 or 14 px glyph, so a dense row says how urgent an issue is without a word: three dashes for none, one to three bars from Low to High, and a red disc with an exclamation mark for Urgent, the only level in color. A new level grows the bars one after another and pops the disc in, and every glyph carries its own name for screen readers and a hover title.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/priority-icon",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-track-strong": "var(--track-strong)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-subtle": "#67676c",
+          "track-strong": "#d4d4d8",
+          "danger-solid": "#dd2631"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-subtle": "#9c9c9c",
+          "track-strong": "#484848",
+          "danger-solid": "#d93b40"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/priority-icon.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/priority-icon.tsx"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "type": "registry:ui",
+      "title": "Progress",
+      "description": "Bar, segments or ring that animate to each new value, count the percent up, and loop while the length is unknown.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/progress",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-track": "var(--track)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "track": "#e4e4e7",
+          "success": "#12a150",
+          "danger": "#e5484d",
+          "select": "#1e6af1",
+          "series-1": "#1e6af1"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "track": "#3b3b3b",
+          "success": "#a0efc0",
+          "danger": "#f06464",
+          "select": "#216ef4",
+          "series-1": "#4c8dff"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/progress.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/progress.tsx"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:ui",
+      "title": "Skeleton",
+      "description": "Placeholder lines, circles and blocks with a soft light sweep, plus ready list, card and table layouts inside a loading status. The sweep stops for reduced motion.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/skeleton",
+      "cssVars": {
+        "theme": {
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "surface": "#ffffff",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "surface": "#292929",
+          "muted": "#333333",
+          "border": "#3a3a3a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/skeleton.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/skeleton.tsx"
+        }
+      ]
+    },
+    {
+      "name": "status-icon",
+      "type": "registry:ui",
+      "title": "Status icon",
+      "description": "Eight workflow states, each with its own shape so a list, a menu or a dark board reads the same in grayscale: a dashed ring for Backlog, an empty ring for Todo, a quarter for In progress, an arrow coming in for In review, a dashed check for Ready, solid discs for Done and Canceled, and a bar for Blocked. A new state turns in and draws its mark, and Done and Canceled draw their mark in the surface color so it stays crisp in Light and Dark.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "feedback"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/status-icon",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-success": "var(--success)",
+          "color-danger": "var(--danger)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "success": "#12a150",
+          "danger": "#e5484d",
+          "inverse-fg": "#ffffff"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "success": "#a0efc0",
+          "danger": "#f06464",
+          "inverse-fg": "#0a0a0a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/feedback/status-icon.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/status-icon.tsx"
+        }
+      ]
+    },
+    {
+      "name": "announcement-pill",
+      "type": "registry:ui",
+      "title": "Announcement pill",
+      "description": "The small pill above a hero with a dark New tag and an arrow; change the line and the old one rolls up while the pill eases to the new width.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/announcement-pill",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "border": "#e4e4e7"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "border": "#3a3a3a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/announcement-pill.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/announcement-pill.tsx"
+        }
+      ]
+    },
+    {
+      "name": "changelog-entry",
+      "type": "registry:ui",
+      "title": "Changelog entry",
+      "description": "One release of a product changelog: version and date, title, a short paragraph, changes with New, Improved or Fixed outline tags, longer notes behind Read more that open with a smooth height animation, and an optional author.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/changelog-entry",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "select": "#1e6af1"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "select": "#216ef4"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/changelog-entry.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/changelog-entry.tsx"
+        }
+      ]
+    },
+    {
+      "name": "copy-prompt-box",
+      "type": "registry:ui",
+      "title": "Copy-prompt box",
+      "description": "“Using an AI assistant? Paste this:” with the prompt and a Copy prompt button that draws a check, rolls to Copied and sweeps a soft light over the text.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/copy-prompt-box",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/copy-prompt-box.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/copy-prompt-box.tsx"
+        }
+      ]
+    },
+    {
+      "name": "cta-banner",
+      "type": "registry:ui",
+      "title": "CTA banner",
+      "description": "The closing call to action: headline, one line, a primary and a secondary button on a card whose 1 px edge carries a soft light that travels slowly around it.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/cta-banner",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/cta-banner.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/cta-banner.tsx"
+        }
+      ]
+    },
+    {
+      "name": "feature-tabs",
+      "type": "registry:ui",
+      "title": "Feature tabs",
+      "description": "Features listed on one side and a large preview on the other. The open tab shows its line and a thin progress bar and moves on by itself until someone picks one; the indicator springs between tabs and each preview rises into the panel.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/feature-tabs",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "series-1": "#1e6af1",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "series-1": "#4c8dff",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/feature-tabs.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/feature-tabs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "metric-strip",
+      "type": "registry:ui",
+      "title": "Metric strip",
+      "description": "A row of big stats with labels and small change lines that count up once when the strip scrolls into view, in tabular figures with hairlines between; four wrap to 2 × 2 on narrow widths.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/metric-strip",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-success-text": "var(--success-text)",
+          "color-danger-text": "var(--danger-text)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "success-text": "#0a6932",
+          "danger-text": "#ac262b",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "success-text": "#a0efc0",
+          "danger-text": "#f79090",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/metric-strip.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/metric-strip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "newsletter-signup",
+      "type": "registry:ui",
+      "title": "Newsletter signup",
+      "description": "An email capture card with the field and Subscribe button in one pill: it checks the address inline, shows a sending state, then settles into Check your inbox with the address and a way back.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/newsletter-signup",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/newsletter-signup.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/newsletter-signup.tsx"
+        }
+      ]
+    },
+    {
+      "name": "stats-band",
+      "type": "registry:ui",
+      "title": "Stats band",
+      "description": "A wide band of three or four big numbers with a label and a quiet detail line each, beside an optional heading. The first time it scrolls into view the numbers count up in turn while a hairline draws across above each one.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/stats-band",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "track": "#e4e4e7",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "track": "#3b3b3b",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/stats-band.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/stats-band.tsx"
+        }
+      ]
+    },
+    {
+      "name": "sticky-signup",
+      "type": "registry:ui",
+      "title": "Sticky signup",
+      "description": "A floating email pill at the bottom of a landing page: it springs up once the hero form has scrolled away, tucks back down near the final section or footer, never moves while someone types, and turns Join into a joined state that tucks away for good.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/sticky-signup",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "edge": "#0000000f",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "edge": "#ffffff14",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/sticky-signup.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/sticky-signup.tsx"
+        }
+      ]
+    },
+    {
+      "name": "testimonial-wall",
+      "type": "registry:ui",
+      "title": "Testimonial wall",
+      "description": "A masonry wall of short customer quotes whose columns drift slowly in alternating directions and loop without a seam. Pointing at it eases the drift to a stop, and a corner button pauses it for good.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/testimonial-wall",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/testimonial-wall.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/testimonial-wall.tsx"
+        }
+      ]
+    },
+    {
+      "name": "waitlist-form",
+      "type": "registry:ui",
+      "title": "Waitlist form",
+      "description": "A waitlist card: email field with Join, and how many people are already waiting. A valid address turns into the person's place in line, the number easing into place, with a personal share link and a Copy button.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "marketing"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/waitlist-form",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "inverse-fg": "#ffffff",
+          "muted": "#eaeaec",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-btn-primary": "inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1)",
+          "grad-primary": "linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%)"
+        },
+        "dark": {
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "inverse-fg": "#0a0a0a",
+          "muted": "#333333",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-btn-primary": "inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06)",
+          "grad-primary": "linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/marketing/waitlist-form.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/waitlist-form.tsx"
+        }
+      ]
+    },
+    {
+      "name": "accordion",
+      "type": "registry:ui",
+      "title": "Accordion",
+      "description": "Questions or settings groups that open in place with a smooth height animation: plain rows, one card, or a card per item.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "navigation"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/accordion",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/navigation/accordion.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/accordion.tsx"
+        }
+      ]
+    },
+    {
+      "name": "breadcrumbs",
+      "type": "registry:ui",
+      "title": "Breadcrumbs",
+      "description": "The path to the current page, with an optional icon on the first crumb and the current page as plain text. Deep paths fold the middle into a “…” menu, and a narrow row folds further on its own.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "navigation"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/breadcrumbs",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "select": "#1e6af1",
+          "edge": "#0000000f",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "select": "#216ef4",
+          "edge": "#ffffff14",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/navigation/breadcrumbs.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/breadcrumbs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "pagination",
+      "type": "registry:ui",
+      "title": "Pagination",
+      "description": "Previous and next, numbered pages with an ellipsis that jumps ahead, a rows-per-page select and a rolling “21–40 of 312” range. Arrow keys, Home and End move between pages, and a compact variant fits a toolbar.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "navigation"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/pagination",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/navigation/pagination.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/pagination.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "Tabs",
+      "description": "Underline, pill or vertical tabs with icons and counts. The indicator slides to the chosen tab, panels fade in, and arrow keys move between tabs.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "navigation"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/tabs",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-track": "var(--track)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "track": "#e4e4e7",
+          "select": "#1e6af1",
+          "edge": "#0000000f",
+          "shadow-hairline": "0 0 0 1px var(--edge)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "track": "#3b3b3b",
+          "select": "#216ef4",
+          "edge": "#ffffff14",
+          "shadow-hairline": "0 0 0 1px var(--edge)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/navigation/tabs.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/tabs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tree-view",
+      "type": "registry:ui",
+      "title": "Tree view",
+      "description": "A file and folder tree with chevrons that turn, folders that open with an animated height and 1 px indent guides. The selected row sits on a soft pill that slides between rows, rows can carry small badges like M or +2, and the keyboard follows the tree pattern with arrows, Home and End, * and type-ahead.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "navigation"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/tree-view",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-success-soft": "var(--success-soft)",
+          "color-success-text": "var(--success-text)",
+          "color-warning-soft": "var(--warning-soft)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select-soft": "var(--select-soft)",
+          "color-select-text": "var(--select-text)",
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "success-soft": "#12a1501a",
+          "success-text": "#0a6932",
+          "warning-soft": "#c278031a",
+          "warning-text": "#875900",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "success-soft": "#a0efc024",
+          "success-text": "#a0efc0",
+          "warning-soft": "#ffd24224",
+          "warning-text": "#f5c35c",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "muted": "#333333",
+          "border": "#3a3a3a"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/navigation/tree-view.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/tree-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "A panel anchored to a button with a small arrow. A click opens it and moves focus to the first field; Escape or a click outside closes it and hands focus back. It flips above or below and shifts sideways to stay on screen, and it follows the trigger when the page scrolls.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "overlays"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/popover",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "edge": "#0000000f",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "edge": "#ffffff14",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/overlays/popover.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/popover.tsx"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "description": "A short hint on hover or keyboard focus, with optional shortcut keys. It flips to the other side when there’s no room and closes on Escape.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "overlays"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/tooltip",
+      "cssVars": {
+        "theme": {},
+        "light": {
+          "inverse": "#2b2b30",
+          "inverse-fg": "#ffffff",
+          "shadow-card": "0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05)"
+        },
+        "dark": {
+          "inverse": "#e9e9ec",
+          "inverse-fg": "#0a0a0a",
+          "shadow-card": "0 0 0 1px rgb(255 255 255 / 0.15)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/overlays/tooltip.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/tooltip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "chip-input",
+      "type": "registry:ui",
+      "title": "Chip input",
+      "description": "Invite people or tag things as chips: Return or a comma adds one, a pasted list splits itself, a bad email turns red and Backspace removes in two steps.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/chip-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-danger": "var(--danger)",
+          "color-danger-soft": "var(--danger-soft)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "track-strong": "#d4d4d8",
+          "danger": "#e5484d",
+          "danger-soft": "#e5484d1a",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-hairline": "0 0 0 1px var(--edge)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "track-strong": "#484848",
+          "danger": "#f06464",
+          "danger-soft": "#f0646429",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-hairline": "0 0 0 1px var(--edge)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/chip-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/chip-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "copy-field",
+      "type": "registry:ui",
+      "title": "Copy field",
+      "description": "A read-only value people copy rather than type, like a share link, a webhook URL or an API key. Copy turns into a drawn check and Copied only once the clipboard write succeeds, in a button that keeps its width so nothing moves. Secrets stay masked as their prefix, dots and the last four, with an eye to show them, and copying a hidden key still copies the real one.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/copy-field",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-success-text": "var(--success-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "success-text": "#0a6932",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "success-text": "#a0efc0",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/copy-field.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/copy-field.tsx"
+        }
+      ]
+    },
+    {
+      "name": "currency-input",
+      "type": "registry:ui",
+      "title": "Currency input",
+      "description": "A money field with a currency menu: it groups thousands as you type without losing the caret, pads the cents on blur and swaps the symbol with the currency.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/currency-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "border-soft": "#00000014",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "border-soft": "#ffffff14",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/currency-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/currency-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "expanding-search",
+      "type": "registry:ui",
+      "title": "Expanding search",
+      "description": "A search that waits as a round icon in a busy toolbar and opens into a field where it stands: the circle stretches into a pill with a gray edge (the glyph stays put when it grows to the right), a / keycap waits while it is empty, a result count shows as you type, and the close button or Esc clears and folds it back.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/expanding-search",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/expanding-search.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/expanding-search.tsx"
+        }
+      ]
+    },
+    {
+      "name": "inline-edit",
+      "type": "registry:ui",
+      "title": "Inline edit",
+      "description": "Text that turns into an input on click or Enter, with the same size and position so nothing jumps. Enter saves and Escape cancels; a save that returns a promise shows a small Saving spinner, then a check, and a failed save reopens the input with its message. Comes as a large title or a label and value row.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/inline-edit",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-success-text": "var(--success-text)",
+          "color-danger-text": "var(--danger-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "success-text": "#0a6932",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "success-text": "#a0efc0",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/inline-edit.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/inline-edit.tsx"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Input",
+      "description": "A one-line field with its label, hint and error wired for screen readers, plus an icon, prefix, suffix, a clear button and status icons that pop in.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-track": "var(--track)",
+          "color-success": "var(--success)",
+          "color-danger": "var(--danger)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "track": "#e4e4e7",
+          "success": "#12a150",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "track": "#3b3b3b",
+          "success": "#a0efc0",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "number-input",
+      "type": "registry:ui",
+      "title": "Number input",
+      "description": "A number field with round − and + steppers that repeat while held. Type over it, use the arrow keys, or hold Shift for ten steps; it clamps to min and max with a small nudge, keeps the step's decimals, and reads 1,250 with a unit or a $ in front. The number changes in place.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/number-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select": "var(--select)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/number-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/number-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "otp-input",
+      "type": "registry:ui",
+      "title": "OTP input",
+      "description": "One-time code cells that advance as you type, fill from a paste or SMS autofill, step back on Backspace and shake once when the code is wrong.",
+      "dependencies": [
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/otp-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/otp-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/otp-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "password-input",
+      "type": "registry:ui",
+      "title": "Password input",
+      "description": "A password field with a show and hide toggle, a four-step strength meter and live rules that tick off as you type.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/password-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-track": "var(--track)",
+          "color-success": "var(--success)",
+          "color-success-text": "var(--success-text)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger": "var(--danger)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "track": "#e4e4e7",
+          "success": "#12a150",
+          "success-text": "#0a6932",
+          "warning": "#c27803",
+          "warning-text": "#875900",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "track": "#3b3b3b",
+          "success": "#a0efc0",
+          "success-text": "#a0efc0",
+          "warning": "#f0b232",
+          "warning-text": "#f5c35c",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/password-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/password-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "phone-input",
+      "type": "registry:ui",
+      "title": "Phone input",
+      "description": "A phone field with a country picker (flag, calling code, a searchable list you can drive with the keyboard) and the number formatted as you type, (415) 555-0132. A check pops in once the digit count fits the country; paste or autofill a +44 number and the country follows, with the flag flipping over.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/phone-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-success-text": "var(--success-text)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)",
+          "color-border": "var(--border)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "success-text": "#0a6932",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "success-text": "#a0efc0",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/phone-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/phone-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "search-input",
+      "type": "registry:ui",
+      "title": "Search input",
+      "description": "A search field that ⌘K (Ctrl K) focuses from anywhere, with a clear button and a spinner while results load. On focus a Recent list opens: the arrow keys move through it, Enter searches, Delete or the round × removes a search, and Escape closes the list, then clears the text.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/search-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/search-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/search-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "textarea",
+      "type": "registry:ui",
+      "title": "Textarea",
+      "description": "Multi-line text that grows as you type, with a character counter, validation and a footer slot for formatting buttons.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/textarea",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-subtle": "var(--subtle)",
+          "color-track": "var(--track)",
+          "color-success": "var(--success)",
+          "color-warning-text": "var(--warning-text)",
+          "color-danger": "var(--danger)",
+          "color-danger-text": "var(--danger-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "subtle": "#f4f4f5",
+          "track": "#e4e4e7",
+          "success": "#12a150",
+          "warning-text": "#875900",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "shadow-control": "0 0 0 1px var(--border)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "subtle": "#1f1f1f",
+          "track": "#3b3b3b",
+          "success": "#a0efc0",
+          "warning-text": "#f5c35c",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "shadow-control": "0 0 0 1px var(--border)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/textarea.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/textarea.tsx"
+        }
+      ]
+    },
+    {
+      "name": "time-input",
+      "type": "registry:ui",
+      "title": "Time input",
+      "description": "Hour and minute segments you type into (4, 3, 0 gives 4:30) or step with the arrows, with an AM/PM toggle whose thumb slides, or a 24-hour mode. An optional list suggests times every 15 or 30 minutes, min and max explain the allowed window when a time falls outside it, and a relativeTo time adds an “In 2 hours” line. Paste “4:30 pm” to fill it at once.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "categories": [
+        "text-entry"
+      ],
+      "docs": "Docs, props and the agent prompt: https://uistacks.dev/components/time-input",
+      "cssVars": {
+        "theme": {
+          "color-fg": "var(--fg)",
+          "color-fg-muted": "var(--fg-muted)",
+          "color-fg-subtle": "var(--fg-subtle)",
+          "color-surface": "var(--surface)",
+          "color-raised": "var(--raised)",
+          "color-subtle": "var(--subtle)",
+          "color-danger-text": "var(--danger-text)",
+          "color-select": "var(--select)",
+          "color-select-soft": "var(--select-soft)",
+          "color-select-text": "var(--select-text)",
+          "color-muted": "var(--muted)"
+        },
+        "light": {
+          "bg": "#ffffff",
+          "fg": "#18181b",
+          "fg-muted": "#535358",
+          "fg-subtle": "#67676c",
+          "surface": "#ffffff",
+          "raised": "#ffffff",
+          "subtle": "#f4f4f5",
+          "danger": "#e5484d",
+          "danger-text": "#ac262b",
+          "select": "#1e6af1",
+          "select-soft": "#eef5ff",
+          "select-text": "#1a52d2",
+          "muted": "#eaeaec",
+          "border": "#e4e4e7",
+          "edge": "#0000000f",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12)"
+        },
+        "dark": {
+          "bg": "#1a1a1a",
+          "fg": "#ededed",
+          "fg-muted": "#aeaeb3",
+          "fg-subtle": "#9c9c9c",
+          "surface": "#292929",
+          "raised": "#333333",
+          "subtle": "#1f1f1f",
+          "danger": "#f06464",
+          "danger-text": "#f79090",
+          "select": "#216ef4",
+          "select-soft": "#152646",
+          "select-text": "#82adfd",
+          "muted": "#333333",
+          "border": "#3a3a3a",
+          "edge": "#ffffff14",
+          "shadow-control": "0 0 0 1px var(--border)",
+          "shadow-btn-secondary": "inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08)",
+          "shadow-overlay": "0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3)"
+        }
+      },
+      "author": "UI Stacks <https://uistacks.dev>",
+      "files": [
+        {
+          "path": "components/text-entry/time-input.tsx",
+          "type": "registry:component",
+          "target": "components/uistacks/time-input.tsx"
+        }
+      ]
+    }
+  ]
+}
