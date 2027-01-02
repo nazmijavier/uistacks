@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } fr
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, Loader2, X } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const pressOnce = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 export interface StickySignupProps {
   /** Bold line on the left (hidden when the pill is narrow). */
   title?: string;
@@ -42,7 +45,7 @@ const swap = { type: "spring", stiffness: 520, damping: 34 } as const;
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
 const btn =
   "relative isolate inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-5 text-[15px] font-medium leading-5 transition-transform active:scale-[0.97] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:opacity-0 before:transition-opacity";
-const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14] disabled:cursor-default ${focusRing}`;
+const primary = `${btn} bg-[image:var(--grad-primary)] text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)] before:bg-[var(--inverse-fg)] active:before:opacity-[0.14] disabled:cursor-default aria-disabled:pointer-events-none aria-disabled:active:before:opacity-0 ${focusRing}`;
 
 /**
  * A floating email pill pinned to the bottom of the page. It slides up on a spring once the hero form has scrolled
@@ -98,6 +101,11 @@ export function StickySignup({
     };
   }, [open, root, showAfter, hideNear]);
 
+  // The form is gone once they joined: the words in its place take the focus.
+  useEffect(() => {
+    if (status === "joined") box.current?.querySelector<HTMLElement>("[data-joined]")?.focus({ preventScroll: true });
+  }, [status]);
+
   // The joined state stays a moment, then the pill tucks away for good.
   useEffect(() => {
     if (status !== "joined") return;
@@ -126,7 +134,6 @@ export function StickySignup({
     try {
       await (onJoin ? onJoin(value) : new Promise((r) => setTimeout(r, 1000)));
       setStatus("joined");
-      requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[data-joined]")?.focus({ preventScroll: true }));
     } catch (err) {
       setStatus("idle");
       fail(err instanceof Error && err.message ? err.message : "We couldn't add you. Try again in a moment.");
@@ -202,6 +209,7 @@ export function StickySignup({
               <motion.form
                 key="join"
                 noValidate
+                onKeyDown={pressOnce}
                 onSubmit={submit}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
                 transition={swap}
@@ -223,18 +231,19 @@ export function StickySignup({
                     inputMode="email"
                     placeholder={placeholder}
                     value={email}
-                    disabled={status === "sending"}
+                    // Not disabled: the focus stays here while it sends, and after a failure.
+                    readOnly={status === "sending"}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? `${id}-error` : undefined}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    className={`h-11 w-full min-w-0 flex-1 rounded-full bg-subtle px-4 text-[15px] leading-5 text-fg placeholder:text-fg-subtle disabled:opacity-60 ${
+                    className={`h-11 w-full min-w-0 flex-1 rounded-full bg-subtle px-4 text-[15px] pointer-coarse:text-[16px] leading-5 text-fg placeholder:text-fg-subtle ${status === "sending" ? "opacity-60" : ""} ${
                       error ? "shadow-[inset_0_0_0_1px_var(--danger)]" : "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_8%,transparent)]"
                     } ${focusRing}`}
                   />
-                  <motion.button type="submit" disabled={status === "sending"} aria-busy={status === "sending"} whileTap={{ scale: reduce ? 1 : 0.94 }} transition={{ type: "spring", stiffness: 600, damping: 26 }} className={primary}>
+                  <motion.button type="submit" aria-disabled={status === "sending" || undefined} aria-busy={status === "sending"} whileTap={{ scale: reduce || status === "sending" ? 1 : 0.94 }} transition={{ type: "spring", stiffness: 600, damping: 26 }} className={primary}>
                     {status === "sending" ? <Loader2 aria-hidden size={16} strokeWidth={2} className="animate-spin" /> : null}
                     {status === "sending" ? "Joining" : buttonLabel}
                   </motion.button>

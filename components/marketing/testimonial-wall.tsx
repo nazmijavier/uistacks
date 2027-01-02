@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { createLucideIcon, Play } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 // A filled pause, a touch smaller and slimmer than Lucide's outline one. Local, so <Pause /> keeps its props.
 const Pause = createLucideIcon("pause-filled", [
   ["rect", { x: "6.5", y: "4", width: "4", height: "16", rx: "1.25", fill: "currentColor", stroke: "none", key: "l" }],
@@ -201,6 +204,7 @@ export function TestimonialWall({
           type="button"
           aria-pressed={stopped}
           aria-label={stopped ? "Play the wall" : "Pause the wall"}
+          onKeyDown={once}
           onClick={() => setStopped((s) => !s)}
           className={`absolute bottom-3 right-4 isolate grid size-9 place-items-center rounded-full bg-surface text-fg shadow-[var(--shadow-btn-secondary)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-transform active:scale-[0.92] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity active:before:opacity-[0.08] dark:bg-raised ${focusRing}`}
         >

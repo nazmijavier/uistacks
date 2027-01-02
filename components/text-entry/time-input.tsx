@@ -128,8 +128,8 @@ const LIST_MAX = 238;
 const LIST_MIN = 124;
 
 const SIZES: Record<TimeInputSize, { box: string; text: string; seg: string; period: string; trigger: string; icon: number }> = {
-  sm: { box: "h-8 rounded-[12px] pl-2 pr-1 gap-0.5", text: "text-[13px] leading-5", seg: "h-6 w-[24px] rounded-[6px]", period: "h-5 px-1.5", trigger: "size-6", icon: 16 },
-  md: { box: "h-9 rounded-[14px] pl-2.5 pr-1 gap-0.5", text: "text-[14px] leading-5", seg: "h-7 w-[26px] rounded-[8px]", period: "h-6 px-2", trigger: "size-7", icon: 16 },
+  sm: { box: "h-8 rounded-[12px] pl-2 pr-1 gap-0.5", text: "text-[13px] pointer-coarse:text-[16px] leading-5", seg: "h-6 w-[24px] rounded-[6px]", period: "h-5 px-1.5", trigger: "size-6", icon: 16 },
+  md: { box: "h-9 rounded-[14px] pl-2.5 pr-1 gap-0.5", text: "text-[14px] pointer-coarse:text-[16px] leading-5", seg: "h-7 w-[26px] rounded-[8px]", period: "h-6 px-2", trigger: "size-7", icon: 16 },
 };
 
 /** The time as segments. In 12-hour mode `h` is 1–12 and `pm` says which half; in 24-hour mode `h` is 0–23. */

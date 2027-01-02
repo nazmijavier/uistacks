@@ -104,7 +104,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
   }, [current, itemKey]);
   const indicatorMove = mark?.glide ? move : { duration: 0 };
   const indicatorLook = {
-    underline: "bottom-0 h-0.5 rounded-full bg-fg",
+    underline: "bottom-0 h-px bg-fg",
     pill: "rounded-full bg-surface shadow-[var(--shadow-btn-secondary)] dark:bg-[color-mix(in_srgb,var(--fg)_16%,var(--surface))]",
     vertical: "rounded-[12px] bg-raised shadow-[var(--shadow-hairline)]",
   }[variant];
@@ -284,7 +284,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
                 {inside}
               </span>
               {/* Until the list is measured (the server render), the indicator sits in the chosen tab. */}
-              {on && !mark && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-fg" />}
+              {on && !mark && <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-fg" />}
             </button>
           );
         }

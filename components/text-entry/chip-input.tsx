@@ -457,7 +457,7 @@ export function ChipInput({
               setSelected(null);
               if (text.trim()) add([text]);
             }}
-            className="h-7 w-full min-w-[120px] flex-1 bg-transparent px-1.5 text-[14px] leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
+            className="h-7 w-full min-w-[120px] flex-1 bg-transparent px-1.5 text-[14px] pointer-coarse:text-[16px] leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
           />
         </div>
 

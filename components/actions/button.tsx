@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
@@ -149,11 +149,6 @@ export function Button({
   // Spinner, icon and words take turns: one is gone before the next can be seen.
   const away = { opacity: 0, scale: reduce ? 1 : 0.7, transition: { duration: 0.1 } };
   const shown = { opacity: 1, scale: 1, transition: { duration: 0.16, delay: 0.08 } };
-  // Enter held down until the loading ends doesn't press a second time.
-  const pressed = useRef(false);
-  useEffect(() => {
-    if (loading) pressed.current = true;
-  }, [loading]);
 
   // The browser takes the focus from a disabled button, and the next Tab starts at the top of the page. So one that loads,
   // or turns off while it has the focus, is aria-disabled instead, until the focus moves on.
@@ -174,8 +169,8 @@ export function Button({
         onClick?.(e);
       }}
       onKeyDown={(e) => {
-        if (!e.repeat) pressed.current = false;
-        else if (pressed.current && e.key === "Enter") e.preventDefault();
+        // Enter that is held down presses once.
+        if (e.repeat && e.key === "Enter") e.preventDefault();
         onKeyDown?.(e);
       }}
       onFocus={(e) => {

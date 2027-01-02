@@ -14,6 +14,9 @@ import {
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Eye, EyeOff, KeyRound, Link } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -82,8 +85,8 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--s
 
 // A secret's value sits one step smaller than a link's, as in the kit.
 const SIZES: Record<CopyFieldSize, { field: string; text: string; secretText: string }> = {
-  sm: { field: "h-8 pl-3 pr-0.5", text: "text-[13px] leading-5", secretText: "text-[12px] leading-5" },
-  md: { field: "h-9 pl-3 pr-1", text: "text-[14px] leading-5", secretText: "text-[13px] leading-5" },
+  sm: { field: "h-8 pl-3 pr-0.5", text: "text-[13px] pointer-coarse:text-[16px] leading-5", secretText: "text-[12px] pointer-coarse:text-[16px] leading-5" },
+  md: { field: "h-9 pl-3 pr-1", text: "text-[14px] pointer-coarse:text-[16px] leading-5", secretText: "text-[13px] pointer-coarse:text-[16px] leading-5" },
 };
 
 /** “uis_live_••••••••a9Xq”: the prefix up to the last underscore, eight dots, then the last four characters. Eight characters or fewer show dots only. */
@@ -206,7 +209,7 @@ export function CopyField({
       }}
     >
       {glyph && (
-        <span aria-hidden className="pointer-events-none grid size-4 shrink-0 place-items-center text-fg-subtle [&_svg]:size-4">
+        <span aria-hidden className="pointer-events-none grid size-4 shrink-0 place-items-center text-fg-subtle [&_svg]:size-4 pointer-coarse:@max-[270px]:hidden">
           {glyph}
         </span>
       )}
@@ -267,6 +270,7 @@ export function CopyField({
             aria-pressed={revealed}
             aria-controls={inputId}
             disabled={disabled}
+            onKeyDown={once}
             onClick={() => setRevealed(!revealed)}
             className={`grid size-7 shrink-0 place-items-center rounded-full text-fg-muted transition-[color,scale] duration-150 hover:text-fg motion-safe:active:scale-[0.92] disabled:pointer-events-none ${focusRing}`}
           >
@@ -281,8 +285,9 @@ export function CopyField({
           type="button"
           aria-label={`${copyLabel} ${label}`}
           disabled={disabled}
+          onKeyDown={once}
           onClick={copy}
-          className={`relative isolate inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-surface px-2.5 text-[12px] @max-[260px]:w-7 @max-[260px]:px-0 font-medium leading-4 shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-[scale] duration-150 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity motion-safe:active:scale-[0.96] disabled:pointer-events-none ${focusRing} ${
+          className={`relative isolate inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-surface px-2.5 text-[12px] @max-[260px]:w-7 @max-[260px]:px-0 pointer-coarse:@max-[330px]:w-7 pointer-coarse:@max-[330px]:px-0 font-medium leading-4 shadow-[var(--shadow-btn-secondary)] dark:bg-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 transition-[scale] duration-150 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-fg before:opacity-0 before:transition-opacity motion-safe:active:scale-[0.96] disabled:pointer-events-none ${focusRing} ${
             copied ? "text-success-text" : "text-fg"
           }`}
         >
@@ -333,8 +338,8 @@ export function CopyField({
           </svg>
           {/* Both labels share one cell, so the button keeps the longer one's width and nothing beside it moves.
               The cell clips to one line and the labels roll a full line apart, like a counter: never both letters in one place.
-              Under 260 px the field keeps its room for the value: the button drops to the round icon (its name stays). */}
-          <span aria-hidden className="grid overflow-hidden @max-[260px]:hidden">
+              Under 260 px (330 on a touch screen, where the text is larger) the field keeps its room for the value: the button drops to the round icon (its name stays). */}
+          <span aria-hidden className="grid overflow-hidden @max-[260px]:hidden pointer-coarse:@max-[330px]:hidden">
             <motion.span
               className="col-start-1 row-start-1 text-center text-fg"
               initial={false}

@@ -4,6 +4,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const pressOnce = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 export interface NewsletterSignupProps {
   /** The heading. */
   title?: ReactNode;
@@ -166,7 +169,7 @@ export function NewsletterSignup({
                 {title}
               </h3>
               {description && <p className="mt-1 text-pretty text-[14px] leading-5 text-fg-muted">{description}</p>}
-              <form noValidate onSubmit={submit} className="mt-4">
+              <form noValidate onKeyDown={pressOnce} onSubmit={submit} className="mt-4">
                 <label htmlFor={`${id}-email`} className="sr-only">
                   Email address
                 </label>
@@ -193,7 +196,7 @@ export function NewsletterSignup({
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+                    className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] pointer-coarse:text-[16px] text-fg outline-none placeholder:text-fg-subtle"
                   />
                   <motion.button
                     type="submit"

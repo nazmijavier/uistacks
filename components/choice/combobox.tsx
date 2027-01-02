@@ -398,7 +398,7 @@ export function Combobox({
               setActive(-1);
             }}
             onKeyDown={onKeyDown}
-            className="h-full w-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
+            className="h-full w-full min-w-0 flex-1 bg-transparent text-sm pointer-coarse:text-[16px] leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
           />
           {selected?.meta && query === null && <span className="pointer-events-none shrink-0 text-[13px] leading-5 text-fg-subtle tabular-nums">{selected.meta}</span>}
           <AnimatePresence initial={false}>

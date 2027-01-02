@@ -51,9 +51,9 @@ const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce 
 
 // The status icon steps with the leading icon: 16 px up to md, 20 px from lg. `gap` is the field's own, in px.
 const SIZES: Record<InputSize, { field: string; gap: number; text: string; icon: string; status: number }> = {
-  sm: { field: "h-8 gap-2 rounded-[12px] px-2.5", gap: 8, text: "text-[13px] leading-5", icon: "[&_svg]:size-4", status: 16 },
-  md: { field: "h-9 gap-2 rounded-[14px] px-3", gap: 8, text: "text-sm leading-5", icon: "[&_svg]:size-4", status: 16 },
-  lg: { field: "h-10 gap-2 rounded-[14px] px-3", gap: 8, text: "text-[15px] leading-[22px]", icon: "[&_svg]:size-5", status: 20 },
+  sm: { field: "h-8 gap-2 rounded-[12px] px-2.5", gap: 8, text: "text-[13px] pointer-coarse:text-[16px] leading-5", icon: "[&_svg]:size-4", status: 16 },
+  md: { field: "h-9 gap-2 rounded-[14px] px-3", gap: 8, text: "text-sm pointer-coarse:text-[16px] leading-5", icon: "[&_svg]:size-4", status: 16 },
+  lg: { field: "h-10 gap-2 rounded-[14px] px-3", gap: 8, text: "text-[15px] pointer-coarse:text-[16px] leading-[22px]", icon: "[&_svg]:size-5", status: 20 },
   xl: { field: "h-12 gap-2.5 rounded-[14px] px-3.5", gap: 10, text: "text-base leading-6", icon: "[&_svg]:size-5", status: 20 },
 };
 
@@ -216,7 +216,7 @@ export function Input({
             onChange?.(e);
             onValueChange?.(e.target.value);
           }}
-          className={`h-full w-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${s.text}`}
+          className={`h-full w-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle pointer-coarse:max-[340px]:placeholder:text-[14px] disabled:cursor-not-allowed ${s.text}`}
           // No spell-check squiggle under addresses (a spellCheck prop still wins).
           spellCheck={rest.type === "email" || rest.type === "url" ? false : undefined}
           {...rest}

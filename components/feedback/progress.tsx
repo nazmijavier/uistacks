@@ -218,9 +218,10 @@ export function Progress({
               initial={{ opacity: 0, gridTemplateRows: "0fr", marginBottom: `-${l.room}` }}
               animate={{ opacity: 1, gridTemplateRows: "1fr", marginBottom: "0rem", transition: reduce ? { duration: 0 } : { ...room, opacity: soft } }}
               exit={{ opacity: 0, gridTemplateRows: "0fr", marginBottom: `-${l.room}`, transition: reduce ? { duration: 0 } : { ...room, opacity: { duration: 0.1 } } }}
-              className="grid grid-cols-[minmax(0,1fr)]"
+              // No set column here: with one, WebKit keeps the full height until the end and then jumps.
+              className="grid"
             >
-              <div className="min-h-0 self-start">{line}</div>
+              <div className="min-h-0 min-w-0 self-start">{line}</div>
             </motion.div>
           )}
         </AnimatePresence>

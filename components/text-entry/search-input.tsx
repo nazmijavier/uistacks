@@ -110,9 +110,9 @@ export interface SearchInputProps {
 const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
 
 const SIZES: Record<SearchInputSize, { field: string; text: string; icon: number; kbd: string }> = {
-  sm: { field: "h-8 gap-2 rounded-[12px] pl-2.5 pr-1.5", text: "text-[13px] leading-5", icon: 16, kbd: "h-5 text-[12px]" },
-  md: { field: "h-9 gap-2 rounded-[14px] pl-3 pr-2", text: "text-sm leading-5", icon: 16, kbd: "h-5 text-[12px]" },
-  lg: { field: "h-10 gap-2 rounded-[14px] pl-3 pr-2", text: "text-[15px] leading-[22px]", icon: 20, kbd: "h-6 text-[12px]" },
+  sm: { field: "h-8 gap-2 rounded-[12px] pl-2.5 pr-1.5", text: "text-[13px] pointer-coarse:text-[16px] leading-5", icon: 16, kbd: "h-5 text-[12px]" },
+  md: { field: "h-9 gap-2 rounded-[14px] pl-3 pr-2", text: "text-sm pointer-coarse:text-[16px] leading-5", icon: 16, kbd: "h-5 text-[12px]" },
+  lg: { field: "h-10 gap-2 rounded-[14px] pl-3 pr-2", text: "text-[15px] pointer-coarse:text-[16px] leading-[22px]", icon: 20, kbd: "h-6 text-[12px]" },
 };
 
 /** Bolds the typed text inside a recent search. */
@@ -329,7 +329,7 @@ export function SearchInput({
           }}
           onClick={() => setOpenRaw(true)}
           onKeyDown={onKeyDown}
-          className={`h-full w-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${s.text}`}
+          className={`h-full w-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle pointer-coarse:max-[340px]:placeholder:text-[14px] disabled:cursor-not-allowed ${s.text}`}
         />
         <AnimatePresence initial={false} mode="popLayout">
           {query && !disabled ? (

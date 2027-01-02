@@ -158,8 +158,8 @@ const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce 
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const SIZES: Record<PhoneInputSize, { box: string; text: string; trigger: string }> = {
-  sm: { box: "h-8 rounded-[12px] pl-1 pr-2.5", text: "text-[13px] leading-5", trigger: "h-6 rounded-[8px] px-1.5" },
-  md: { box: "h-9 rounded-[14px] pl-1 pr-3", text: "text-sm leading-5", trigger: "h-7 rounded-[10px] px-2" },
+  sm: { box: "h-8 rounded-[12px] pl-1 pr-2.5", text: "text-[13px] pointer-coarse:text-[16px] leading-5", trigger: "h-6 rounded-[8px] px-1.5" },
+  md: { box: "h-9 rounded-[14px] pl-1 pr-3", text: "text-sm pointer-coarse:text-[16px] leading-5", trigger: "h-7 rounded-[10px] px-2" },
 };
 
 /** "US" → 🇺🇸 (two regional indicator letters). */
@@ -654,7 +654,7 @@ export function PhoneInput({
                     setActive(0);
                   }}
                   onKeyDown={onSearchKey}
-                  className="h-full w-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle"
+                  className="h-full w-full min-w-0 flex-1 bg-transparent text-sm pointer-coarse:text-[16px] leading-5 text-fg outline-none placeholder:text-fg-subtle"
                 />
               </label>
               {/* Scrolls inside its own padding, so the highlight is never cut. */}

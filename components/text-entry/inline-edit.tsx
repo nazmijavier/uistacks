@@ -297,7 +297,7 @@ export function InlineEdit({
                 }}
                 onKeyDown={onKeyDown}
                 onBlur={onBlur}
-                className={`relative w-full min-w-0 flex-1 bg-transparent text-fg placeholder:text-fg-subtle ${s.box} ${s.radius} ${s.text} outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
+                className={`relative w-full min-w-0 flex-1 bg-transparent text-fg placeholder:text-fg-subtle ${s.box} ${s.radius} ${s.text} pointer-coarse:text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] ${
                   error ? "focus-visible:ring-[var(--danger)]" : "focus-visible:ring-[var(--select)]"
                 }`}
               />

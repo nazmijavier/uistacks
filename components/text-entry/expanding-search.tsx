@@ -121,12 +121,12 @@ const pop = { type: "spring", stiffness: 520, damping: 34 } as const;
 // h: height and folded width; glyph: the search icon (16 in every state, as in the kit); inset: where the text
 // starts; close: the round close button.
 const SIZES: Record<ExpandingSearchSize, { h: number; glyph: number; inset: number; text: string; close: string }> = {
-  sm: { h: 32, glyph: 16, inset: 30, text: "text-[13px] leading-5", close: "size-6" },
-  md: { h: 36, glyph: 16, inset: 34, text: "text-[14px] leading-5", close: "size-7" },
+  sm: { h: 32, glyph: 16, inset: 30, text: "text-[13px] pointer-coarse:text-[16px] leading-5", close: "size-6" },
+  md: { h: 36, glyph: 16, inset: 34, text: "text-[14px] pointer-coarse:text-[16px] leading-5", close: "size-7" },
 };
 
 // Open, the pill takes a 1.5 px grey edge (as in the kit), so a live search reads apart from the folded button.
-const OPEN_EDGE = "shadow-[0_0_0_1.5px_var(--fg-subtle)]";
+const OPEN_EDGE = "shadow-[0_0_0_1px_var(--fg-subtle)]";
 const LOOKS: Record<ExpandingSearchVariant, { folded: string; open: string; glyph: string }> = {
   field: { folded: "bg-subtle shadow-[var(--shadow-control)]", open: `bg-subtle ${OPEN_EDGE}`, glyph: "text-fg" },
   surface: { folded: "bg-surface shadow-[var(--shadow-control)]", open: `bg-surface ${OPEN_EDGE}`, glyph: "text-fg" },

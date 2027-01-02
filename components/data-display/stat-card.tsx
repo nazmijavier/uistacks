@@ -93,7 +93,7 @@ export function StatCard({
   const [shown, setShown] = useState(0);
   const from = useRef(0);
   useEffect(() => {
-    if (!inView) return;
+    if (!inView && !reduce) return;
     const controls = animate(from.current, value, {
       duration: reduce ? 0 : 1,
       ease,
@@ -192,8 +192,10 @@ export function StatCard({
 
   // Measured on the plot box: the slider overlay reaches 4 px past it on each side for its focus ring.
   const indexAt = (e: PointerEvent<HTMLDivElement>) => {
-    const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect();
-    const t = (e.clientX - r.left - PAD.left) / Math.max(r.width - PAD.left - PAD.right, 1);
+    const box = e.currentTarget.parentElement ?? e.currentTarget;
+    const r = box.getBoundingClientRect();
+    const k = r.width / box.offsetWidth || 1; // a preview that is drawn smaller
+    const t = ((e.clientX - r.left) / k - PAD.left) / Math.max(r.width / k - PAD.left - PAD.right, 1);
     return Math.min(n - 1, Math.max(0, Math.round(t * (n - 1))));
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

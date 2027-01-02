@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useInView, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const pressOnce = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 export interface DonutSlice {
   /** Legend and centre name, e.g. "Online store". */
   label: string;
@@ -309,7 +312,10 @@ export function DonutChart({
                     }}
                     onBlur={() => setActive(pinned)}
                     onClick={() => pin(i)}
-                    onKeyDown={(e) => onKeyDown(e, i)}
+                    onKeyDown={(e) => {
+                      pressOnce(e);
+                      onKeyDown(e, i);
+                    }}
                     data-focus-ring
                     className={`flex h-9 w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] leading-5 transition-colors duration-150 ${
                       pinned === i ? "bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]" : ""

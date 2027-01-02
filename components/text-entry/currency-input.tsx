@@ -563,7 +563,7 @@ export function CurrencyInput({
                 if (n !== null) setText(full(n, d));
                 onBlur?.(e);
               }}
-              className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] font-medium leading-5 text-fg tabular-nums outline-none placeholder:font-medium placeholder:text-fg-subtle disabled:cursor-not-allowed"
+              className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] pointer-coarse:text-[16px] font-medium leading-5 text-fg tabular-nums outline-none placeholder:font-medium placeholder:text-fg-subtle disabled:cursor-not-allowed"
               {...rest}
             />
           </span>

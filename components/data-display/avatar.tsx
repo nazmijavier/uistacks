@@ -65,7 +65,7 @@ const STATUS: Record<AvatarStatus, { label: string; dot: string }> = {
   away: { label: "away", dot: "bg-warning" },
   // Busy and offline differ by shape too, not only by colour.
   busy: { label: "busy", dot: "bg-danger after:absolute after:inset-x-[22%] after:top-1/2 after:h-[1.5px] after:-translate-y-1/2 after:rounded-full after:bg-white" },
-  offline: { label: "offline", dot: "bg-surface shadow-[inset_0_0_0_1.5px_var(--fg-subtle)]" },
+  offline: { label: "offline", dot: "bg-surface shadow-[inset_0_0_0_1px_var(--fg-subtle)]" },
 };
 
 // The hue comes from a hash of the full name, so a person keeps the same colour everywhere.

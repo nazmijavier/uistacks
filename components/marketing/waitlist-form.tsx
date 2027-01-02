@@ -4,6 +4,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { AnimatePresence, animate, motion, useAnimationControls, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Check, Copy, Loader2 } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const pressOnce = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 export interface WaitlistResult {
   /** Their place in line. Defaults to `count + 1`. */
   position?: number;
@@ -252,7 +255,7 @@ export function WaitlistForm({
                   onFocus={(e) => e.currentTarget.select()}
                   // The press that brings the focus picks the whole link. Safari would drop that again when the press ends.
                   onMouseUp={(e) => arrives.current && e.preventDefault()}
-                  className="h-full w-full min-w-0 flex-1 truncate bg-transparent text-[14px] text-fg outline-none"
+                  className="h-full w-full min-w-0 flex-1 truncate bg-transparent text-[14px] pointer-coarse:text-[16px] text-fg outline-none"
                 />
                 <motion.button type="button" onClick={copy} whileTap={{ scale: reduce ? 1 : 0.94 }} transition={press} className={secondary}>
                   <AnimatePresence mode="popLayout" initial={false}>
@@ -279,7 +282,7 @@ export function WaitlistForm({
                 {title}
               </h3>
               {description && <p className="mt-1 text-pretty text-[14px] leading-5 text-fg-muted">{description}</p>}
-              <form noValidate onSubmit={submit} className="mt-5">
+              <form noValidate onKeyDown={pressOnce} onSubmit={submit} className="mt-5">
                 <label htmlFor={`${id}-email`} className="sr-only">
                   Email address
                 </label>
@@ -307,7 +310,7 @@ export function WaitlistForm({
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+                    className="h-full w-full min-w-0 flex-1 bg-transparent text-[14px] pointer-coarse:text-[16px] text-fg outline-none placeholder:text-fg-subtle pointer-coarse:max-[340px]:placeholder:text-[14px]"
                   />
                   <motion.button type="submit" aria-busy={sending || undefined} whileTap={{ scale: reduce ? 1 : 0.94 }} transition={press} className={primary}>
                     <Words

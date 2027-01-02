@@ -3,6 +3,9 @@
 import { useId, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -165,7 +168,7 @@ function ActionButton({ action, kind, size, reduce }: { action: EmptyStateAction
       </motion.a>
     );
   return (
-    <motion.button ref={button} type="button" whileTap={tap} onClick={() => !action.loading && action.onClick?.()} aria-busy={action.loading || undefined} className={box}>
+    <motion.button ref={button} type="button" whileTap={tap} onKeyDown={once} onClick={() => !action.loading && action.onClick?.()} aria-busy={action.loading || undefined} className={box}>
       {body}
     </motion.button>
   );
@@ -193,7 +196,7 @@ export function EmptyState({
     reduce
       ? // Same end values as the full motion: reduced motion is only known after hydration, so it can switch mid-entrance.
         { initial: { opacity: 0 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.15 } }
-      : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: calm ? { duration: 0.15, y: { duration: 0 } } : { duration: 0.42, ease, delay: i * 0.06 } };
+      : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: calm ? { duration: 0.15, y: { duration: 0 } } : { duration: 0.42, ease, delay: i * 0.03, opacity: { duration: 0.2, delay: i * 0.03 } } };
 
   return (
     <div

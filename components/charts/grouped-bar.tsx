@@ -211,6 +211,9 @@ export function GroupedBar({
     setWidest(Math.max(0, ...Array.from(names, (el) => el.getComputedTextLength())));
   }, [boxRef, categories, orientation, measured]);
   const every = !measured || horizontal || band >= Math.max(30, widest + 6) ? 1 : Math.max(2, Math.ceil((widest + 6) / band));
+  const named = new Set<number>();
+  // Empty names take no room, so a name on every seventh bar shows on each of them.
+  for (let i = 0, last = -every; i < n; i++) if (categories[i] && i - last >= every) named.add((last = i));
 
   // Turned the other way, the chart takes its new height with an ease.
   const drawn = useRef({ orientation, total });
@@ -336,7 +339,7 @@ export function GroupedBar({
                     dy={horizontal ? "0.35em" : undefined}
                     textAnchor={horizontal ? "end" : "middle"}
                     className={`text-[12px] transition-colors ${active === i ? "fill-fg" : "fill-fg-muted"}`}
-                    style={!measured && !horizontal && i % 2 ? { opacity: `clamp(0, tan(atan2(100cqw - ${x0 + x1 + 30 * n}px, 1px)), 1)` } : i % every ? { visibility: "hidden" } : undefined}
+                    style={!measured && !horizontal && i % 2 ? { opacity: `clamp(0, tan(atan2(100cqw - ${x0 + x1 + 30 * n}px, 1px)), 1)` } : named.has(i) ? undefined : { visibility: "hidden" }}
                   >
                     {c}
                   </text>

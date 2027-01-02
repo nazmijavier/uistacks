@@ -213,7 +213,8 @@ export function QuantityStepper({
       set(Number(text));
     } else if ((k === "Delete" || k === "Backspace") && onRemove && current <= min) {
       e.preventDefault();
-      onRemove();
+      // A key that is held down removes once.
+      if (!e.repeat) onRemove();
     }
   };
 
@@ -248,6 +249,8 @@ export function QuantityStepper({
           e.preventDefault();
           if (e.button === 0 && how.current === "mouse") press(-1);
         }}
+        // A held Enter steps down to the minimum and stops there: it doesn't go on to remove the line.
+        onKeyDown={(e) => removable && e.repeat && e.key === "Enter" && e.preventDefault()}
         onClick={(e) => {
           // A tap, or a keyboard or assistive click; the mouse has stepped already.
           // A press that only stepped down to the minimum must not also remove the line on release.

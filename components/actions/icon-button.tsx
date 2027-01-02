@@ -62,6 +62,7 @@ export function IconButton({
   disabled,
   "aria-disabled": ariaDisabled,
   onClick,
+  onKeyDown,
   onFocus,
   onBlur,
   children,
@@ -89,6 +90,11 @@ export function IconButton({
       onClick={(e) => {
         if (held) return e.preventDefault();
         onClick?.(e);
+      }}
+      onKeyDown={(e) => {
+        // Enter that is held down presses once.
+        if (e.repeat && e.key === "Enter") e.preventDefault();
+        onKeyDown?.(e);
       }}
       onFocus={(e) => {
         setFocused(true);

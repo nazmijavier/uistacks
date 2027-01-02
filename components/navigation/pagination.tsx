@@ -22,7 +22,8 @@ function handOn(to: () => HTMLElement | null | undefined) {
     const at = document.activeElement;
     const left = at === document.body || (at === from && from.matches(":disabled"));
     const next = left ? to() : null;
-    if (next) {
+    // What is on its way out is inert and can't take the focus: then this looks again.
+    if (next && !next.closest("[inert]")) {
       // Enter, still held from the press before, doesn't press this one too, nor does the second half of a double press.
       next.addEventListener("keydown", (e) => (e.repeat ? e.key === "Enter" : performance.now() - pressed < 500 && /^(Enter| )$/.test(e.key)) && e.preventDefault());
       next.focus({ preventScroll: true });

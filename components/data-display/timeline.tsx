@@ -4,6 +4,9 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Re
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown, Paperclip } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -254,6 +257,7 @@ export function Timeline({
                   type="button"
                   whileTap={{ scale: reduce ? 1 : 0.97 }}
                   aria-expanded={expanded}
+                  onKeyDown={once}
                   onClick={() => setExpanded(!expanded)}
                   className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface pl-3 pr-2.5 text-[13px] font-medium leading-5 text-fg shadow-[var(--shadow-btn-secondary)] dark:bg-raised relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 ${focusRing}`}
                 >

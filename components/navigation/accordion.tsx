@@ -4,6 +4,9 @@ import { useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNo
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { ChevronDown } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -121,6 +124,7 @@ export function Accordion({ items, variant = "plain", size = "md", type = "singl
                 // The panel is only mounted while open.
                 aria-controls={open ? panelId : undefined}
                 disabled={item.disabled}
+                onKeyDown={once}
                 onClick={() => toggle(item.value)}
                 className={`flex w-full items-center text-left ${s.trigger[variant]} ${shape} transition-colors enabled:hover:bg-fg/5 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
               >

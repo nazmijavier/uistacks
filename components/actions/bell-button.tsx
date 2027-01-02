@@ -16,6 +16,9 @@ import {
 import { animate, AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Bell } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -360,6 +363,7 @@ export function BellButton({
         aria-expanded={panel ? open : undefined}
         aria-controls={panel && open ? panelId : undefined}
         disabled={disabled}
+        onKeyDown={once}
         onClick={press}
         whileTap={reduce || disabled ? undefined : { scale: 0.92 }}
         transition={spring}

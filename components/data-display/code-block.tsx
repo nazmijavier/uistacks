@@ -366,7 +366,7 @@ export function CodeBlock({
                   const hl = marked.has(n + 1);
                   return (
                     <span key={n} className={`relative flex pr-4 ${hl ? "bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]" : ""} ${lineNumbers ? "" : "pl-4"}`} data-highlighted={hl || undefined}>
-                      {hl && <span aria-hidden className="absolute inset-y-0 left-0 w-[2px] bg-fg-subtle" />}
+                      {hl && <span aria-hidden className="absolute inset-y-0 left-0 w-px bg-fg-subtle" />}
                       {lineNumbers && (
                         <span
                           aria-hidden

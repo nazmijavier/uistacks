@@ -48,8 +48,8 @@ const comes = (reduce: boolean) => ({ opacity: 1, transition: reduce ? { duratio
 const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } });
 
 const SIZES: Record<TextareaSize, { box: string; text: string; count: string; rows: number }> = {
-  md: { box: "p-1", text: "text-sm leading-5", count: "text-xs leading-4", rows: 3 },
-  lg: { box: "p-1.5", text: "text-[15px] leading-[22px]", count: "text-[13px] leading-5", rows: 4 },
+  md: { box: "p-1", text: "text-sm pointer-coarse:text-[16px] leading-5", count: "text-xs leading-4", rows: 3 },
+  lg: { box: "p-1.5", text: "text-[15px] pointer-coarse:text-[16px] leading-[22px]", count: "text-[13px] leading-5", rows: 4 },
 };
 
 /** One wording of the message. A leaving one no longer counts for the height, for a click or for a screen reader. */
@@ -152,11 +152,23 @@ export function Textarea({
   useLayoutEffect(() => {
     const el = inner.current;
     if (!el || !autoGrow) return;
-    el.style.height = "auto";
-    const cs = getComputedStyle(el);
-    const max = parseFloat(cs.lineHeight) * maxRows + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    el.style.height = `${Math.min(el.scrollHeight, max)}px`;
-    el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
+    let wide = el.clientWidth;
+    const fit = () => {
+      el.style.height = "auto";
+      const cs = getComputedStyle(el);
+      const max = parseFloat(cs.lineHeight) * maxRows + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      el.style.height = `${Math.min(el.scrollHeight, max)}px`;
+      el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
+    };
+    fit();
+    // Another width wraps the text anew: a phone that is turned, or a dialog that was closed (0 px wide) and opens.
+    const look = new ResizeObserver(() => {
+      if (el.clientWidth === wide) return;
+      wide = el.clientWidth;
+      if (wide) fit();
+    });
+    look.observe(el);
+    return () => look.disconnect();
   }, [current, autoGrow, maxRows, rows]);
 
   const filled = variant === "filled" && !readOnly;

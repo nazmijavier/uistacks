@@ -69,14 +69,20 @@ function useReduce() {
 function useSeat() {
   const seats = useRef(new Set<HTMLElement>());
   const left = useRef(-500);
+  // The button the keyboard is on. One that leaves may turn inert first (Motion 15), and then the focus is gone before it is.
+  const on = useRef<HTMLElement | null>(null);
   return useCallback((el: HTMLElement | null) => {
     if (!el) return;
     seats.current.add(el);
     // Enter, still held from the press before, doesn't press this one too, nor does the second half of a double press.
     el.addEventListener("keydown", (e) => (e.repeat || performance.now() - left.current < 500) && /^(Enter| )$/.test(e.key) && e.preventDefault());
+    el.addEventListener("focus", () => void (on.current = el.matches(":focus-visible") ? el : null));
+    el.addEventListener("keydown", () => void (on.current = el));
+    el.addEventListener("blur", () => void (on.current = el.closest("[inert]") ? on.current : null));
     return () => {
       seats.current.delete(el);
-      if (!el.matches(":focus-visible")) return;
+      if (on.current !== el) return;
+      on.current = null;
       left.current = performance.now();
       setTimeout(() => document.activeElement === document.body && [...seats.current].findLast((x) => !x.matches(":disabled"))?.focus({ preventScroll: true }), 200);
     };
@@ -283,9 +289,9 @@ function StageRail({ stages, stage, status, reduce }: { stages: string[]; stage:
     <div className="@container">
       <ol className="relative flex items-start justify-between" aria-label="Stages">
         {/* The rail runs between the first and last dot centres. */}
-        <span className="absolute left-[7px] right-[7px] top-[6px] h-0.5 rounded-full bg-track" aria-hidden />
+        <span className="absolute left-[7px] right-[7px] top-[6.5px] h-px rounded-full bg-track" aria-hidden />
         <motion.span
-          className="absolute left-[7px] top-[6px] h-0.5 rounded-full bg-[#5847c9] dark:bg-[#b9afff]"
+          className="absolute left-[7px] top-[6.5px] h-px rounded-full bg-[#5847c9] dark:bg-[#b9afff]"
           initial={false}
           animate={{ width: reach(at) }}
           transition={reduce ? { duration: 0 } : { duration: 0.7, ease }}
@@ -316,7 +322,7 @@ function StageRail({ stages, stage, status, reduce }: { stages: string[]; stage:
                           ? status === "failed"
                             ? "bg-danger"
                             : "bg-fg-subtle"
-                          : "bg-surface shadow-[inset_0_0_0_1.5px_var(--track-strong)]"
+                          : "bg-surface shadow-[inset_0_0_0_1px_var(--fg-subtle)]"
                   }`}
                   initial={false}
                   animate={{ scale: running ? 1.12 : 1 }}

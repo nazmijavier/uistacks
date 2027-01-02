@@ -3,6 +3,9 @@
 import { useId, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform, useReducedMotion, useReducedMotionConfig } from "motion/react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -67,6 +70,7 @@ export function Switch({
         aria-label={label ? undefined : "Toggle"}
         aria-describedby={[describedBy, description ? descId : undefined].filter(Boolean).join(" ") || undefined}
         disabled={disabled}
+        onKeyDown={once}
         onClick={(e) => {
           onClick?.(e);
           if (e.defaultPrevented) return;

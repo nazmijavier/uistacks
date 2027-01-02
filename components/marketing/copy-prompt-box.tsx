@@ -4,6 +4,9 @@ import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from
 import { AnimatePresence, motion, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Copy } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 export interface PromptAssistant {
   name: string;
   /** A 16–20 px mark, e.g. the assistant's logo. */
@@ -128,6 +131,7 @@ export function CopyPromptBox({
 
         <motion.button
           type="button"
+          onKeyDown={once}
           onClick={copy}
           whileTap={reduce ? undefined : { scale: 0.97 }}
           className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full bg-surface px-4 text-[14px] font-medium leading-5 tracking-[-0.006em] text-fg shadow-[var(--shadow-btn-secondary)] relative after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--fg)_18%,transparent)] dark:after:opacity-100 @md:self-auto dark:bg-raised ${focusRing}`}

@@ -17,6 +17,9 @@ import {
 } from "react";
 import { ArrowUp, Check, ChevronDown, File, Microphone, Plus, Snowflake, X } from "meya-icons/react/outline";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 export interface FrostingChatboxProps {
   placeholder?: string;
   models?: string[];
@@ -471,7 +474,7 @@ export function FrostingChatbox({
             inert={listening}
             className={`flex min-w-0 items-center gap-1.5 motion-safe:transition-opacity motion-safe:duration-150 ${listening ? "opacity-0" : ""}`}
           >
-            <button type="button" className={icon} aria-label="Attach files" onClick={() => picker.current?.click()}>
+            <button type="button" className={icon} aria-label="Attach files" onKeyDown={once} onClick={() => picker.current?.click()}>
               <Plus size={22} aria-hidden />
             </button>
             {models.length > 0 && (
@@ -483,7 +486,7 @@ export function FrostingChatbox({
                   aria-label="Model"
                   value={model}
                   onChange={(e) => setSelected(e.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 dark:[color-scheme:dark]"
+                  className="absolute inset-0 h-full w-full cursor-pointer text-[16px] opacity-0 dark:[color-scheme:dark]"
                 >
                   {models.map((name) => (
                     <option key={name}>{name}</option>
@@ -659,7 +662,7 @@ export function FrostCard({ className = "", children, ...props }: ComponentProps
 }
 
 // Selection controls share the switch's ice blue. A native input sits on top, so forms, labels and keys work as usual.
-const mark = "pointer-events-none grid size-[22px] place-items-center bg-surface text-transparent shadow-[inset_0_0_0_1.5px_var(--track-strong)] peer-checked:bg-[#47759c] peer-checked:text-white peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-45 motion-safe:transition-colors";
+const mark = "pointer-events-none grid size-[22px] place-items-center bg-surface text-transparent shadow-[inset_0_0_0_1px_var(--fg-subtle)] peer-checked:bg-[#47759c] peer-checked:text-white peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-select peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-45 motion-safe:transition-colors";
 
 export function FrostCheckbox({ className = "", ...props }: Omit<ComponentProps<"input">, "type" | "children">) {
   return (

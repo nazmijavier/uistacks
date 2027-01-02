@@ -272,7 +272,7 @@ export function ApprovalRequest({
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 rounded-[18px] bg-subtle p-4 text-[15px] @[400px]:grid-cols-[minmax(96px,auto)_1fr] @[400px]:gap-x-6">
           {/* Rows settle in one after another as the request arrives; a changed value swaps in place. */}
           {details.map((d, i) => {
-            const enter = { initial: arrived && (reduce ? { opacity: 0 } : { opacity: 0, y: 6 }), animate: { opacity: 1, y: 0 }, transition: reduce ? { duration: 0 } : { ...spring, delay: 0.04 + i * 0.035 } };
+            const enter = { initial: arrived && !reduce && { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: reduce ? { duration: 0 } : { ...spring, delay: 0.04 + i * 0.035 } };
             return (
               <div key={keyAt(details.map((x) => x.label), i)} className="contents">
                 <motion.dt {...enter} className="text-fg-muted">

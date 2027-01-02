@@ -46,13 +46,13 @@
   --border: #e4e4e7;
   --success: #12a150;
   --success-soft: #12a1501a;
-  --success-text: #0b7037;
+  --success-text: #0a6932;
   --warning: #c27803;
   --warning-soft: #c278031a;
   --warning-text: #875900;
   --danger: #e5484d;
   --danger-soft: #e5484d1a;
-  --danger-text: #b8292f;
+  --danger-text: #ac262b;
   --select: #1e6af1;
   --select-soft: #eef5ff;
   --select-text: #1a52d2;
@@ -79,7 +79,7 @@
   --bg: #1a1a1a;
   --canvas: #1a1a1a;
   --fg: #ededed;
-  --fg-muted: #aeaeb3;
+  --fg-muted: #b1b1b6;
   --fg-subtle: #9c9c9c;
   --surface: #292929;
   --raised: #333333;

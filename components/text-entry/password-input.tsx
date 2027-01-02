@@ -4,6 +4,9 @@ import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useStat
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, useReducedMotionConfig } from "motion/react";
 import { Eye, EyeOff, Lock, Minus } from "lucide-react";
 
+/** A key that is held down presses once: Enter would press the button again and again. */
+const once = (e: { repeat: boolean; key: string; preventDefault: () => void }) => e.repeat && e.key === "Enter" && e.preventDefault();
+
 const noSubscribe = () => () => {};
 /** Reduced motion, read only after hydration so the server and the first client render match. */
 function useReduce() {
@@ -245,7 +248,7 @@ export function PasswordInput({
             onChange?.(e);
             onValueChange?.(e.target.value);
           }}
-          className={`h-full w-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${
+          className={`h-full w-full min-w-0 flex-1 bg-transparent text-sm pointer-coarse:text-[16px] leading-5 text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed ${
             visible || !current ? "" : "tracking-[0.12em]"
           }`}
           {...rest}
@@ -256,6 +259,7 @@ export function PasswordInput({
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
           aria-controls={inputId}
+          onKeyDown={once}
           onClick={() => setVisible((v) => !v)}
           className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-fg-muted transition-colors hover:bg-muted hover:text-fg disabled:pointer-events-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
         >

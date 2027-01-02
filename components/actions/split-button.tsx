@@ -233,6 +233,8 @@ export function SplitButton({
   const [active, setActive] = useState(-1);
   // The side the menu actually opens on, after checking for room.
   const [placed, setPlaced] = useState(side);
+  // How far the menu moves sideways, so a button near the other edge of a phone doesn't push it off the screen.
+  const [shift, setShift] = useState(0);
 
   const root = useRef<HTMLDivElement>(null);
   useOnePress(root);
@@ -325,7 +327,10 @@ export function SplitButton({
     const above = r.top - b.top;
     const next = !flip ? side : side === "bottom" ? (below < need && above > below ? "top" : "bottom") : above < need && below > above ? "bottom" : "top";
     setPlaced(next);
-  }, [open, side, flip]);
+    const w = m.offsetWidth * k;
+    const left = align === "end" ? r.right - w : r.left;
+    setShift(Math.round((Math.max(8, Math.min(left, document.documentElement.clientWidth - 8 - w)) - left) / k));
+  }, [open, side, flip, align]);
 
   // Keeps the highlighted row in view by scrolling the menu only (never the page).
   useEffect(() => {
@@ -446,10 +451,10 @@ export function SplitButton({
             animate={{ opacity: 1, scale: 1, y: 0, pointerEvents: "auto" }}
             exit={reduce ? { opacity: 0, pointerEvents: "none" } : { opacity: 0, scale: 0.96, y: up ? 4 : -4, pointerEvents: "none", transition: { duration: 0.12 } }}
             transition={{ ...snappy, opacity: { duration: 0.12 }, ...(calm && { scale: { duration: 0 }, y: { duration: 0 } }) }}
-            style={{ width: menuWidth, transformOrigin: origin }}
+            style={{ width: menuWidth, maxWidth: "calc(100vw - 16px)", transformOrigin: origin, ...(align === "end" ? { right: -shift } : { left: shift }) }}
             className={`absolute z-50 flex max-h-[320px] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-[16px] bg-surface p-1.5 text-left shadow-[var(--shadow-overlay)] outline-none dark:bg-raised ${
               up ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
-            } ${align === "end" ? "right-0" : "left-0"}`}
+            }`}
           >
             {actions.map((a, i) => {
               const hot = i === active;

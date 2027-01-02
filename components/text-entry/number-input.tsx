@@ -55,8 +55,8 @@ const goes = (reduce: boolean) => ({ opacity: 0, transition: { duration: reduce 
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
 const SIZES: Record<NumberInputSize, { box: string; btn: string; icon: number; text: string; pad: string }> = {
-  sm: { box: "h-8 p-1 rounded-full", btn: "size-6", icon: 16, text: "text-[13px] leading-5", pad: "px-2" },
-  md: { box: "h-10 p-1 rounded-full", btn: "size-8", icon: 20, text: "text-[15px] leading-[22px]", pad: "px-2.5" },
+  sm: { box: "h-8 p-1 rounded-full", btn: "size-6", icon: 16, text: "text-[13px] pointer-coarse:text-[16px] leading-5", pad: "px-2" },
+  md: { box: "h-10 p-1 rounded-full", btn: "size-8", icon: 20, text: "text-[15px] pointer-coarse:text-[16px] leading-[22px]", pad: "px-2.5" },
 };
 
 // A one-character prefix or a %, ° unit sits tight against the number ($1,250, 80%); words get a space.
