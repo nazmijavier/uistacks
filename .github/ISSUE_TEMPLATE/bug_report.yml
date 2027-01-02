@@ -1,5 +1,5 @@
 name: Bug report
-description: A free component looks or behaves wrong.
+description: A component looks or behaves wrong.
 labels: [bug]
 body:
   - type: input

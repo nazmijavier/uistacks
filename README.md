@@ -1,15 +1,13 @@
 <p align="center">
   <a href="https://uistacks.dev">
-    <img alt="UI Stacks for AI Agents: 700+ animated React components, blocks and templates" src="./.github/assets/share-image.jpg" width="100%">
+    <img alt="UI Stacks, an open source UI library: animated React components for AI agents, MIT licensed" src="./.github/assets/share-image.jpg" width="100%">
   </a>
 </p>
 
 <p align="center">
   <a href="https://uistacks.dev"><b>Website</b></a>
   &nbsp;·&nbsp;
-  <a href="https://uistacks.dev/components?plan=free"><b>Free components</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://uistacks.dev/blocks?plan=free"><b>Free blocks</b></a>
+  <a href="https://uistacks.dev/components?plan=free"><b>Components</b></a>
   &nbsp;·&nbsp;
   <a href="https://uistacks.dev/docs"><b>Docs</b></a>
   &nbsp;·&nbsp;
@@ -18,24 +16,24 @@
 
 <p align="center">
   <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-18181b?style=flat-square"></a>
-  <a href="#all-73-components"><img alt="73 free components" src="https://img.shields.io/badge/free%20components-73-2f6bff?style=flat-square"></a>
+  <a href="#all-73-components"><img alt="73 open source components" src="https://img.shields.io/badge/open%20source-73%20components-2f6bff?style=flat-square"></a>
   <a href="https://uistacks.dev/docs/installation"><img alt="shadcn registry" src="https://img.shields.io/badge/shadcn-registry-18181b?style=flat-square"></a>
   <img alt="React 19.2+" src="https://img.shields.io/badge/React-19.2%2B-18181b?style=flat-square">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-18181b?style=flat-square">
 </p>
 
-Animated React components for the screens people build with AI: chat and agent steps, approvals, dashboards, forms and checkout. Written in TypeScript with Tailwind CSS and Motion, in Light and Dark.
+UI Stacks is an open source library of animated React components for the screens people build with AI: chat and agent steps, approvals, dashboards, forms and checkout. Written in TypeScript with Tailwind CSS and Motion, in Light and Dark.
 
-**Every component in this repository is free and MIT licensed.** No account and no key. Try one in your project:
+**Everything in this repository is MIT licensed.** Read the code, change it and ship it, in your own products and in client work. No account and no key. Try one in your project:
 
 ```bash
 npx shadcn add https://uistacks.dev/r/approval-request
 ```
 
-## What's free
+## What's inside
 
-- **73 components.** Approvals, inputs, buttons, charts, navigation, feedback and marketing parts, one `.tsx` file each in [`components/`](components). [MIT](LICENSE). [See them live](https://uistacks.dev/components?plan=free)
-- **10 blocks.** Whole page sections: an app shell, sales numbers, profit and loss, an error budget and more. They install from the registry and are free to build with, for yourself or for clients, under the [UI Stacks license](https://uistacks.dev/license). [See them live](https://uistacks.dev/blocks?plan=free)
+- **73 components.** Approvals, inputs, buttons, charts, navigation, feedback and marketing parts, one `.tsx` file each in [`components/`](components). [See them live](https://uistacks.dev/components?plan=free)
+- **One set of tokens.** Colors, radii and shadows for Light and Dark in [`styles/tokens.css`](styles/tokens.css).
 - **A skill and an MCP server.** Your coding agent finds and adds the right component by itself. [Set it up](#with-your-coding-agent)
 
 ## Showcase
@@ -204,30 +202,13 @@ Grouped the same way as on the site. A group opens its source files, a name open
 | [**Marketing**](components/marketing) (11) | [Announcement pill](https://uistacks.dev/components/announcement-pill) · [Copy-prompt box](https://uistacks.dev/components/copy-prompt-box) · [Newsletter signup](https://uistacks.dev/components/newsletter-signup) · [Changelog entry](https://uistacks.dev/components/changelog-entry) · [Metric strip](https://uistacks.dev/components/metric-strip) · [CTA banner](https://uistacks.dev/components/cta-banner) · [Feature tabs](https://uistacks.dev/components/feature-tabs) · [Stats band](https://uistacks.dev/components/stats-band) · [Sticky signup](https://uistacks.dev/components/sticky-signup) · [Testimonial wall](https://uistacks.dev/components/testimonial-wall) · [Waitlist form](https://uistacks.dev/components/waitlist-form) |
 | [**Effects**](components/effects) (2) | [Confetti](https://uistacks.dev/components/confetti) · [Content resolve](https://uistacks.dev/components/content-resolve) |
 
-## All 10 blocks
-
-[App shell](https://uistacks.dev/blocks/app-shell) · [Approval with run history](https://uistacks.dev/blocks/approval-with-history) · [Sales KPI row](https://uistacks.dev/blocks/sales-kpi-row) · [Customer summary](https://uistacks.dev/blocks/customers-summary) · [Sales today](https://uistacks.dev/blocks/sales-today) · [Profit and loss](https://uistacks.dev/blocks/pnl-overview) · [Prompt cache](https://uistacks.dev/blocks/llm-ops-prompt-cache) · [Error budget](https://uistacks.dev/blocks/devops-error-budget) · [Build health](https://uistacks.dev/blocks/dev-tools-build-health) · [Data tests](https://uistacks.dev/blocks/data-pipelines-data-tests)
-
-Add one with its name, like `npx shadcn add https://uistacks.dev/r/app-shell`. The components it uses come with it.
-
-## UI Stacks Pro
-
-This repository stays free. When you need more, [UI Stacks Pro](https://uistacks.dev/pricing) adds 678 components, 352 blocks and 59 full templates, installed with the same CLI and MCP server. Its code is not in this repository.
-
-<p align="center">
-<a href="https://uistacks.dev/pricing"><picture>
-<source media="(prefers-color-scheme: dark)" srcset="./.github/assets/pro-dark.webp">
-<img alt="From UI Stacks Pro: several AI agents at work on one screen, with the steps they take and what each one costs" src="./.github/assets/pro-light.webp" width="100%">
-</picture></a>
-</p>
-
 ## Contributing
 
-Bug reports and ideas are welcome in [Issues](../../issues). Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+UI Stacks is built in the open. Bug reports and ideas are welcome in [Issues](../../issues), and so are pull requests. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License
 
-The components in this repository are [MIT licensed](LICENSE). The blocks and everything in Pro are covered by the [UI Stacks license](https://uistacks.dev/license).
+[MIT](LICENSE). Use the components in personal, commercial and client projects, and keep the license notice when you share the source.
 
 ## Credits
 
