@@ -21,16 +21,15 @@ photo or sentence from it, and no one-to-one copy of a distinctive design. Use t
 ## 2. Match every part
 
 - With the UI Stacks MCP server: call `match_screen` once with the job as `screen` and your list as `parts`. It answers
-  with a template that may cover the whole screen and the closest items for each part.
-- Without it: look the parts up in https://uistacks.dev/llms.txt.
+  with the closest items for each part.
+- Without it: look the parts up in the list of components (link in the core, step 2).
 
-Then choose, biggest piece first: a template if it covers most of the screen, then blocks, then components. A `loose`
+Then choose, biggest piece first. A `loose`
 match is only a hint. Open its page or read it with `get_component` and `code: false` before you decide, and build the
 part yourself with the tokens when nothing fits.
 
-Show the user the result as a short table before you write code: part, UI Stacks item (free or Pro), and what you will
-write yourself. Ask only about things that change the build, such as an unreadable area that matters or a Pro item with
-no key.
+Show the user the result as a short table before you write code: part, UI Stacks component, and what you will
+write yourself. Ask only about things that change the build, such as an unreadable area that matters.
 
 ## 3. Build it
 

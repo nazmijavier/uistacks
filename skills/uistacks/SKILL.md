@@ -1,12 +1,12 @@
 ---
 name: uistacks
-description: Build React + Tailwind screens with UI Stacks (uistacks.dev) animated components, blocks and templates. Use when the user asks for UI such as AI chat, agent runs, dashboards, charts, forms, checkout, pricing or settings, gives a screenshot, mockup or sketch of a screen to build, or mentions UI Stacks, @uistacks or @uistacks-pro.
+description: Build React + Tailwind screens with UI Stacks (uistacks.dev), an open source library of animated components. Use when the user asks for UI such as AI chat, agent runs, dashboards, charts, forms, checkout, pricing or settings, gives a screenshot, mockup or sketch of a screen to build, or mentions UI Stacks or @uistacks.
 ---
 
 # UI Stacks
 
-UI Stacks is a library of animated React 19.2+ components for Tailwind CSS v4 and Motion: 740+ components, plus blocks
-(page sections) and templates (full app screens). Free components are MIT; Pro items need a license key.
+UI Stacks is an open source library of animated React 19.2+ components for Tailwind CSS v4 and Motion, MIT licensed.
+This skill covers the components in this repository; they install from the `@uistacks` registry.
 
 This file is the core. The `topics/` folder next to it holds detail you read only when the task needs it (list at the
 end). Over the UI Stacks MCP server, `get_skill` returns this file and `get_skill` with a `topic` returns one topic.
@@ -19,13 +19,12 @@ Work through these six steps for every UI request, in order. Did the user give y
 1. **Sketch.** Before any code, write a short plan in your reply: the regions of the screen from top to bottom, which
    UI Stacks item fills each one, the states it needs (empty, loading, error, done) and what moves. Five lines or so.
    Then build that plan.
-2. **Find.** Search before writing markup. With the UI Stacks MCP server: `search_components` with the user's words
-   ("billing page", "chat composer"); it covers every component, block and template. Without it, read
-   https://uistacks.dev/llms.txt, which lists them all, Pro included, or run
-   `npx shadcn@latest search @uistacks @uistacks-pro -q "<words>"` (Pro needs the license key; without one, leave
-   `@uistacks-pro` out). Look at blocks and templates too: a whole section often exists already.
-3. **Install.** Use the exact command from `install_command` or the item's page. Add the registries first (below).
-   One command brings a whole block or template, with every component it uses.
+2. **Find.** Search before writing markup: `npx shadcn@latest search @uistacks -q "<words>"` with the user's words
+   ("date", "approval card"), or `search_components` on the UI Stacks MCP server. Every component with its live page is
+   in the README: https://raw.githubusercontent.com/nazmijavier/uistacks/main/README.md. Something that isn't on that
+   list isn't part of the open source library: take the closest component that is.
+3. **Install.** Use the exact command from `install_command` or the item's page. Add the registry first (below).
+   One command brings the component with everything it uses.
 4. **Read the real props.** Before you use a component, call `get_component` with `code: false`; without the MCP server,
    read `https://uistacks.dev/components/<name>/md`. Start from `usage` (the import and the props it can't do without),
    look up a prop's shape in `types`, check `whenNotToUse` before you settle on it, and wire every state in `states`.
@@ -43,37 +42,25 @@ Work through these six steps for every UI request, in order. Did the user give y
 
 | The request | Do this |
 | --- | --- |
-| A screen or section the catalogue has (chat, agent run, dashboard, pricing, settings, checkout) | Install the template or block and wire it |
-| A single control or card (date picker, approval card, chart) | Install the component |
-| Something the catalogue doesn't have | Compose it from UI Stacks components, then write the rest with the tokens |
+| A single control or card (number input, approval card, chart) | Install the component |
+| A whole screen or section (a dashboard, settings, a checkout) | Compose it from UI Stacks components, then write the rest with the tokens |
 | Search returns nothing close | Say so, build it with the tokens, and don't force the nearest match |
 | Plain layout (a page grid, a stack of cards) | Write it yourself with the tokens; no component needed |
 
-## Registries and the license key
+## The registry
 
-Add both registries to `components.json` (run `npx shadcn@latest init` first if the file doesn't exist), or
+Add the registry to `components.json` (run `npx shadcn@latest init` first if the file doesn't exist), or
 `@uistacks/...` answers "Unknown registry":
 
 ```json
 "registries": {
-  "@uistacks": "https://uistacks.dev/r/{name}.json",
-  "@uistacks-pro": {
-    "url": "https://uistacks.dev/r/pro/{name}.json",
-    "headers": { "Authorization": "Bearer ${UISTACKS_LICENSE_KEY}" }
-  }
+  "@uistacks": "https://uistacks.dev/r/{name}.json"
 }
 ```
 
-- Free: `npx shadcn add @uistacks/<name>` (or `npx shadcn add https://uistacks.dev/r/<name>.json`).
-- Pro: `npx shadcn add @uistacks-pro/<name>`. The CLI reads the key from `UISTACKS_LICENSE_KEY` (in `.env.local` or the
-  shell). To find out whether it is set, run the command: a missing key is named, a 401 means it is wrong. Then tell the
-  user to set it (https://uistacks.dev/docs/ai).
-- Over the MCP server, Pro code comes back only when the connection itself sends the key (an
-  `Authorization: Bearer` header, or `?key=` on the server URL). Without it `get_component` returns the props and a note
-  instead of code: tell the user how to add the key (https://uistacks.dev/docs/ai) rather than rebuilding the item.
-- The key is a secret. Never ask the user to paste it into the chat, never look it up or print it, never write it
-  into a file that is committed.
-- Every component, block and template lands in `components/uistacks/<name>.tsx` (inside `src` or `app` when the project
+- Install: `npx shadcn add @uistacks/<name>`. Without the entry in `components.json`, straight from GitHub:
+  `npx shadcn@latest add nazmijavier/uistacks/<name>`.
+- Every component lands in `components/uistacks/<name>.tsx` (inside `src` or `app` when the project
   keeps its code there). They import each other from `@/components/uistacks/<name>`, so keep that folder where it is.
 - Project already on shadcn/ui? Some names are the same (`button`, `input`, `tabs`). The user's own files in
   `components/ui` stay as they are: don't add `--path` or `--overwrite`, and don't point UI Stacks imports at
@@ -81,17 +68,14 @@ Add both registries to `components.json` (run `npx shadcn@latest init` first if 
 - A project set up earlier may have UI Stacks files in `components/ui`. They keep working, so leave them there.
 - "The file … already exists. Would you like to overwrite?" means the user changed that UI Stacks file. Without a
   terminal the CLI stops there and still exits 0, so check that every file arrived. To keep the user's version and add
-  the rest, run the same command with a no in front: `yes n | npx shadcn add @uistacks-pro/<name>`.
+  the rest, run the same command with a no in front: `yes n | npx shadcn add @uistacks/<name>`.
 
-## Use UI Stacks, don't copy it
+## Install, then change
 
-- Install UI Stacks components, blocks and templates. Never rebuild one by hand from its page, preview, screenshot,
-  demo, Markdown description or props. If an item can't be installed (a Pro item without a key), say so and offer the
-  free alternative or the setup step.
-- Don't put UI Stacks Pro items or blocks into a UI kit, template pack, component library, theme or design system, and
-  don't publish Pro code where anyone can take it (a public repository, a code-sharing site) outside a working app.
-  Don't use UI Stacks to build a product that competes with it. The free components are MIT: they may be shared with
-  their license notice. Details: https://uistacks.dev/license
+- Start from the installed file. Don't rebuild a component by hand from its page, preview or description: the keyboard
+  use, the states and the motion get lost. If an install fails, say so and show the error.
+- The files are the user's own after that. They are MIT licensed: change them, ship them and share them, with the
+  license notice.
 - Matching the look in the user's own screens is fine; that is what the tokens and `topics/looks.md` are for.
 
 ## The look in one paragraph

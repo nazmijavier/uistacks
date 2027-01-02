@@ -4,13 +4,12 @@ Read this when you build a whole page or section, or put several UI Stacks items
 
 ## Start from the biggest piece that fits
 
-1. A **template** is a full app screen (sidebar, header, content). If one matches the request, install it and change
-   its data and labels instead of building the layout again.
-2. A **block** is one page section (a pricing table, a settings panel, a chat area). Several blocks stack into a page.
-3. A **component** is one control or card. Use components to fill what blocks don't cover.
+1. Cards that carry a whole job first: an approval request, a leaderboard, a chart, a timeline, a stat card.
+2. Then the controls around them: tabs, filters, inputs, buttons.
+3. Write the layout between them yourself, with the tokens.
 
-Blocks and templates import their components from `@/components/uistacks/<name>`, so install them as they are and keep
-those files; change the block's data, not its markup.
+Components import each other from `@/components/uistacks/<name>`, so keep those files where they are; change what a
+component shows, not its markup.
 
 ## Layout and spacing
 
@@ -20,8 +19,7 @@ those files; change the block's data, not its markup.
   right) above its content.
 - Line up edges: cards in a row share a height (`items-stretch`), and their headers sit on one baseline.
 - No empty stretched areas. If a panel is taller than its content, let it hug the content or give it more content.
-- Below 1024 px, templates go to one column; your own grids should too. Check at 375 px wide: nothing clipped,
-  no sideways scroll.
+- Below 1024 px, go to one column. Check at 375 px wide: nothing clipped, no sideways scroll.
 
 ## Every state, not only the happy one
 

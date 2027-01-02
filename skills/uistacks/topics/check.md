@@ -28,8 +28,7 @@ https://uistacks.dev/.well-known/skills/uistacks/scripts/check-page.mjs.
 - [ ] Every callback does something real: no `console.log`, no empty `() => {}`, no toast standing in for the action.
 - [ ] Sample data is gone, or clearly marked as sample data the user asked for. No made-up company names in it.
 - [ ] Installed files are where the CLI put them (`components/uistacks/`); imports use `@/components/uistacks/...`.
-- [ ] Every UI Stacks item came from an install, not rebuilt by hand (Pro included). No license key in any file, log or
-      message.
+- [ ] Every UI Stacks item came from an install, not rebuilt by hand. No secret in any file, log or message.
 
 ## Look
 
@@ -50,4 +49,4 @@ https://uistacks.dev/.well-known/skills/uistacks/scripts/check-page.mjs.
 ## Report
 
 Hand back in a few lines: what you built, which UI Stacks items it uses, how to see it, and anything left open (a
-missing API, a Pro item that needs the key, a state you couldn't test).
+missing API, a state you couldn't test).
